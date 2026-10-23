@@ -1,0 +1,209 @@
+import { z } from 'zod';
+import type { Condition, Effect, PatientCase } from '@/engine/types';
+
+/**
+ * Content validation.
+ *
+ * Dialogue trees are hand-authored data, and the failure mode is always the
+ * same: a typo in a `next` target that nobody notices until a player hits a
+ * dead end three sessions in. The referential check at the bottom is the
+ * part that actually earns its keep — run it in CI over every case.
+ */
+
+const vitalKey = z.enum(['alliance', 'distress', 'insight', 'defenses']);
+
+const statRef = z.union([
+  z.object({ of: z.literal('vital'), key: vitalKey }),
+  z.object({ of: z.literal('topicTrust'), topic: z.string() }),
+  z.object({ of: z.literal('sessionIndex') }),
+  z.object({ of: z.literal('turnsRemaining') }),
+]);
+
+const condition: z.ZodType<Condition> = z.lazy(() =>
+  z.union([
+    z.object({ op: z.literal('always') }),
+    z.object({ op: z.literal('never') }),
+    z.object({ op: z.literal('gte'), stat: statRef, value: z.number() }),
+    z.object({ op: z.literal('lte'), stat: statRef, value: z.number() }),
+    z.object({ op: z.literal('flag'), flag: z.string() }),
+    z.object({ op: z.literal('and'), of: z.array(condition) }),
+    z.object({ op: z.literal('or'), of: z.array(condition) }),
+    z.object({ op: z.literal('not'), of: condition }),
+  ]),
+);
+
+const vitalsDelta = z
+  .object({
+    alliance: z.number().optional(),
+    distress: z.number().optional(),
+    insight: z.number().optional(),
+    defenses: z.number().optional(),
+  })
+  .strict();
+
+const effect: z.ZodType<Effect> = z.lazy(() =>
+  z.union([
+    z.object({ kind: z.literal('vitals'), delta: vitalsDelta }),
+    z.object({
+      kind: z.literal('flag'),
+      add: z.array(z.string()).optional(),
+      remove: z.array(z.string()).optional(),
+    }),
+    z.object({ kind: z.literal('topicTrust'), topic: z.string(), delta: z.number() }),
+    z.object({
+      kind: z.literal('delayed'),
+      afterSessions: z.number().int().positive(),
+      effects: z.array(effect),
+      note: z.string().optional(),
+    }),
+  ]),
+);
+
+const next = z.union([
+  z.object({ kind: z.literal('node'), id: z.string() }),
+  z.object({ kind: z.literal('endSession') }),
+  z.object({
+    kind: z.literal('branch'),
+    key: vitalKey,
+    threshold: z.number(),
+    atLeast: z.string(),
+    below: z.string(),
+  }),
+  z.object({
+    kind: z.literal('weighted'),
+    options: z.array(z.object({ id: z.string(), weight: z.number().positive() })).min(1),
+  }),
+]);
+
+const technique = z.enum([
+  'reflection',
+  'validation',
+  'openQuestion',
+  'psychoeducation',
+  'interpretation',
+  'confrontation',
+  'silence',
+  'boundary',
+]);
+
+const choice = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  technique,
+  topic: z.string().optional(),
+  requires: condition.optional(),
+  effects: z.array(effect).optional(),
+  next,
+});
+
+const node = z.object({
+  id: z.string().min(1),
+  speaker: z.enum(['patient', 'narration']),
+  text: z.string().min(1),
+  variants: z.array(z.object({ when: condition, text: z.string().min(1) })).optional(),
+  choices: z.array(choice),
+});
+
+const vitals = z.object({
+  alliance: z.number().min(0).max(100),
+  distress: z.number().min(0).max(100),
+  insight: z.number().min(0).max(100),
+  defenses: z.number().min(0).max(100),
+});
+
+export const patientCaseSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  age: z.number().int().positive(),
+  presenting: z.string().min(1),
+  referral: z.string().min(1),
+  topics: z.array(z.string()),
+  initialVitals: vitals,
+  sessions: z
+    .array(
+      z.object({
+        entryNode: z.string().min(1),
+        turnBudget: z.number().int().positive(),
+        briefing: z.string().min(1),
+      }),
+    )
+    .min(1),
+  nodes: z.record(z.string(), node),
+});
+
+/** Every node id a `next` can reach. */
+function targetsOf(n: PatientCase['nodes'][string]): string[] {
+  const out: string[] = [];
+  for (const ch of n.choices) {
+    switch (ch.next.kind) {
+      case 'node':
+        out.push(ch.next.id);
+        break;
+      case 'branch':
+        out.push(ch.next.atLeast, ch.next.below);
+        break;
+      case 'weighted':
+        out.push(...ch.next.options.map((o) => o.id));
+        break;
+      case 'endSession':
+        break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Structural validation plus the checks zod cannot express:
+ * dangling targets, duplicate choice ids, unreachable nodes.
+ */
+export function validateCase(input: unknown): { case: PatientCase; warnings: string[] } {
+  const parsed = patientCaseSchema.parse(input) as PatientCase;
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  for (const [id, n] of Object.entries(parsed.nodes)) {
+    if (n.id !== id) errors.push(`node "${id}" has mismatched inner id "${n.id}"`);
+
+    const seen = new Set<string>();
+    for (const ch of n.choices) {
+      if (seen.has(ch.id)) errors.push(`node "${id}" has duplicate choice id "${ch.id}"`);
+      seen.add(ch.id);
+      if (ch.topic && !parsed.topics.includes(ch.topic)) {
+        errors.push(`node "${id}" choice "${ch.id}" uses undeclared topic "${ch.topic}"`);
+      }
+    }
+
+    for (const t of targetsOf(n)) {
+      if (!parsed.nodes[t]) errors.push(`node "${id}" points at missing node "${t}"`);
+    }
+
+    if (n.choices.length === 0) warnings.push(`node "${id}" is a dead end (no choices)`);
+  }
+
+  const reachable = new Set(parsed.sessions.map((s) => s.entryNode));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const id of [...reachable]) {
+      const n = parsed.nodes[id];
+      if (!n) continue;
+      for (const t of targetsOf(n)) {
+        if (!reachable.has(t)) {
+          reachable.add(t);
+          grew = true;
+        }
+      }
+    }
+  }
+  for (const s of parsed.sessions) {
+    if (!parsed.nodes[s.entryNode]) errors.push(`session entryNode "${s.entryNode}" does not exist`);
+  }
+  for (const id of Object.keys(parsed.nodes)) {
+    if (!reachable.has(id)) warnings.push(`node "${id}" is unreachable`);
+  }
+
+  if (errors.length) {
+    throw new Error(`invalid case "${parsed.id}":\n  - ${errors.join('\n  - ')}`);
+  }
+  return { case: parsed, warnings };
+}

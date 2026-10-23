@@ -1,0 +1,111 @@
+:root {
+  color-scheme: light dark;
+  --fg: #111;
+  --muted: #666;
+  --line: #ddd;
+  --bg: #fafafa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #eee;
+    --muted: #999;
+    --line: #333;
+    --bg: #141414;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+h1 {
+  font-size: 1.3rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.card ul {
+  margin: 0 0 1rem;
+  padding-inline-start: 1.2rem;
+}
+
+.transcript p {
+  margin: 0 0 0.9rem;
+}
+
+.transcript .patient {
+  font-weight: 500;
+}
+
+.transcript .narration {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.transcript .therapist {
+  color: var(--muted);
+  padding-inline-start: 1.5rem;
+}
+
+.tag {
+  font-size: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0.05rem 0.35rem;
+  margin-inline-end: 0.4rem;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+button {
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--fg);
+}
+
+button.ghost {
+  color: var(--muted);
+  border-style: dashed;
+}

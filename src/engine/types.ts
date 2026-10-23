@@ -1,0 +1,159 @@
+/** Core domain types. Pure data — everything here must be JSON-serializable. */
+
+export const SCHEMA_VERSION = 1;
+
+/* ---------------------------------------------------------- vitals */
+
+/** The hidden model of the patient. The player never sees these numbers. */
+export type Vitals = {
+  /** Therapeutic alliance. The central resource — most things gate on it. */
+  alliance: number;
+  /** How activated the patient is right now. */
+  distress: number;
+  /** How much the patient recognizes their own pattern. The win condition. */
+  insight: number;
+  /** How defended the patient is right now. */
+  defenses: number;
+};
+
+export type VitalsDelta = Partial<Vitals>;
+
+export const VITAL_KEYS = ['alliance', 'distress', 'insight', 'defenses'] as const;
+
+/* ------------------------------------------------------ techniques */
+
+export type TechniqueId =
+  | 'reflection'
+  | 'validation'
+  | 'openQuestion'
+  | 'psychoeducation'
+  | 'interpretation'
+  | 'confrontation'
+  | 'silence'
+  | 'boundary';
+
+/* ------------------------------------------------------ conditions */
+
+export type StatRef =
+  | { of: 'vital'; key: keyof Vitals }
+  | { of: 'topicTrust'; topic: string }
+  | { of: 'sessionIndex' }
+  | { of: 'turnsRemaining' };
+
+export type Condition =
+  | { op: 'always' }
+  | { op: 'never' }
+  | { op: 'gte'; stat: StatRef; value: number }
+  | { op: 'lte'; stat: StatRef; value: number }
+  | { op: 'flag'; flag: string }
+  | { op: 'and'; of: Condition[] }
+  | { op: 'or'; of: Condition[] }
+  | { op: 'not'; of: Condition };
+
+/* --------------------------------------------------------- effects */
+
+export type Effect =
+  | { kind: 'vitals'; delta: VitalsDelta }
+  | { kind: 'flag'; add?: string[]; remove?: string[] }
+  | { kind: 'topicTrust'; topic: string; delta: number }
+  /** Delayed feedback: the consequence lands in a later session. */
+  | { kind: 'delayed'; afterSessions: number; effects: Effect[]; note?: string };
+
+/* --------------------------------------------------------- content */
+
+export type Next =
+  | { kind: 'node'; id: string }
+  | { kind: 'endSession' }
+  | { kind: 'branch'; key: keyof Vitals; threshold: number; atLeast: string; below: string }
+  | { kind: 'weighted'; options: { id: string; weight: number }[] };
+
+export type Choice = {
+  id: string;
+  /** What the therapist says. */
+  text: string;
+  technique: TechniqueId;
+  /** Which sensitive area this touches, if any. */
+  topic?: string;
+  /** Gate on game state. Absent means always available. */
+  requires?: Condition;
+  /** Content-specific effects, applied on top of the technique effects. */
+  effects?: Effect[];
+  next: Next;
+};
+
+export type DialogueNode = {
+  id: string;
+  speaker: 'patient' | 'narration';
+  text: string;
+  /** First matching variant replaces `text`. Lets one node serve many states. */
+  variants?: { when: Condition; text: string }[];
+  choices: Choice[];
+};
+
+export type SessionPlan = {
+  entryNode: string;
+  turnBudget: number;
+  briefing: string;
+};
+
+export type PatientCase = {
+  id: string;
+  name: string;
+  age: number;
+  presenting: string;
+  referral: string;
+  topics: string[];
+  initialVitals: Vitals;
+  sessions: SessionPlan[];
+  nodes: Record<string, DialogueNode>;
+};
+
+/* ----------------------------------------------------------- state */
+
+export type TranscriptEntry =
+  | { who: 'patient' | 'narration'; text: string }
+  | { who: 'therapist'; text: string; technique: TechniqueId };
+
+export type DelayedEffect = { fireAtSession: number; effects: Effect[]; note?: string };
+
+export type SessionRecord = {
+  index: number;
+  vitalsBefore: Vitals;
+  vitalsAfter: Vitals;
+  techniquesUsed: TechniqueId[];
+  turnsUsed: number;
+};
+
+export type Phase = 'briefing' | 'in_session' | 'session_summary' | 'case_closed';
+
+export type Outcome = 'ongoing' | 'dropout' | 'completed';
+
+export type GameState = {
+  schemaVersion: number;
+  seed: number;
+  /** Advances on every random draw, so a save replays identically. */
+  rngCursor: number;
+  caseId: string;
+  phase: Phase;
+  sessionIndex: number;
+  nodeId: string | null;
+  turnsRemaining: number;
+  vitals: Vitals;
+  /** Snapshot taken when the session opened, for the end-of-session diff. */
+  sessionStartVitals: Vitals;
+  topicTrust: Record<string, number>;
+  flags: string[];
+  /** Techniques used this session, oldest first. Drives the fatigue rule. */
+  recentTechniques: TechniqueId[];
+  transcript: TranscriptEntry[];
+  pending: DelayedEffect[];
+  history: SessionRecord[];
+  outcome: Outcome;
+  /** Notes surfaced to the player at the session summary. */
+  sessionNotes: string[];
+};
+
+export type Action =
+  | { type: 'START_SESSION' }
+  | { type: 'CHOOSE'; choiceId: string }
+  | { type: 'END_SESSION' };

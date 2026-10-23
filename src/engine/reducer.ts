@@ -1,0 +1,210 @@
+import { evaluate } from './conditions';
+import { applyDelta, applyEffects, fireDueEffects } from './effects';
+import { pickWeighted } from './rng';
+import { summarize } from './signals';
+import { resolveTechnique } from './techniques';
+import { SCHEMA_VERSION } from './types';
+import type { Action, Choice, DialogueNode, GameState, Next, PatientCase } from './types';
+
+/** Below this, the patient stops coming. */
+export const DROPOUT_ALLIANCE = 10;
+
+export function initGame(patientCase: PatientCase, seed = 1): GameState {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    seed,
+    rngCursor: 0,
+    caseId: patientCase.id,
+    phase: 'briefing',
+    sessionIndex: 0,
+    nodeId: null,
+    turnsRemaining: 0,
+    vitals: { ...patientCase.initialVitals },
+    sessionStartVitals: { ...patientCase.initialVitals },
+    topicTrust: Object.fromEntries(patientCase.topics.map((t) => [t, 50])),
+    flags: [],
+    recentTechniques: [],
+    transcript: [],
+    pending: [],
+    history: [],
+    outcome: 'ongoing',
+    sessionNotes: [],
+  };
+}
+
+/* ------------------------------------------------------- selectors */
+
+export function currentNode(state: GameState, c: PatientCase): DialogueNode | null {
+  if (!state.nodeId) return null;
+  return c.nodes[state.nodeId] ?? null;
+}
+
+/** Resolve the node's text against state — this is how one node serves many runs. */
+export function nodeText(node: DialogueNode, state: GameState): string {
+  const variant = node.variants?.find((v) => evaluate(v.when, state));
+  return variant ? variant.text : node.text;
+}
+
+/**
+ * Only the choices whose `requires` passes. The same scene offers different
+ * moves depending on what you have built with this patient — which is how a
+ * small node count yields a large number of distinct playthroughs.
+ */
+export function availableChoices(state: GameState, c: PatientCase): Choice[] {
+  const node = currentNode(state, c);
+  if (!node || state.phase !== 'in_session') return [];
+  return node.choices.filter((ch) => evaluate(ch.requires, state));
+}
+
+/* --------------------------------------------------------- helpers */
+
+function enterNode(state: GameState, c: PatientCase, nodeId: string): GameState {
+  const node = c.nodes[nodeId];
+  if (!node) throw new Error(`unknown node: ${nodeId}`);
+  return {
+    ...state,
+    nodeId,
+    transcript: [...state.transcript, { who: node.speaker, text: nodeText(node, state) }],
+  };
+}
+
+function resolveNext(
+  state: GameState,
+  next: Next,
+): { state: GameState; target: string | null } {
+  switch (next.kind) {
+    case 'endSession':
+      return { state, target: null };
+    case 'node':
+      return { state, target: next.id };
+    case 'branch':
+      return {
+        state,
+        target: state.vitals[next.key] >= next.threshold ? next.atLeast : next.below,
+      };
+    case 'weighted': {
+      const { index, cursor } = pickWeighted(
+        next.options.map((o) => o.weight),
+        state.seed,
+        state.rngCursor,
+      );
+      return {
+        state: { ...state, rngCursor: cursor },
+        target: next.options[index]?.id ?? next.options[0]?.id ?? null,
+      };
+    }
+  }
+}
+
+function closeSession(state: GameState, c: PatientCase): GameState {
+  const plan = c.sessions[state.sessionIndex];
+  const turnBudget = plan?.turnBudget ?? 0;
+
+  const record = {
+    index: state.sessionIndex,
+    vitalsBefore: state.sessionStartVitals,
+    vitalsAfter: state.vitals,
+    techniquesUsed: state.recentTechniques,
+    turnsUsed: turnBudget - state.turnsRemaining,
+  };
+
+  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals)];
+  const nextIndex = state.sessionIndex + 1;
+
+  const droppedOut = state.vitals.alliance <= DROPOUT_ALLIANCE;
+  const finished = nextIndex >= c.sessions.length;
+
+  return {
+    ...state,
+    nodeId: null,
+    phase: droppedOut || finished ? 'case_closed' : 'session_summary',
+    outcome: droppedOut ? 'dropout' : finished ? 'completed' : 'ongoing',
+    sessionIndex: nextIndex,
+    history: [...state.history, record],
+    sessionNotes: droppedOut
+      ? [...notes, 'הוא לא קבע פגישה נוספת. התיק נשאר פתוח.']
+      : notes,
+  };
+}
+
+/* --------------------------------------------------------- reducer */
+
+/**
+ * The entire game. Pure: (state, action) -> state, no IO, no Date.now,
+ * no Math.random. Everything else in the app is a view over this.
+ */
+export function reducer(state: GameState, action: Action, c: PatientCase): GameState {
+  switch (action.type) {
+    case 'START_SESSION': {
+      if (state.phase !== 'briefing' && state.phase !== 'session_summary') return state;
+      const plan = c.sessions[state.sessionIndex];
+      if (!plan) return { ...state, phase: 'case_closed', outcome: 'completed' };
+
+      let next: GameState = {
+        ...state,
+        phase: 'in_session',
+        turnsRemaining: plan.turnBudget,
+        recentTechniques: [],
+        sessionNotes: [],
+        sessionStartVitals: { ...state.vitals },
+        transcript: [
+          ...state.transcript,
+          { who: 'narration' as const, text: `— פגישה ${state.sessionIndex + 1} —` },
+        ],
+      };
+      // Last week's consequences land before the first word is spoken.
+      next = fireDueEffects(next);
+      next = { ...next, sessionStartVitals: { ...next.vitals } };
+      return enterNode(next, c, plan.entryNode);
+    }
+
+    case 'CHOOSE': {
+      if (state.phase !== 'in_session') return state;
+      const choice = availableChoices(state, c).find((ch) => ch.id === action.choiceId);
+      if (!choice) return state;
+
+      let next: GameState = {
+        ...state,
+        transcript: [
+          ...state.transcript,
+          { who: 'therapist' as const, text: choice.text, technique: choice.technique },
+        ],
+      };
+
+      // Technique first (state-dependent), then the content's own effects.
+      const delta = resolveTechnique(choice.technique, next);
+      next = { ...next, vitals: applyDelta(next.vitals, delta) };
+
+      if (choice.topic && delta.alliance) {
+        const current = next.topicTrust[choice.topic] ?? 50;
+        next = {
+          ...next,
+          topicTrust: { ...next.topicTrust, [choice.topic]: current + delta.alliance },
+        };
+      }
+
+      next = applyEffects(next, choice.effects);
+      next = {
+        ...next,
+        recentTechniques: [...next.recentTechniques, choice.technique],
+        turnsRemaining: next.turnsRemaining - 1,
+      };
+
+      const resolved = resolveNext(next, choice.next);
+      next = resolved.state;
+
+      if (resolved.target === null) return closeSession(next, c);
+      if (next.turnsRemaining <= 0) {
+        return closeSession(
+          { ...next, sessionNotes: [...next.sessionNotes, 'השעה נגמרה באמצע משהו.'] },
+          c,
+        );
+      }
+      return enterNode(next, c, resolved.target);
+    }
+
+    case 'END_SESSION':
+      if (state.phase !== 'in_session') return state;
+      return closeSession(state, c);
+  }
+}
