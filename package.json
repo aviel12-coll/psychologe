@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "balance": "tsx scripts/balance.ts",
-    "bestline": "tsx scripts/bestline.ts"
+    "bestline": "tsx scripts/bestline.ts",
+    "disclosure": "tsx scripts/disclosure-curve.ts"
   },
   "dependencies": {
     "react": "^18.3.1",

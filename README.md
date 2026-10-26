@@ -36,8 +36,9 @@ tests/          טסטים של המנוע
 npm install
 npm test          # טסטים של המנוע
 npm run dev       # לשחק
-npm run balance   # 5000 ריצות אקראיות + דוח איזון (רצפה: שחקן שמנחש)
-npm run bestline  # סריקה ממצה של כל הקווים (תקרה: שחקן מושלם)
+npm run balance    # 5000 ריצות אקראיות + דוח איזון (רצפה: שחקן שמנחש)
+npm run bestline   # סריקה ממצה של כל הקווים (תקרה: שחקן מושלם)
+npm run disclosure # באיזו ברית המטופל באמת מספר לך את האמת
 npm run typecheck
 ```
 

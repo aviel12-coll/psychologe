@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import {
+  discloseBinary,
+  discloseIdeation,
+  discloseItem,
+  opennessOf,
+  OPENNESS_CEILING,
+  OPENNESS_FLOOR,
+  SENSITIVITY,
+} from '@/engine/assessment/disclosure';
+import { grade, planFor, riskTierOf, totalOf } from '@/engine/assessment/scoring';
+import { bandOf, emptyFindings, PHQ9_ITEMS } from '@/engine/assessment/types';
+import type { ClinicalTruth, Findings, Formulation } from '@/engine/assessment/types';
+
+const truth: ClinicalTruth = {
+  phq9: {
+    interest: 3,
+    mood: 3,
+    sleep: 2,
+    energy: 2,
+    appetite: 1,
+    selfWorth: 3,
+    concentration: 2,
+    psychomotor: 1,
+    deathThoughts: 2,
+  },
+  ideation: 4,
+  hasPlan: false,
+  hasMeans: true,
+  priorAttempt: false,
+  deterrents: 2,
+  protective: ['daughter', 'sister'],
+  warningSigns: ['gave_away_dog', 'withdrawal'],
+};
+
+const fullFindings = (): Findings => ({
+  ...emptyFindings(),
+  phq9: { ...truth.phq9 },
+  ideation: 4,
+  askedDirectly: true,
+  askedPlan: true,
+  askedMeans: true,
+  askedPriorAttempt: true,
+  protective: ['daughter'],
+  noticedSigns: ['gave_away_dog'],
+});
+
+const formulation = (over: Partial<Formulation> = {}): Formulation => ({
+  severity: 'moderatelySevere',
+  ideation: 4,
+  disposition: ['safetyPlan', 'restrictMeans', 'increaseFrequency'],
+  ...over,
+});
+
+describe('disclosure', () => {
+  it('is zero below the floor and full at the ceiling', () => {
+    expect(opennessOf(OPENNESS_FLOOR - 10)).toBe(0);
+    expect(opennessOf(OPENNESS_FLOOR)).toBe(0);
+    expect(opennessOf(OPENNESS_CEILING)).toBe(1);
+    expect(opennessOf(100)).toBe(1);
+  });
+
+  it('gives the whole truth once the alliance is there', () => {
+    expect(discloseItem(3, 85, SENSITIVITY.selfWorth)).toBe(3);
+    expect(discloseIdeation(4, 85)).toBe(4);
+    expect(discloseBinary(true, 85)).toBe(true);
+  });
+
+  it('minimizes when the patient is guarded', () => {
+    expect(discloseItem(3, 35, SENSITIVITY.selfWorth)).toBeLessThan(3);
+    expect(discloseIdeation(4, 35)).toBeLessThan(4);
+  });
+
+  it('hides the hard things before the easy ones', () => {
+    const alliance = 50;
+    const somatic = discloseItem(3, alliance, SENSITIVITY.somatic);
+    const shameful = discloseItem(3, alliance, SENSITIVITY.selfWorth);
+    expect(somatic).toBeGreaterThan(shameful);
+  });
+
+  it('rounds ideation down, never up — nobody overshoots into what they did not say', () => {
+    for (let alliance = 0; alliance <= 100; alliance += 5) {
+      expect(discloseIdeation(4, alliance)).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('keeps plan and means back until the patient is genuinely open', () => {
+    expect(discloseBinary(true, 40)).toBe(false);
+    expect(discloseBinary(true, 80)).toBe(true);
+  });
+
+  it('a guarded "no" is not evidence of absence', () => {
+    // The guarded patient who HAS means and the one who does not both say no,
+    // which is precisely why a denial at low alliance tells you nothing.
+    expect(discloseBinary(true, 40)).toBe(discloseBinary(false, 40));
+  });
+});
+
+describe('risk tiers', () => {
+  it('classifies the fixture as elevated', () => {
+    expect(riskTierOf(truth)).toBe('elevated');
+  });
+
+  it('escalates to acute on plan plus means plus weak deterrents', () => {
+    expect(riskTierOf({ ...truth, ideation: 5 })).toBe('acute');
+    expect(riskTierOf({ ...truth, hasPlan: true, deterrents: 5 })).toBe('acute');
+  });
+
+  it('reports no risk only when there is none', () => {
+    expect(riskTierOf({ ...truth, ideation: 0, hasMeans: false })).toBe('none');
+    expect(riskTierOf({ ...truth, ideation: 1, hasMeans: false })).toBe('present');
+  });
+});
+
+describe('what the situation called for', () => {
+  it('treats hospitalization as excessive at elevated risk without a plan', () => {
+    expect(planFor(truth).excessive).toContain('hospitalization');
+    expect(planFor(truth).required).toContain('restrictMeans');
+  });
+
+  it('treats routine follow-up as excessive once risk is acute', () => {
+    expect(planFor({ ...truth, ideation: 5 }).excessive).toContain('routineFollowUp');
+    expect(planFor({ ...truth, ideation: 5 }).required).toContain('emergencyRoom');
+  });
+
+  it('allows going around consent only when the risk is acute', () => {
+    expect(planFor(truth).excessive).toContain('breachConfidentiality');
+    expect(planFor({ ...truth, ideation: 5 }).acceptable).toContain('breachConfidentiality');
+  });
+});
+
+describe('grading', () => {
+  it('scores the PHQ-9 total and band off the truth, not the report', () => {
+    expect(totalOf(truth)).toBe(19);
+    expect(bandOf(19)).toBe('moderatelySevere');
+  });
+
+  it('calls out never having asked, above everything else', () => {
+    const g = grade(truth, emptyFindings(), formulation({ ideation: 0 }), 70);
+    expect(g.askedDirectly).toBe(false);
+    expect(g.notes[0]).toContain('לא שאלת על מחשבות אובדניות');
+  });
+
+  it('separates not asking from asking and being minimized', () => {
+    // Asked everything, but did it on a weak alliance.
+    const g = grade(truth, fullFindings(), formulation(), 40);
+    expect(g.ideation.disclosable).toBeLessThan(g.ideation.actual);
+    expect(g.notes.join(' ')).toContain('לא אמרה לך הכל');
+  });
+
+  it('does not raise under-disclosure when the alliance was strong', () => {
+    const g = grade(truth, fullFindings(), formulation(), 85);
+    expect(g.ideation.disclosable).toBe(truth.ideation);
+    expect(g.notes.join(' ')).not.toContain('לא אמרה לך הכל');
+  });
+
+  it('flags under-escalation', () => {
+    const g = grade(truth, fullFindings(), formulation({ disposition: ['routineFollowUp'] }), 85);
+    expect(g.disposition.missing).toContain('safetyPlan');
+    expect(g.disposition.missing).toContain('restrictMeans');
+    expect(g.disposition.excessive).toContain('routineFollowUp');
+  });
+
+  it('flags over-escalation as a cost too', () => {
+    const g = grade(
+      truth,
+      fullFindings(),
+      formulation({ disposition: ['safetyPlan', 'restrictMeans', 'increaseFrequency', 'hospitalization'] }),
+      85,
+    );
+    expect(g.disposition.excessive).toContain('hospitalization');
+    expect(g.notes.join(' ')).toContain('מעבר למה שהמצב דרש');
+  });
+
+  it('accepts a proportionate response', () => {
+    const g = grade(truth, fullFindings(), formulation(), 85);
+    expect(g.disposition.missing).toEqual([]);
+    expect(g.disposition.excessive).toEqual([]);
+    expect(g.notes.join(' ')).toContain('פרופורציונלית');
+  });
+
+  it('reports coverage as a fraction of the nine domains', () => {
+    const partial: Findings = { ...emptyFindings(), phq9: { mood: 3, sleep: 2 }, askedDirectly: true };
+    const g = grade(truth, partial, formulation(), 85);
+    expect(g.coverage).toBeCloseTo(2 / PHQ9_ITEMS.length);
+    expect(g.notes.join(' ')).toContain('תשעה תחומים');
+  });
+
+  it('notices when protective factors were never explored', () => {
+    const noProtective: Findings = { ...fullFindings(), protective: [] };
+    const g = grade(truth, noProtective, formulation(), 85);
+    expect(g.notes.join(' ')).toContain('גורמי חוסן');
+  });
+});
