@@ -29,6 +29,23 @@ export type TechniqueProfile = {
 /** How many recent turns the fatigue rule looks back over. */
 export const FATIGUE_WINDOW = 4;
 
+/**
+ * How much harder the last realization is than the first.
+ *
+ * Over a six-session arc every technique grants a little insight, and across
+ * forty turns that compounds until insight is free and the only real
+ * constraint left is the alliance — which collapses the game to one
+ * dimension. Later insight costs more, both because it is true and because
+ * it keeps both axes live to the end of the arc.
+ *
+ * Gains only: losing ground is never discounted.
+ */
+export const INSIGHT_RESISTANCE = 0.7;
+
+function insightScale(current: number): number {
+  return 1 - (current / 100) * INSIGHT_RESISTANCE;
+}
+
 const alliance = vital('alliance');
 const distress = vital('distress');
 const defenses = vital('defenses');
@@ -190,6 +207,10 @@ export function resolveTechnique(id: TechniqueId, state: GameState): VitalsDelta
   // Beyond diminishing returns: hammering one move actively costs you.
   if (repeats >= 2) {
     delta = add(delta, { defenses: 3 * (repeats - 1), alliance: -2 * (repeats - 1) });
+  }
+
+  if (delta.insight !== undefined && delta.insight > 0) {
+    delta = { ...delta, insight: delta.insight * insightScale(state.vitals.insight) };
   }
 
   return scale(delta, 1); // normalize rounding

@@ -20,11 +20,15 @@ type Best = { score: number; state: GameState; path: string[] };
 
 let best: Best | null = null;
 let terminals = 0;
+let truncated = false;
 
 const score = (s: GameState) => s.vitals.insight + s.vitals.alliance;
 
 function walk(state: GameState, path: string[]): void {
-  if (terminals > LIMIT) return;
+  if (terminals > LIMIT) {
+    truncated = true;
+    return;
+  }
 
   if (state.phase === 'case_closed') {
     terminals++;
@@ -47,7 +51,15 @@ function walk(state: GameState, path: string[]): void {
 
 walk(initGame(patientCase, 1), []);
 
-console.log(`\nceiling for "${patientCase.id}" — ${terminals} terminal states\n`);
+console.log(`\nceiling for "${patientCase.id}" — ${terminals} terminal states`);
+if (truncated) {
+  console.log(
+    `  NOTE: stopped at the ${LIMIT} cap, so this is a lower bound on the\n` +
+      '  ceiling, not the true optimum. The line below is reachable; a better\n' +
+      '  one may exist in the unexplored part of the tree.',
+  );
+}
+console.log('');
 if (!best) {
   console.log('  no terminal state reached');
 } else {

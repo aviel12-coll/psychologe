@@ -36,6 +36,8 @@ type Result = {
   outcome: GameState['outcome'];
   vitals: GameState['vitals'];
   techniques: TechniqueId[];
+  /** Every technique the run was ever *offered*, used or not. */
+  offered: Set<TechniqueId>;
   success: boolean;
 };
 
@@ -43,6 +45,7 @@ function playRandomly(seed: number): Result {
   let state = initGame(patientCase, seed);
   let cursor = 0;
   const used: TechniqueId[] = [];
+  const offered = new Set<TechniqueId>();
   let guard = 0;
 
   while (state.phase !== 'case_closed' && guard++ < 200) {
@@ -55,6 +58,7 @@ function playRandomly(seed: number): Result {
       state = reducer(state, { type: 'END_SESSION' }, patientCase);
       continue;
     }
+    for (const o of options) offered.add(o.technique);
     const d = draw(seed * 7919 + 13, cursor);
     cursor = d.cursor;
     const choice = options[Math.floor(d.value * options.length)] ?? options[0]!;
@@ -66,6 +70,7 @@ function playRandomly(seed: number): Result {
     outcome: state.outcome,
     vitals: state.vitals,
     techniques: used,
+    offered,
     success:
       state.outcome === 'completed' &&
       state.vitals.insight >= INSIGHT_TARGET &&
@@ -91,15 +96,28 @@ console.log(
 const rate = (rs: Result[], t: TechniqueId) =>
   rs.reduce((a, r) => a + r.techniques.filter((x) => x === t).length, 0) / Math.max(1, rs.length);
 
-const techniques = [...new Set(results.flatMap((r) => r.techniques))].sort();
-console.log('\n  technique          all    winners   lift');
+/**
+ * Compare like with like.
+ *
+ * A gated technique is only offered once the alliance is already high, and a
+ * high alliance is most of what winning is — so a naive winners-vs-all
+ * comparison reports every gated tool as dominant. Restricting both sides to
+ * the runs where the tool was actually on the table removes that confound;
+ * what is left is the tool's own contribution.
+ */
+const techniques = [...new Set(results.flatMap((r) => [...r.offered]))].sort();
+console.log('\n  (compared only within runs where the technique was offered)');
+console.log('\n  technique         offered    all   winners    lift');
 for (const t of techniques) {
-  const a = rate(results, t);
-  const w = rate(successes, t);
+  const pool = results.filter((r) => r.offered.has(t));
+  const poolWinners = pool.filter((r) => r.success);
+  const a = rate(pool, t);
+  const w = rate(poolWinners, t);
   const lift = a === 0 ? 0 : (w - a) / a;
   const flag = Math.abs(lift) > 0.6 ? '  <-- check' : '';
   console.log(
-    `  ${t.padEnd(17)} ${a.toFixed(2)}   ${w.toFixed(2)}    ${lift >= 0 ? '+' : ''}${(lift * 100).toFixed(0)}%${flag}`,
+    `  ${t.padEnd(16)} ${pct(pool.length).padStart(6)}   ${a.toFixed(2)}   ${w.toFixed(2)}    ` +
+      `${lift >= 0 ? '+' : ''}${(lift * 100).toFixed(0)}%${flag}`,
   );
 }
 console.log('');

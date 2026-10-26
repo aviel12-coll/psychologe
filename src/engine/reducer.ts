@@ -9,6 +9,17 @@ import type { Action, Choice, DialogueNode, GameState, Next, PatientCase } from 
 /** Below this, the patient stops coming. */
 export const DROPOUT_ALLIANCE = 10;
 
+/**
+ * What a week apart does on its own.
+ *
+ * Without this, defenses are a one-way ratchet: content pushes them up far
+ * harder than any technique pulls them down, and by session three every
+ * patient is a wall regardless of play. Arousal settles between sessions and
+ * guardedness eases a little — while the alliance quietly erodes, so ending
+ * a session well is not optional.
+ */
+export const BETWEEN_SESSIONS = { defenses: -8, distress: -10, alliance: -2 };
+
 export function initGame(patientCase: PatientCase, seed = 1): GameState {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -152,7 +163,11 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
           { who: 'narration' as const, text: `— פגישה ${state.sessionIndex + 1} —` },
         ],
       };
-      // Last week's consequences land before the first word is spoken.
+      // A week passed. Then last week's consequences land, before the first
+      // word is spoken.
+      if (state.sessionIndex > 0) {
+        next = { ...next, vitals: applyDelta(next.vitals, BETWEEN_SESSIONS) };
+      }
       next = fireDueEffects(next);
       next = { ...next, sessionStartVitals: { ...next.vitals } };
       return enterNode(next, c, plan.entryNode);

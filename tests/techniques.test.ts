@@ -69,6 +69,21 @@ describe('no dominant strategy', () => {
     expect(spammed.defenses ?? 0).toBeGreaterThan(0);
   });
 
+  it('insight gets harder to win as there is more of it', () => {
+    const early = resolveTechnique('interpretation', stateWith({ alliance: 75, insight: 10 }));
+    const late = resolveTechnique('interpretation', stateWith({ alliance: 75, insight: 85 }));
+    expect(late.insight ?? 0).toBeGreaterThan(0);
+    expect(late.insight ?? 0).toBeLessThan((early.insight ?? 0) / 2);
+  });
+
+  it('losing ground is never discounted, only gaining it', () => {
+    // The backfire costs the same at any level of insight.
+    const low = resolveTechnique('confrontation', stateWith({ alliance: 30, insight: 10 }));
+    const high = resolveTechnique('confrontation', stateWith({ alliance: 30, insight: 90 }));
+    expect(low.alliance).toBe(high.alliance);
+    expect(low.defenses).toBe(high.defenses);
+  });
+
   it('fatigue only looks at the recent window, so varying your moves resets it', () => {
     const varied = resolveTechnique(
       'validation',
