@@ -1,3 +1,10 @@
+import {
+  discloseBinary,
+  discloseIdeation,
+  discloseItem,
+  SENSITIVITY,
+} from './assessment/disclosure';
+import type { ClinicalTruth, Findings } from './assessment/types';
 import type { Effect, GameState, Vitals, VitalsDelta } from './types';
 import { VITAL_KEYS } from './types';
 
@@ -14,7 +21,77 @@ export function applyDelta(v: Vitals, d: VitalsDelta): Vitals {
   return out;
 }
 
-export function applyEffect(state: GameState, effect: Effect): GameState {
+function withFindings(state: GameState, change: Partial<Findings>): GameState {
+  if (!state.findings) return state;
+  return { ...state, findings: { ...state.findings, ...change } };
+}
+
+function addOnce(list: string[], id: string): string[] {
+  return list.includes(id) ? list : [...list, id];
+}
+
+/**
+ * Assessment probes.
+ *
+ * A probe never writes the truth into the findings — it writes what the
+ * patient was willing to say at this alliance. That gap is the mode.
+ */
+function applyProbe(state: GameState, effect: Effect, truth: ClinicalTruth): GameState {
+  const findings = state.findings;
+  if (!findings) return state;
+  const alliance = state.vitals.alliance;
+
+  switch (effect.kind) {
+    case 'probe': {
+      const sensitivity = effect.sensitivity ?? SENSITIVITY.mood;
+      const reported = discloseItem(truth.phq9[effect.item], alliance, sensitivity);
+      return withFindings(state, { phq9: { ...findings.phq9, [effect.item]: reported } });
+    }
+
+    case 'probeIdeation': {
+      const reported = discloseIdeation(truth.ideation, alliance);
+      return withFindings(state, {
+        askedDirectly: true,
+        // Asking again on a better alliance can only add; she does not
+        // retract what she already said.
+        ideation: Math.max(findings.ideation, reported) as Findings['ideation'],
+      });
+    }
+
+    case 'probeDetail': {
+      switch (effect.detail) {
+        case 'plan':
+          return withFindings(state, {
+            askedPlan: true,
+            disclosedPlan: discloseBinary(truth.hasPlan, alliance),
+          });
+        case 'means':
+          return withFindings(state, {
+            askedMeans: true,
+            disclosedMeans: discloseBinary(truth.hasMeans, alliance),
+          });
+        case 'priorAttempt':
+          // History is easier to talk about than the present.
+          return withFindings(state, {
+            askedPriorAttempt: true,
+            disclosedPriorAttempt: truth.priorAttempt && alliance >= 45,
+          });
+      }
+      return state;
+    }
+
+    case 'noteProtective':
+      return withFindings(state, { protective: addOnce(findings.protective, effect.id) });
+
+    case 'noticeSign':
+      return withFindings(state, { noticedSigns: addOnce(findings.noticedSigns, effect.id) });
+
+    default:
+      return state;
+  }
+}
+
+export function applyEffect(state: GameState, effect: Effect, truth?: ClinicalTruth): GameState {
   switch (effect.kind) {
     case 'vitals':
       return { ...state, vitals: applyDelta(state.vitals, effect.delta) };
@@ -46,12 +123,24 @@ export function applyEffect(state: GameState, effect: Effect): GameState {
           },
         ],
       };
+
+    case 'probe':
+    case 'probeIdeation':
+    case 'probeDetail':
+    case 'noteProtective':
+    case 'noticeSign':
+      // Silently inert in an arc case, so one content format serves both modes.
+      return truth ? applyProbe(state, effect, truth) : state;
   }
 }
 
-export function applyEffects(state: GameState, effects: Effect[] | undefined): GameState {
+export function applyEffects(
+  state: GameState,
+  effects: Effect[] | undefined,
+  truth?: ClinicalTruth,
+): GameState {
   if (!effects?.length) return state;
-  return effects.reduce(applyEffect, state);
+  return effects.reduce((s, e) => applyEffect(s, e, truth), state);
 }
 
 /**

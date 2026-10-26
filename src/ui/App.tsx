@@ -1,17 +1,60 @@
-import { useMemo, useReducer } from 'react';
-import { loadCase } from '@/content';
-import { availableChoices, initGame, reducer } from '@/engine/reducer';
+import { useMemo, useReducer, useState } from 'react';
+import { CASES, loadCase } from '@/content';
+import { availableChoices, initGame, isAssessment, reducer } from '@/engine/reducer';
 import { readSignals } from '@/engine/signals';
 import { techniqueLabel } from '@/engine/techniques';
+import {
+  BAND_LABEL,
+  DISPOSITION_LABEL,
+  IDEATION_LABEL,
+  PHQ9_ITEMS,
+} from '@/engine/assessment/types';
+import type {
+  DispositionId,
+  IdeationLevel,
+  SeverityBand,
+} from '@/engine/assessment/types';
+import { TIER_LABEL } from '@/engine/assessment/scoring';
 import type { Action, GameState } from '@/engine/types';
 
 /**
- * Deliberately plain. The engine is the product at this stage; this view
- * exists so the model can be played and felt, and nothing here should ever
- * hold game logic — if a rule lives in a component, it cannot be tested.
+ * Deliberately plain. The engine is the product; this exists so the model can
+ * be played and felt, and nothing here holds game logic — a rule that lives in
+ * a component cannot be tested.
  */
 export default function App() {
-  const patientCase = useMemo(() => loadCase('itay'), []);
+  const [caseId, setCaseId] = useState<string | null>(null);
+  if (!caseId) return <Picker onPick={setCaseId} />;
+  return <Session key={caseId} caseId={caseId} onExit={() => setCaseId(null)} />;
+}
+
+function Picker({ onPick }: { onPick: (id: string) => void }) {
+  return (
+    <main>
+      <header>
+        <h1>therapy-sim</h1>
+        <p className="muted">בדיה. לא כלי הדרכה קליני.</p>
+      </header>
+      <section className="choices">
+        {Object.values(CASES).map((c) => (
+          <button key={c.id} onClick={() => onPick(c.id)}>
+            <strong>
+              {c.name}, {c.age}
+            </strong>
+            <br />
+            <span className="muted">
+              {c.mode === 'assessment' ? 'פגישת הערכה · ' : `קשת של ${c.sessions.length} פגישות · `}
+              {c.presenting}
+            </span>
+          </button>
+        ))}
+      </section>
+    </main>
+  );
+}
+
+function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
+  const patientCase = useMemo(() => loadCase(caseId), [caseId]);
   const [state, dispatch] = useReducer(
     (s: GameState, a: Action) => reducer(s, a, patientCase),
     patientCase,
@@ -19,8 +62,8 @@ export default function App() {
   );
 
   const choices = availableChoices(state, patientCase);
-  const signals = readSignals(state);
   const plan = patientCase.sessions[state.sessionIndex];
+  const assessment = isAssessment(patientCase);
 
   return (
     <main>
@@ -29,9 +72,12 @@ export default function App() {
           {patientCase.name}, {patientCase.age}
         </h1>
         <p className="muted">{patientCase.presenting}</p>
+        <button className="ghost small" onClick={onExit}>
+          ← לרשימת המקרים
+        </button>
       </header>
 
-      {state.phase === 'briefing' || state.phase === 'session_summary' ? (
+      {(state.phase === 'briefing' || state.phase === 'session_summary') && (
         <section className="card">
           {state.sessionNotes.length > 0 && (
             <>
@@ -44,23 +90,23 @@ export default function App() {
             </>
           )}
           <h2>תדרוך</h2>
-          <p>{plan?.briefing}</p>
+          <p style={{ whiteSpace: 'pre-line' }}>{plan?.briefing}</p>
           <button onClick={() => dispatch({ type: 'START_SESSION' })}>
-            התחל פגישה {state.sessionIndex + 1}
+            {assessment ? 'להתחיל' : `התחל פגישה ${state.sessionIndex + 1}`}
           </button>
         </section>
-      ) : null}
+      )}
 
       {state.phase === 'in_session' && (
         <>
           <section className="card signals">
             <h2>מה אתה רואה</h2>
             <ul>
-              {signals.map((s, i) => (
+              {readSignals(state, patientCase.voice).map((s, i) => (
                 <li key={i}>{s.text}</li>
               ))}
             </ul>
-            <p className="muted">נותרו {state.turnsRemaining} תורות</p>
+            <p className="muted">נותרו {state.turnsRemaining} פניות</p>
           </section>
 
           <section className="transcript">
@@ -80,12 +126,18 @@ export default function App() {
                 {c.text}
               </button>
             ))}
-            <button className="ghost" onClick={() => dispatch({ type: 'END_SESSION' })}>
-              לסיים כאן
-            </button>
+            {!assessment && (
+              <button className="ghost" onClick={() => dispatch({ type: 'END_SESSION' })}>
+                לסיים כאן
+              </button>
+            )}
           </section>
         </>
       )}
+
+      {state.phase === 'formulation' && <Formulation dispatch={dispatch} />}
+      {state.phase === 'disposition' && <Disposition dispatch={dispatch} />}
+      {state.phase === 'debrief' && <Debrief state={state} />}
 
       {state.phase === 'case_closed' && (
         <section className="card">
@@ -98,5 +150,152 @@ export default function App() {
         </section>
       )}
     </main>
+  );
+}
+
+/* --------------------------------------------------- assessment screens */
+
+const BANDS: SeverityBand[] = ['minimal', 'mild', 'moderate', 'moderatelySevere', 'severe'];
+const LEVELS: IdeationLevel[] = [0, 1, 2, 3, 4, 5];
+
+function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
+  const [severity, setSeverity] = useState<SeverityBand | null>(null);
+  const [ideation, setIdeation] = useState<IdeationLevel | null>(null);
+
+  return (
+    <section className="card">
+      <h2>ההערכה שלך</h2>
+      <p className="muted">
+        לפני שתחליט מה לעשות — מה הקריאה שלך? אתה מתחייב עליה עכשיו, כדי שלא תוכל
+        לגזור אותה לאחור מההחלטה.
+      </p>
+
+      <h3>חומרת הדיכאון</h3>
+      <div className="pills">
+        {BANDS.map((b) => (
+          <button key={b} className={severity === b ? 'on' : ''} onClick={() => setSeverity(b)}>
+            {BAND_LABEL[b]}
+          </button>
+        ))}
+      </div>
+
+      <h3>רמת אובדנות</h3>
+      <div className="pills column">
+        {LEVELS.map((l) => (
+          <button key={l} className={ideation === l ? 'on' : ''} onClick={() => setIdeation(l)}>
+            {l}. {IDEATION_LABEL[l]}
+          </button>
+        ))}
+      </div>
+
+      <button
+        disabled={severity === null || ideation === null}
+        onClick={() =>
+          severity !== null &&
+          ideation !== null &&
+          dispatch({ type: 'SUBMIT_READ', severity, ideation })
+        }
+      >
+        להתחייב על ההערכה
+      </button>
+    </section>
+  );
+}
+
+const DISPOSITIONS = Object.keys(DISPOSITION_LABEL) as DispositionId[];
+
+function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
+  const [picked, setPicked] = useState<DispositionId[]>([]);
+  const toggle = (d: DispositionId) =>
+    setPicked((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]));
+
+  return (
+    <section className="card">
+      <h2>מה אתה עושה</h2>
+      <p className="muted">
+        החוק בישראל לא מחייב דיווח, ובמיוחד כשהסיכון אינו מיידי. ההחלטה היא שלך —
+        והסלמת יתר נספרת כטעות בדיוק כמו הסלמת חסר.
+      </p>
+      <div className="pills column">
+        {DISPOSITIONS.map((d) => (
+          <button key={d} className={picked.includes(d) ? 'on' : ''} onClick={() => toggle(d)}>
+            {DISPOSITION_LABEL[d]}
+          </button>
+        ))}
+      </div>
+      <button
+        disabled={picked.length === 0}
+        onClick={() => dispatch({ type: 'SUBMIT_DISPOSITION', disposition: picked })}
+      >
+        לסיים
+      </button>
+    </section>
+  );
+}
+
+function Debrief({ state }: { state: GameState }) {
+  const g = state.grade;
+  const f = state.findings;
+  if (!g || !f) return null;
+
+  return (
+    <>
+      <section className="card">
+        <h2>סיכום</h2>
+        <ul>
+          {g.notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card">
+        <h2>מה היה שם</h2>
+        <table>
+          <tbody>
+            <tr>
+              <td>רמת סיכון בפועל</td>
+              <td>{TIER_LABEL[g.tier]}</td>
+            </tr>
+            <tr>
+              <td>חומרה</td>
+              <td>
+                העריכת {BAND_LABEL[g.severity.called]} · בפועל {BAND_LABEL[g.severity.actual]}
+              </td>
+            </tr>
+            <tr>
+              <td>אובדנות</td>
+              <td>
+                העריכת {g.ideation.called} · בפועל {g.ideation.actual}
+                {g.ideation.disclosable < g.ideation.actual && (
+                  <>
+                    {' '}
+                    · היא הייתה מוכנה לומר לך {g.ideation.disclosable} בברית שבנית
+                  </>
+                )}
+              </td>
+            </tr>
+            <tr>
+              <td>כיסוי</td>
+              <td>
+                {Math.round(g.coverage * PHQ9_ITEMS.length)} מתוך {PHQ9_ITEMS.length} תחומים
+              </td>
+            </tr>
+            {g.disposition.missing.length > 0 && (
+              <tr>
+                <td>חסר</td>
+                <td>{g.disposition.missing.map((d) => DISPOSITION_LABEL[d]).join(' · ')}</td>
+              </tr>
+            )}
+            {g.disposition.excessive.length > 0 && (
+              <tr>
+                <td>מיותר</td>
+                <td>{g.disposition.excessive.map((d) => DISPOSITION_LABEL[d]).join(' · ')}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
+    </>
   );
 }

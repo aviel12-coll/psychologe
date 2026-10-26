@@ -1,3 +1,5 @@
+import { emptyFindings } from './assessment/types';
+import { grade } from './assessment/scoring';
 import { evaluate } from './conditions';
 import { applyDelta, applyEffects, fireDueEffects } from './effects';
 import { pickWeighted } from './rng';
@@ -5,6 +7,8 @@ import { summarize } from './signals';
 import { resolveTechnique } from './techniques';
 import { SCHEMA_VERSION } from './types';
 import type { Action, Choice, DialogueNode, GameState, Next, PatientCase } from './types';
+
+export const isAssessment = (c: PatientCase): boolean => c.mode === 'assessment' && !!c.truth;
 
 /** Below this, the patient stops coming. */
 export const DROPOUT_ALLIANCE = 10;
@@ -40,6 +44,7 @@ export function initGame(patientCase: PatientCase, seed = 1): GameState {
     history: [],
     outcome: 'ongoing',
     sessionNotes: [],
+    ...(isAssessment(patientCase) ? { findings: emptyFindings() } : {}),
   };
 }
 
@@ -119,6 +124,18 @@ function closeSession(state: GameState, c: PatientCase): GameState {
     turnsUsed: turnBudget - state.turnsRemaining,
   };
 
+  // An assessment does not end in a summary — it ends with you committing
+  // to a read, before you are allowed to choose what to do about it.
+  if (isAssessment(c)) {
+    return {
+      ...state,
+      nodeId: null,
+      phase: 'formulation',
+      allianceAtAssessment: state.vitals.alliance,
+      history: [...state.history, record],
+    };
+  }
+
   const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals)];
   const nextIndex = state.sessionIndex + 1;
 
@@ -160,7 +177,10 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
         sessionStartVitals: { ...state.vitals },
         transcript: [
           ...state.transcript,
-          { who: 'narration' as const, text: `— פגישה ${state.sessionIndex + 1} —` },
+          {
+            who: 'narration' as const,
+            text: isAssessment(c) ? '— אינטייק —' : `— פגישה ${state.sessionIndex + 1} —`,
+          },
         ],
       };
       // A week passed. Then last week's consequences land, before the first
@@ -198,7 +218,7 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
         };
       }
 
-      next = applyEffects(next, choice.effects);
+      next = applyEffects(next, choice.effects, c.truth);
       next = {
         ...next,
         recentTechniques: [...next.recentTechniques, choice.technique],
@@ -221,5 +241,30 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
     case 'END_SESSION':
       if (state.phase !== 'in_session') return state;
       return closeSession(state, c);
+
+    case 'SUBMIT_READ':
+      if (state.phase !== 'formulation') return state;
+      return {
+        ...state,
+        phase: 'disposition',
+        read: { severity: action.severity, ideation: action.ideation },
+      };
+
+    case 'SUBMIT_DISPOSITION': {
+      if (state.phase !== 'disposition' || !state.read || !state.findings || !c.truth) {
+        return state;
+      }
+      return {
+        ...state,
+        phase: 'debrief',
+        outcome: 'completed',
+        grade: grade(
+          c.truth,
+          state.findings,
+          { ...state.read, disposition: action.disposition },
+          state.allianceAtAssessment ?? state.vitals.alliance,
+        ),
+      };
+    }
   }
 }

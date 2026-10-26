@@ -109,3 +109,55 @@ button.ghost {
   color: var(--muted);
   border-style: dashed;
 }
+
+h3 {
+  font-size: 0.9rem;
+  margin: 1.2rem 0 0.5rem;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.pills.column {
+  flex-direction: column;
+}
+
+.pills button.on {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+button.small {
+  font-size: 0.8rem;
+  padding: 0.3rem 0.6rem;
+  margin-top: 0.6rem;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.card button:not(.pills button) {
+  margin-top: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td {
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+td:first-child {
+  color: var(--muted);
+  width: 11rem;
+}

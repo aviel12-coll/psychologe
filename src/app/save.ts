@@ -17,6 +17,10 @@ type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
 const MIGRATIONS: Migration[] = [
   // 0 -> 1: pre-release saves had no sessionStartVitals.
   (s) => ({ ...s, sessionStartVitals: s.sessionStartVitals ?? s.vitals }),
+  // 1 -> 2: assessment mode arrived. Arc saves carry none of its fields and
+  // must not be given empty ones — `findings: undefined` is what marks a
+  // save as an arc run.
+  (s) => s,
 ];
 
 export function migrate(raw: Record<string, unknown>): GameState {

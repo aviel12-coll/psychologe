@@ -10,6 +10,12 @@ export function readStat(ref: StatRef, state: GameState): number {
       return state.sessionIndex;
     case 'turnsRemaining':
       return state.turnsRemaining;
+    // -1, not 0: "never asked" and "asked, answered not at all" are
+    // different things, and content needs to tell them apart.
+    case 'finding':
+      return state.findings?.phq9[ref.item] ?? -1;
+    case 'ideationFinding':
+      return state.findings?.ideation ?? 0;
   }
 }
 

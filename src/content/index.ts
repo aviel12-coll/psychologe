@@ -1,8 +1,9 @@
 import type { PatientCase } from '@/engine/types';
 import { itay } from './patients/itay';
+import { noa } from './patients/noa';
 import { validateCase } from './schema';
 
-export const CASES: Record<string, PatientCase> = { itay };
+export const CASES: Record<string, PatientCase> = { itay, noa };
 
 export function loadCase(id: string): PatientCase {
   const found = CASES[id];
@@ -10,4 +11,4 @@ export function loadCase(id: string): PatientCase {
   return validateCase(found).case;
 }
 
-export { itay, validateCase };
+export { itay, noa, validateCase };

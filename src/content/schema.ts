@@ -12,11 +12,25 @@ import type { Condition, Effect, PatientCase } from '@/engine/types';
 
 const vitalKey = z.enum(['alliance', 'distress', 'insight', 'defenses']);
 
+const phq9Item = z.enum([
+  'interest',
+  'mood',
+  'sleep',
+  'energy',
+  'appetite',
+  'selfWorth',
+  'concentration',
+  'psychomotor',
+  'deathThoughts',
+]);
+
 const statRef = z.union([
   z.object({ of: z.literal('vital'), key: vitalKey }),
   z.object({ of: z.literal('topicTrust'), topic: z.string() }),
   z.object({ of: z.literal('sessionIndex') }),
   z.object({ of: z.literal('turnsRemaining') }),
+  z.object({ of: z.literal('finding'), item: phq9Item }),
+  z.object({ of: z.literal('ideationFinding') }),
 ]);
 
 const condition: z.ZodType<Condition> = z.lazy(() =>
@@ -56,6 +70,18 @@ const effect: z.ZodType<Effect> = z.lazy(() =>
       effects: z.array(effect),
       note: z.string().optional(),
     }),
+    z.object({
+      kind: z.literal('probe'),
+      item: phq9Item,
+      sensitivity: z.number().min(0).max(1).optional(),
+    }),
+    z.object({ kind: z.literal('probeIdeation') }),
+    z.object({
+      kind: z.literal('probeDetail'),
+      detail: z.enum(['plan', 'means', 'priorAttempt']),
+    }),
+    z.object({ kind: z.literal('noteProtective'), id: z.string() }),
+    z.object({ kind: z.literal('noticeSign'), id: z.string() }),
   ]),
 );
 
@@ -129,6 +155,20 @@ export const patientCaseSchema = z.object({
     )
     .min(1),
   nodes: z.record(z.string(), node),
+  mode: z.enum(['arc', 'assessment']).optional(),
+  voice: z.enum(['m', 'f']).optional(),
+  truth: z
+    .object({
+      phq9: z.record(phq9Item, z.number().int().min(0).max(3)),
+      ideation: z.number().int().min(0).max(5),
+      hasPlan: z.boolean(),
+      hasMeans: z.boolean(),
+      priorAttempt: z.boolean(),
+      deterrents: z.number().int().min(1).max(5),
+      protective: z.array(z.string()),
+      warningSigns: z.array(z.string()),
+    })
+    .optional(),
 });
 
 /** Every node id a `next` can reach. */
@@ -200,6 +240,26 @@ export function validateCase(input: unknown): { case: PatientCase; warnings: str
   }
   for (const id of Object.keys(parsed.nodes)) {
     if (!reachable.has(id)) warnings.push(`node "${id}" is unreachable`);
+  }
+
+  // An assessment case with no ground truth has nothing to grade against,
+  // and its probe effects would silently do nothing.
+  if (parsed.mode === 'assessment' && !parsed.truth) {
+    errors.push('an assessment case must declare `truth`');
+  }
+  if (parsed.truth) {
+    for (const node of Object.values(parsed.nodes)) {
+      for (const ch of node.choices) {
+        for (const e of ch.effects ?? []) {
+          if (e.kind === 'noteProtective' && !parsed.truth.protective.includes(e.id)) {
+            errors.push(`choice "${ch.id}" credits a protective factor "${e.id}" that is not true`);
+          }
+          if (e.kind === 'noticeSign' && !parsed.truth.warningSigns.includes(e.id)) {
+            errors.push(`choice "${ch.id}" credits a warning sign "${e.id}" that is not present`);
+          }
+        }
+      }
+    }
   }
 
   if (errors.length) {

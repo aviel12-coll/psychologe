@@ -13,32 +13,107 @@ export type Signal = {
   text: string;
 };
 
-type Band = { when: (v: Vitals) => boolean; signal: Signal };
+/**
+ * Hebrew has no neutral third person, so every observation has to be written
+ * twice. Cheaper than the alternative, which is a patient the game keeps
+ * misgendering.
+ */
+export type Voice = 'm' | 'f';
+
+type Band = {
+  when: (v: Vitals) => boolean;
+  channel: Signal['channel'];
+  m: string;
+  f: string;
+};
 
 const BANDS: Band[] = [
   // alliance
-  { when: (v) => v.alliance <= 20, signal: { channel: 'frame', text: 'בודק את השעון. מעיל עדיין עליו.' } },
-  { when: (v) => v.alliance > 20 && v.alliance <= 45, signal: { channel: 'body', text: 'יושב בקצה הכיסא, מסיט מבט.' } },
-  { when: (v) => v.alliance > 45 && v.alliance <= 70, signal: { channel: 'body', text: 'נינוח יחסית, לפעמים פוגש את המבט שלך.' } },
-  { when: (v) => v.alliance > 70, signal: { channel: 'body', text: 'נשען קדימה. מחכה לראות מה תגיד.' } },
+  {
+    when: (v) => v.alliance <= 20,
+    channel: 'frame',
+    m: 'בודק את השעון. מעיל עדיין עליו.',
+    f: 'בודקת את השעון. מעיל עדיין עליה.',
+  },
+  {
+    when: (v) => v.alliance > 20 && v.alliance <= 45,
+    channel: 'body',
+    m: 'יושב בקצה הכיסא, מסיט מבט.',
+    f: 'יושבת בקצה הכיסא, מסיטה מבט.',
+  },
+  {
+    when: (v) => v.alliance > 45 && v.alliance <= 70,
+    channel: 'body',
+    m: 'נינוח יחסית, לפעמים פוגש את המבט שלך.',
+    f: 'נינוחה יחסית, לפעמים פוגשת את המבט שלך.',
+  },
+  {
+    when: (v) => v.alliance > 70,
+    channel: 'body',
+    m: 'נשען קדימה. מחכה לראות מה תגיד.',
+    f: 'נשענת קדימה. מחכה לראות מה תגיד.',
+  },
 
   // distress
-  { when: (v) => v.distress >= 75, signal: { channel: 'voice', text: 'הקול נסדק. נושם רדוד ומהר.' } },
-  { when: (v) => v.distress >= 50 && v.distress < 75, signal: { channel: 'body', text: 'מסובב את הטבעת סביב האצבע בלי הפסקה.' } },
-  { when: (v) => v.distress < 25, signal: { channel: 'voice', text: 'מדבר בטון שטוח, כמעט משועמם.' } },
+  {
+    when: (v) => v.distress >= 75,
+    channel: 'voice',
+    m: 'הקול נסדק. נושם רדוד ומהר.',
+    f: 'הקול נסדק. נושמת רדוד ומהר.',
+  },
+  {
+    when: (v) => v.distress >= 50 && v.distress < 75,
+    channel: 'body',
+    m: 'מסובב את הטבעת סביב האצבע בלי הפסקה.',
+    f: 'מסובבת את הטבעת סביב האצבע בלי הפסקה.',
+  },
+  {
+    when: (v) => v.distress < 25,
+    channel: 'voice',
+    m: 'מדבר בטון שטוח, כמעט משועמם.',
+    f: 'מדברת בטון שטוח, כמעט משועממת.',
+  },
 
   // defenses
-  { when: (v) => v.defenses >= 70, signal: { channel: 'content', text: 'תשובות של שתיים-שלוש מילים. "בסדר." "לא יודע."' } },
-  { when: (v) => v.defenses >= 45 && v.defenses < 70, signal: { channel: 'content', text: 'עונה לשאלה אחרת מזו ששאלת.' } },
-  { when: (v) => v.defenses < 25, signal: { channel: 'content', text: 'מדבר בלי לסנן. דברים נשפכים.' } },
+  {
+    when: (v) => v.defenses >= 70,
+    channel: 'content',
+    m: 'תשובות של שתיים-שלוש מילים. "בסדר." "לא יודע."',
+    f: 'תשובות של שתיים-שלוש מילים. "בסדר." "לא יודעת."',
+  },
+  {
+    when: (v) => v.defenses >= 45 && v.defenses < 70,
+    channel: 'content',
+    m: 'עונה לשאלה אחרת מזו ששאלת.',
+    f: 'עונה לשאלה אחרת מזו ששאלת.',
+  },
+  {
+    when: (v) => v.defenses < 25,
+    channel: 'content',
+    m: 'מדבר בלי לסנן. דברים נשפכים.',
+    f: 'מדברת בלי לסנן. דברים נשפכים.',
+  },
 
   // insight
-  { when: (v) => v.insight >= 70, signal: { channel: 'content', text: 'עוצר באמצע משפט. "רגע — אני עושה את זה שוב, נכון?"' } },
-  { when: (v) => v.insight >= 45 && v.insight < 70, signal: { channel: 'content', text: 'מתאר את הדפוס, אבל כאילו הוא קורה למישהו אחר.' } },
+  {
+    when: (v) => v.insight >= 70,
+    channel: 'content',
+    m: 'עוצר באמצע משפט. "רגע — אני עושה את זה שוב, נכון?"',
+    f: 'עוצרת באמצע משפט. "רגע — אני עושה את זה שוב, נכון?"',
+  },
+  {
+    when: (v) => v.insight >= 45 && v.insight < 70,
+    channel: 'content',
+    m: 'מתאר את הדפוס, אבל כאילו הוא קורה למישהו אחר.',
+    f: 'מתארת את הדפוס, אבל כאילו הוא קורה למישהי אחרת.',
+  },
 ];
 
-export function readSignals(state: GameState): Signal[] {
-  return BANDS.filter((b) => b.when(state.vitals)).map((b) => b.signal);
+export function readSignals(state: GameState, voice: Voice = 'm'): Signal[] {
+  return BANDS.filter((b) => b.when(state.vitals)).map((b) => ({
+    channel: b.channel,
+    text: b[voice],
+  }));
 }
 
 /** One-line gist for the session summary. */

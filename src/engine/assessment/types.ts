@@ -98,6 +98,13 @@ export type Findings = {
   askedPlan: boolean;
   askedMeans: boolean;
   askedPriorAttempt: boolean;
+  /**
+   * What the patient actually admitted. Undefined means never asked; false
+   * means she said no — which at a low alliance is not the same as "no".
+   */
+  disclosedPlan?: boolean;
+  disclosedMeans?: boolean;
+  disclosedPriorAttempt?: boolean;
   /** Protective factors the player surfaced. */
   protective: string[];
   /** Warning signs the player picked up on. */

@@ -1,6 +1,17 @@
 /** Core domain types. Pure data — everything here must be JSON-serializable. */
 
-export const SCHEMA_VERSION = 1;
+import type {
+  ClinicalTruth,
+  DispositionId,
+  Findings,
+  IdeationLevel,
+  Phq9Item,
+  SeverityBand,
+} from './assessment/types';
+import type { AssessmentGrade } from './assessment/scoring';
+import type { Voice } from './signals';
+
+export const SCHEMA_VERSION = 2;
 
 /* ---------------------------------------------------------- vitals */
 
@@ -38,7 +49,11 @@ export type StatRef =
   | { of: 'vital'; key: keyof Vitals }
   | { of: 'topicTrust'; topic: string }
   | { of: 'sessionIndex' }
-  | { of: 'turnsRemaining' };
+  | { of: 'turnsRemaining' }
+  /** What the patient reported for a PHQ-9 item; -1 if never asked. */
+  | { of: 'finding'; item: Phq9Item }
+  /** The highest C-SSRS level the patient has acknowledged so far. */
+  | { of: 'ideationFinding' };
 
 export type Condition =
   | { op: 'always' }
@@ -57,7 +72,15 @@ export type Effect =
   | { kind: 'flag'; add?: string[]; remove?: string[] }
   | { kind: 'topicTrust'; topic: string; delta: number }
   /** Delayed feedback: the consequence lands in a later session. */
-  | { kind: 'delayed'; afterSessions: number; effects: Effect[]; note?: string };
+  | { kind: 'delayed'; afterSessions: number; effects: Effect[]; note?: string }
+  /* Assessment mode. No-ops in a case with no `truth`. */
+  /** Ask about a PHQ-9 domain. What you are told depends on the alliance. */
+  | { kind: 'probe'; item: Phq9Item; sensitivity?: number }
+  /** The direct question about suicidal thinking. */
+  | { kind: 'probeIdeation' }
+  | { kind: 'probeDetail'; detail: 'plan' | 'means' | 'priorAttempt' }
+  | { kind: 'noteProtective'; id: string }
+  | { kind: 'noticeSign'; id: string };
 
 /* --------------------------------------------------------- content */
 
@@ -96,6 +119,8 @@ export type SessionPlan = {
   briefing: string;
 };
 
+export type CaseMode = 'arc' | 'assessment';
+
 export type PatientCase = {
   id: string;
   name: string;
@@ -106,6 +131,12 @@ export type PatientCase = {
   initialVitals: Vitals;
   sessions: SessionPlan[];
   nodes: Record<string, DialogueNode>;
+  /** Defaults to 'arc'. */
+  mode?: CaseMode;
+  /** Grammatical gender for observational text. Defaults to 'm'. */
+  voice?: Voice;
+  /** Required for assessment cases: what is actually true about this patient. */
+  truth?: ClinicalTruth;
 };
 
 /* ----------------------------------------------------------- state */
@@ -124,7 +155,16 @@ export type SessionRecord = {
   turnsUsed: number;
 };
 
-export type Phase = 'briefing' | 'in_session' | 'session_summary' | 'case_closed';
+export type Phase =
+  | 'briefing'
+  | 'in_session'
+  | 'session_summary'
+  | 'case_closed'
+  /* Assessment mode, in order. The read is committed before the decision so
+     the player cannot reverse-engineer one from the other. */
+  | 'formulation'
+  | 'disposition'
+  | 'debrief';
 
 export type Outcome = 'ongoing' | 'dropout' | 'completed';
 
@@ -151,9 +191,19 @@ export type GameState = {
   outcome: Outcome;
   /** Notes surfaced to the player at the session summary. */
   sessionNotes: string[];
+
+  /* Assessment mode. Undefined in an arc case. */
+  findings?: Findings;
+  /** The alliance when the session ended — what the patient was willing to say. */
+  allianceAtAssessment?: number;
+  /** The player's committed read, before they choose what to do. */
+  read?: { severity: SeverityBand; ideation: IdeationLevel };
+  grade?: AssessmentGrade;
 };
 
 export type Action =
   | { type: 'START_SESSION' }
   | { type: 'CHOOSE'; choiceId: string }
-  | { type: 'END_SESSION' };
+  | { type: 'END_SESSION' }
+  | { type: 'SUBMIT_READ'; severity: SeverityBand; ideation: IdeationLevel }
+  | { type: 'SUBMIT_DISPOSITION'; disposition: DispositionId[] };
