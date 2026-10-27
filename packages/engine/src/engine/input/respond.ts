@@ -1,4 +1,4 @@
-import { apiUrl } from './config';
+import { apiHeaders, apiUrl, reportQuotaRefusal } from './config';
 import type { GameState, TranscriptEntry } from '../types';
 
 /**
@@ -6,6 +6,12 @@ import type { GameState, TranscriptEntry } from '../types';
  *
  * Same shape as the classifier: no key here, and any failure falls back to
  * the authored line, which is always a correct answer — just a stiffer one.
+ *
+ * A 429 falls back the same way, because there is nothing else to return —
+ * the signature is a string. It is still reported: `reportQuotaRefusal`
+ * notifies whoever subscribed with `onQuotaExceeded`, so the UI can explain
+ * the stiffness rather than let the player read it as the game being bad at
+ * its job.
  */
 export type Rephraser = (args: {
   authored: string;
@@ -18,7 +24,7 @@ export const apiRephrase: Rephraser = async ({ authored, playerLine, history, vo
   try {
     const res = await fetch(apiUrl('/api/respond'), {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: apiHeaders(),
       body: JSON.stringify({
         authored,
         playerLine,
@@ -26,6 +32,10 @@ export const apiRephrase: Rephraser = async ({ authored, playerLine, history, vo
         history: history.slice(-6).map((e) => ({ who: e.who, text: e.text })),
       }),
     });
+    if (res.status === 429) {
+      await reportQuotaRefusal(res);
+      return authored;
+    }
     if (!res.ok) throw new Error(String(res.status));
     const data = (await res.json()) as { text?: string };
     return data.text?.trim() || authored;

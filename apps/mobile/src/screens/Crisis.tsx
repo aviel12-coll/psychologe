@@ -1,5 +1,6 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { rtl, useTheme } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HIT, rtl, rtlCenter, useTheme } from '../theme';
 
 /**
  * Real help, one tap from anywhere in the app.
@@ -44,46 +45,74 @@ const RESOURCES: Resource[] = [
 
 export function Crisis({ onClose }: { onClose: () => void }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.page}>
-      <Text style={[s.title, rtl, { color: t.fg }]}>אם קשה לך עכשיו</Text>
-      <Text style={[s.lead, rtl, { color: t.muted }]}>
-        המשחק הזה הוא בדיה. השורות האלה לא.
-      </Text>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {/* A way back at the top as well as the bottom: on a short phone the
+          list scrolls, and the only exit should not be below the fold. */}
+      <View style={[s.bar, { paddingTop: insets.top + 8, borderColor: t.line }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="חזרה"
+          onPress={onClose}
+          hitSlop={8}
+          style={s.barTap}
+        >
+          <Text style={[s.barText, rtl, { color: t.muted }]}>→ חזרה</Text>
+        </Pressable>
+      </View>
 
-      {RESOURCES.map((r) => (
-        <View key={r.name} style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-          <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
-          <Text style={[s.detail, rtl, { color: t.muted }]}>{r.detail}</Text>
-          {r.action && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void Linking.openURL(r.action!.url)}
-              style={[s.action, { borderColor: t.fg }]}
-            >
-              <Text style={[s.actionText, { color: t.fg }]}>{r.action.label}</Text>
-            </Pressable>
-          )}
-        </View>
-      ))}
+      <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
+        <Text style={[s.title, rtl, { color: t.fg }]}>אם קשה לך עכשיו</Text>
+        <Text style={[s.lead, rtl, { color: t.muted }]}>
+          המשחק הזה הוא בדיה. השורות האלה לא.
+        </Text>
 
-      <Pressable accessibilityRole="button" onPress={onClose} style={s.close}>
-        <Text style={[s.closeText, { color: t.muted }]}>חזרה</Text>
-      </Pressable>
-    </ScrollView>
+        {RESOURCES.map((r) => (
+          <View key={r.name} style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
+            <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
+            <Text style={[s.detail, rtl, { color: t.muted }]}>{r.detail}</Text>
+            {r.action && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void Linking.openURL(r.action!.url)}
+                style={[s.action, { borderColor: t.fg }]}
+              >
+                <Text style={[s.actionText, rtlCenter, { color: t.fg }]}>{r.action.label}</Text>
+              </Pressable>
+            )}
+          </View>
+        ))}
+
+        <Pressable accessibilityRole="button" onPress={onClose} style={s.close}>
+          <Text style={[s.closeText, rtlCenter, { color: t.muted }]}>חזרה</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 48, gap: 12 },
+  bar: { paddingHorizontal: 20, paddingBottom: 8, borderBottomWidth: 1 },
+  barTap: { minHeight: HIT, minWidth: HIT, justifyContent: 'center', alignItems: 'flex-end' },
+  barText: { fontSize: 15 },
+  page: { padding: 20, paddingTop: 16, gap: 12 },
   title: { fontSize: 22, fontWeight: '600' },
   lead: { fontSize: 15, marginBottom: 8 },
   card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6 },
   name: { fontSize: 17, fontWeight: '600' },
   detail: { fontSize: 14, lineHeight: 20 },
-  action: { borderWidth: 1, borderRadius: 8, paddingVertical: 10, alignItems: 'center', marginTop: 6 },
+  action: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 11,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
   actionText: { fontSize: 15, fontWeight: '500' },
-  close: { alignItems: 'center', paddingVertical: 16 },
+  close: { minHeight: HIT, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
   closeText: { fontSize: 15 },
 });

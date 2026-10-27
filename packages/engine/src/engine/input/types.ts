@@ -1,3 +1,4 @@
+import type { QuotaRefusal } from './config';
 import type { Choice, VitalsDelta } from '../types';
 
 /**
@@ -29,6 +30,14 @@ export type Classification = {
   phrasing: Phrasing;
   /** For debugging and for the debrief; never shown mid-session. */
   reason?: string;
+  /**
+   * Set when the server refused on quota grounds rather than failing.
+   *
+   * The turn still resolves — the offline classifier answered it — but this
+   * says the answer is the cheap one for a reason the player can be told,
+   * which a plain network failure is not. Absent on every normal result.
+   */
+  quota?: QuotaRefusal;
 };
 
 export type ClassifierInput = {

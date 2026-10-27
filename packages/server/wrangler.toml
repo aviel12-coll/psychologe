@@ -1,0 +1,37 @@
+# Cloudflare Workers deployment for the two Claude endpoints.
+#
+#   npx wrangler dev      # run it locally against the real API
+#   npx wrangler deploy   # ship it
+#
+# The API key is NOT here. It is a secret:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+# Anything written in this file is readable by anyone who can read the repo.
+
+name = "therapy-sim-api"
+main = "worker.ts"
+
+# nodejs_compat is what makes the Anthropic SDK's dependencies resolve, and
+# what mirrors secrets into `process.env` where the SDK looks for the key.
+# Do not lower this date without re-testing both.
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# One Durable Object per device id, holding that device's daily counter.
+[[durable_objects.bindings]]
+name = "DEVICE_QUOTA"
+class_name = "DeviceQuota"
+
+# SQLite-backed Durable Objects are the ones available on the free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DeviceQuota"]
+
+[vars]
+# Which browser origin may call this. The iPhone app does not care — React
+# Native does not enforce CORS — but a deployed web build does. Narrow this
+# to your own domain once there is one; "*" is safe only because the endpoint
+# carries no cookies and no user data.
+ALLOWED_ORIGIN = "*"
+
+[observability]
+enabled = true

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   apiRephrase,
   availableChoices,
@@ -21,9 +23,30 @@ import {
   techniqueLabel,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
-import { rtl, useTheme } from '../theme';
+import { HelpButton } from '../components/HelpButton';
+import { HIT, rtl, rtlCenter, useTheme } from '../theme';
 
 const classifier = createClassifier();
+
+/**
+ * Is the keyboard up?
+ *
+ * iOS fires the `will` events in step with the animation, which is what lets
+ * the composer give up its home-indicator padding on the same frame the
+ * keyboard takes the space.
+ */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true)),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false)),
+    ];
+    return () => subs.forEach((sub) => sub.remove());
+  }, []);
+  return open;
+}
 
 export function Session({
   patientCase,
@@ -39,44 +62,97 @@ export function Session({
   onExit: () => void;
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const plan = patientCase.sessions[state.sessionIndex];
 
+  /**
+   * The keyboard shrinks the transcript's viewport without changing its
+   * content, so `onContentSizeChange` never fires and the newest line slides
+   * out of sight. The ScrollView's own `onLayout` covers it — it fires on the
+   * frame change — and this is the belt to that pair of braces, because on
+   * iOS the layout settles a beat after `keyboardWillShow`.
+   */
+  useEffect(() => {
+    if (!keyboardOpen) return;
+    const id = setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 120);
+    return () => clearTimeout(id);
+  }, [keyboardOpen]);
+
+  // An arc that ended — dropout or the last session played out. Without this
+  // the phase falls through to the live composer on a case that is over.
+  if (state.phase === 'case_closed') {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <Header name={patientCase.name} onCrisis={onCrisis} onExit={onExit} />
+        <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
+          <Text style={[s.closedTitle, rtl, { color: t.fg }]}>
+            {state.outcome === 'dropout' ? 'הטיפול נפסק' : 'סוף הקשת'}
+          </Text>
+          {state.sessionNotes.length > 0 && (
+            <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
+              {state.sessionNotes.map((n, i) => (
+                <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
+                  • {n}
+                </Text>
+              ))}
+            </View>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={onExit}
+            style={[s.primary, { backgroundColor: t.fg }]}
+          >
+            <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>לרשימת המקרים</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
+    );
+  }
+
   if (state.phase === 'briefing' || state.phase === 'session_summary') {
     return (
-      <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.page}>
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        {/* Outside the ScrollView: the header owns the safe area and its
+            rule has to reach both edges of the screen. */}
         <Header name={patientCase.name} onCrisis={onCrisis} onExit={onExit} />
-        {state.sessionNotes.length > 0 && (
+        <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
+          {state.sessionNotes.length > 0 && (
+            <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
+              <Text style={[s.label, rtl, { color: t.muted }]}>אחרי הפגישה</Text>
+              {state.sessionNotes.map((n, i) => (
+                <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
+                  • {n}
+                </Text>
+              ))}
+            </View>
+          )}
           <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-            <Text style={[s.label, rtl, { color: t.muted }]}>אחרי הפגישה</Text>
-            {state.sessionNotes.map((n, i) => (
-              <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
-                • {n}
-              </Text>
-            ))}
+            <Text style={[s.label, rtl, { color: t.muted }]}>תדרוך</Text>
+            <Text style={[s.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
           </View>
-        )}
-        <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-          <Text style={[s.label, rtl, { color: t.muted }]}>תדרוך</Text>
-          <Text style={[s.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => dispatch({ type: 'START_SESSION' })}
-          style={[s.primary, { backgroundColor: t.fg }]}
-        >
-          <Text style={[s.primaryText, { color: t.bg }]}>
-            {isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
-          </Text>
-        </Pressable>
-      </ScrollView>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => dispatch({ type: 'START_SESSION' })}
+            style={[s.primary, { backgroundColor: t.fg }]}
+          >
+            <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>
+              {isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </View>
     );
   }
 
   return (
+    // The view starts at the top of the window, so the keyboard's overlap is
+    // the whole of what has to be given up and the offset is zero.
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: t.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
     >
       <Header name={patientCase.name} onCrisis={onCrisis} onExit={onExit} />
 
@@ -93,7 +169,10 @@ export function Session({
         ref={scroller}
         style={s.transcript}
         contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
+        onLayout={() => scroller.current?.scrollToEnd({ animated: false })}
       >
         {state.transcript.map((entry, i) => (
           <Line key={i} entry={entry} />
@@ -105,6 +184,9 @@ export function Session({
         state={state}
         dispatch={dispatch}
         canEnd={!isAssessment(patientCase)}
+        // The home indicator only needs clearing when the keyboard is not
+        // already covering it.
+        bottomInset={keyboardOpen ? 0 : insets.bottom}
       />
     </KeyboardAvoidingView>
   );
@@ -120,16 +202,23 @@ function Header({
   onExit: () => void;
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={[s.header, { borderColor: t.line }]}>
-      <Pressable accessibilityRole="button" onPress={onExit} hitSlop={10}>
-        <Text style={{ color: t.muted, fontSize: 15 }}>← יציאה</Text>
+    // row-reverse: first child sits on the right, where "back" belongs in an
+    // RTL layout. The arrow points right for the same reason.
+    <View style={[s.header, { borderColor: t.line, paddingTop: insets.top + 8 }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="יציאה לרשימת המקרים"
+        onPress={onExit}
+        hitSlop={8}
+        style={s.headerTap}
+      >
+        <Text style={[s.headerAction, rtl, { color: t.muted }]}>→ יציאה</Text>
       </Pressable>
-      <Text style={[s.headerName, { color: t.fg }]}>{name}</Text>
+      <Text style={[s.headerName, rtlCenter, { color: t.fg }]}>{name}</Text>
       {/* Reachable from inside the session, not only from a menu. */}
-      <Pressable accessibilityRole="button" onPress={onCrisis} hitSlop={10}>
-        <Text style={{ color: t.danger, fontSize: 15 }}>עזרה</Text>
-      </Pressable>
+      <HelpButton onPress={onCrisis} />
     </View>
   );
 }
@@ -142,7 +231,7 @@ function Line({ entry }: { entry: GameState['transcript'][number] }) {
   if (entry.who === 'therapist') {
     return (
       <View style={s.therapistRow}>
-        <Text style={[s.tag, { color: t.muted, borderColor: t.line }]}>
+        <Text style={[s.tag, rtlCenter, { color: t.muted, borderColor: t.line }]}>
           {techniqueLabel(entry.technique)}
         </Text>
         <Text style={[s.therapist, rtl, { color: t.muted }]}>{entry.text}</Text>
@@ -157,11 +246,13 @@ function Composer({
   state,
   dispatch,
   canEnd,
+  bottomInset,
 }: {
   patientCase: PatientCase;
   state: GameState;
   dispatch: (a: Action) => void;
   canEnd: boolean;
+  bottomInset: number;
 }) {
   const t = useTheme();
   const [text, setText] = useState('');
@@ -210,12 +301,18 @@ function Composer({
   }
 
   return (
-    <View style={[s.composer, { borderColor: t.line, backgroundColor: t.bg }]}>
+    <View
+      style={[
+        s.composer,
+        { borderColor: t.line, backgroundColor: t.bg, paddingBottom: 12 + bottomInset },
+      ]}
+    >
       <TextInput
         value={text}
         onChangeText={setText}
         editable={!busy}
         multiline
+        accessibilityLabel="מה אתה אומר?"
         placeholder="מה אתה אומר?"
         placeholderTextColor={t.muted}
         style={[s.input, rtl, { color: t.fg, borderColor: t.line, backgroundColor: t.card }]}
@@ -233,7 +330,7 @@ function Composer({
           {busy ? (
             <ActivityIndicator color={t.bg} />
           ) : (
-            <Text style={[s.sendText, { color: t.bg }]}>לומר</Text>
+            <Text style={[s.sendText, rtlCenter, { color: t.bg }]}>לומר</Text>
           )}
         </Pressable>
         {canEnd && (
@@ -242,7 +339,7 @@ function Composer({
             onPress={() => dispatch({ type: 'END_SESSION' })}
             style={[s.endButton, { borderColor: t.line }]}
           >
-            <Text style={{ color: t.muted, fontSize: 14 }}>לסיים</Text>
+            <Text style={[s.endText, rtlCenter, { color: t.muted }]}>לסיים</Text>
           </Pressable>
         )}
       </View>
@@ -251,35 +348,61 @@ function Composer({
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 48, gap: 12 },
+  page: { padding: 16, gap: 12 },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 56,
-    paddingBottom: 12,
+    paddingBottom: 8,
     borderBottomWidth: 1,
   },
-  headerName: { fontSize: 16, fontWeight: '600' },
+  headerTap: { minHeight: HIT, minWidth: HIT, justifyContent: 'center', alignItems: 'flex-end' },
+  headerAction: { fontSize: 15 },
+  headerName: { fontSize: 16, fontWeight: '600', flexShrink: 1, paddingHorizontal: 8 },
   signals: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, gap: 2 },
   signal: { fontSize: 13, lineHeight: 19 },
   turns: { fontSize: 12, marginTop: 4 },
   transcript: { flex: 1 },
   narration: { fontSize: 14, fontStyle: 'italic', marginBottom: 14 },
   patient: { fontSize: 16, lineHeight: 24, marginBottom: 14, fontWeight: '500' },
-  therapistRow: { marginBottom: 14, paddingLeft: 24 },
+  // The therapist's turn is inset from the start of the line, and in Hebrew
+  // the line starts on the right.
+  therapistRow: { marginBottom: 14, paddingRight: 24 },
   tag: { fontSize: 11, borderWidth: 1, borderRadius: 4, paddingHorizontal: 5, alignSelf: 'flex-end' },
   therapist: { fontSize: 15, lineHeight: 22, marginTop: 3 },
   card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6 },
   label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4 },
   body: { fontSize: 15, lineHeight: 23 },
-  primary: { borderRadius: 8, paddingVertical: 15, alignItems: 'center' },
+  closedTitle: { fontSize: 22, fontWeight: '600', marginBottom: 2 },
+  primary: {
+    borderRadius: 8,
+    paddingVertical: 15,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   primaryText: { fontSize: 16, fontWeight: '600' },
-  composer: { borderTopWidth: 1, padding: 12, gap: 8 },
+  composer: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 12, gap: 8 },
   input: { borderWidth: 1, borderRadius: 8, padding: 10, fontSize: 15, minHeight: 64, maxHeight: 140 },
   composerRow: { flexDirection: 'row-reverse', gap: 8 },
-  send: { flex: 1, borderRadius: 8, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  send: {
+    flex: 1,
+    borderRadius: 8,
+    paddingVertical: 13,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sendText: { fontSize: 16, fontWeight: '600' },
-  endButton: { borderWidth: 1, borderRadius: 8, paddingVertical: 13, paddingHorizontal: 18, justifyContent: 'center' },
+  endButton: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  endText: { fontSize: 14 },
 });

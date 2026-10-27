@@ -35,3 +35,35 @@ export async function clear(): Promise<void> {
     /* ignore */
   }
 }
+
+/**
+ * This device's id for the server's per-call quota.
+ *
+ * The engine keeps it in `localStorage` where there is one; React Native has
+ * none, so without this the id is regenerated on every launch and the daily
+ * cap never binds — the quota would count a fresh allowance each time the app
+ * is opened, which is the same as no quota at all.
+ *
+ * It is a counter key, not an account: it identifies nobody, and the server
+ * stores one integer against it.
+ */
+const DEVICE_KEY = 'therapy-sim:device-id';
+
+export async function deviceId(): Promise<string> {
+  try {
+    const saved = await AsyncStorage.getItem(DEVICE_KEY);
+    if (saved) return saved;
+    const fresh = makeId();
+    await AsyncStorage.setItem(DEVICE_KEY, fresh);
+    return fresh;
+  } catch {
+    // Storage unavailable: a per-launch id is still better than no header.
+    return makeId();
+  }
+}
+
+function makeId(): string {
+  const random = globalThis.crypto?.randomUUID?.();
+  if (random) return random;
+  return `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}

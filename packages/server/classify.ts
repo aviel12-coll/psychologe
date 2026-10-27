@@ -17,10 +17,26 @@ import { z } from 'zod/v4';
  * small server — with the same shape.
  */
 
-/** Classification is a short, mechanical judgement, so run it cheaply. */
-export const MODEL = 'claude-opus-5-5';
-// Swap to 'claude-haiku-5-5' to cut the cost of this call by roughly 40x.
-// It is a good fit for picking one option out of a list; your call, not mine.
+/**
+ * Two calls, two different jobs, so two constants.
+ *
+ * Classification picks one option out of a list — mechanical, and the kind of
+ * thing a small model does well. Rewriting a line of Hebrew dialogue without
+ * adding to it is writing, and writing is where a cheap model shows.
+ *
+ * They shared a constant until it became clear that the invitation to switch
+ * this one to Haiku would have quietly switched the rewriter too.
+ *
+ * Cost, at the time of writing: Haiku 5.5 is $0.10/$0.50 per MTok against
+ * Opus 5.5's $4/$20. Moving only the classifier is most of the saving on the
+ * turn, because it is the more output-heavy of the two. Measure with
+ * `response.usage` before trusting any estimate, including that one.
+ */
+export const CLASSIFY_MODEL = 'claude-opus-5-5';
+export const RESPOND_MODEL = 'claude-opus-5-5';
+
+/** @deprecated Use CLASSIFY_MODEL or RESPOND_MODEL; they are not the same decision. */
+export const MODEL = CLASSIFY_MODEL;
 
 const RequestSchema = z.object({
   text: z.string().min(1).max(2000),
@@ -79,7 +95,7 @@ export async function classify(body: unknown): Promise<unknown> {
     .join('\n');
 
   const response = await client.messages.parse({
-    model: MODEL,
+    model: CLASSIFY_MODEL,
     max_tokens: 1000,
     system: SYSTEM,
     output_config: { effort: 'low', format: zodOutputFormat(ResultSchema) },

@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { CASES, initGame, loadCase, reducer, setApiBase } from '@therapy-sim/engine';
+import { CASES, initGame, loadCase, reducer, setApiBase, setDeviceId } from '@therapy-sim/engine';
 import type { Action, GameState } from '@therapy-sim/engine';
+import { HelpRow } from './src/components/HelpButton';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
+import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
-import { save } from './src/storage';
+import { clear, deviceId, load, save } from './src/storage';
 import { rtl, useTheme } from './src/theme';
 
 /**
@@ -34,18 +41,53 @@ function resolveApiBase(): string {
 
 setApiBase(resolveApiBase());
 
-type Screen = 'disclaimer' | 'picker' | 'playing';
+type Screen = 'loading' | 'disclaimer' | 'resume' | 'picker' | 'playing';
 
+/**
+ * `initialWindowMetrics` is what keeps the first frame from being drawn with
+ * zero insets and then jumping once the provider has measured the window.
+ */
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('disclaimer');
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <Root />
+    </SafeAreaProvider>
+  );
+}
+
+function Root() {
+  const [screen, setScreen] = useState<Screen>('loading');
   const [crisis, setCrisis] = useState(false);
   const [caseId, setCaseId] = useState<string | null>(null);
+  /** A save found at launch, if its case still exists in this build. */
+  const [saved, setSaved] = useState<GameState | null>(null);
+  /** The state a running game was resumed from; null for a fresh game. */
+  const [resuming, setResuming] = useState<GameState | null>(null);
   const t = useTheme();
+
+  // Read the save once, before deciding what the first screen is. A save for
+  // a case this build no longer ships is not resumable, and `loadCase` throws
+  // on an unknown id rather than returning null, so it is checked here.
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([load(), deviceId()]).then(([state, id]) => {
+      if (cancelled) return;
+      // Before any screen that could send a request: without a persisted id
+      // the server counts a fresh allowance every launch, which is the same
+      // as having no quota.
+      setDeviceId(id);
+      setSaved(state && CASES[state.caseId] ? state : null);
+      setScreen('disclaimer');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Help comes before whatever else is on screen, always.
   if (crisis) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: 48 }}>
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
         <StatusBar style="auto" />
         <Crisis onClose={() => setCrisis(false)} />
       </View>
@@ -55,26 +97,60 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <StatusBar style="auto" />
-      {screen === 'disclaimer' && (
-        <View style={{ flex: 1, paddingTop: 48 }}>
-          <Disclaimer onAccept={() => setScreen('picker')} onCrisis={() => setCrisis(true)} />
+
+      {screen === 'loading' && (
+        <View style={s.loading}>
+          <ActivityIndicator color={t.muted} />
         </View>
       )}
+
+      {screen === 'disclaimer' && (
+        <Disclaimer
+          onAccept={() => setScreen(saved ? 'resume' : 'picker')}
+          onCrisis={() => setCrisis(true)}
+        />
+      )}
+
+      {screen === 'resume' && saved && (
+        <Resume
+          state={saved}
+          onContinue={() => {
+            setResuming(saved);
+            setCaseId(saved.caseId);
+            setScreen('playing');
+          }}
+          onFresh={() => {
+            void clear();
+            setSaved(null);
+            setScreen('picker');
+          }}
+          onCrisis={() => setCrisis(true)}
+        />
+      )}
+
       {screen === 'picker' && (
         <Picker
           onPick={(id) => {
+            setResuming(null);
             setCaseId(id);
             setScreen('playing');
           }}
           onCrisis={() => setCrisis(true)}
         />
       )}
+
       {screen === 'playing' && caseId && (
         <Play
-          key={caseId}
+          key={resuming ? `${caseId}:resumed` : caseId}
           caseId={caseId}
+          initial={resuming}
           onCrisis={() => setCrisis(true)}
-          onExit={() => setScreen('picker')}
+          onExit={() => {
+            // The save is deliberately left alone: walking back to the case
+            // list is not a decision to throw the session away.
+            setResuming(null);
+            setScreen('picker');
+          }}
         />
       )}
     </View>
@@ -83,13 +159,16 @@ export default function App() {
 
 function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView contentContainerStyle={s.page}>
-      <View style={s.pickerHead}>
-        <Pressable accessibilityRole="button" onPress={onCrisis} hitSlop={8}>
-          <Text style={{ color: t.danger, fontSize: 14 }}>עזרה</Text>
-        </Pressable>
-      </View>
+    <ScrollView
+      style={{ backgroundColor: t.bg }}
+      contentContainerStyle={[
+        s.page,
+        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+      ]}
+    >
+      <HelpRow onPress={onCrisis} />
       <Text style={[s.title, rtl, { color: t.fg }]}>מקרים</Text>
       {Object.values(CASES).map((c) => (
         <Pressable
@@ -116,18 +195,22 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
 
 function Play({
   caseId,
+  initial,
   onCrisis,
   onExit,
 }: {
   caseId: string;
+  initial: GameState | null;
   onCrisis: () => void;
   onExit: () => void;
 }) {
   const patientCase = useMemo(() => loadCase(caseId), [caseId]);
   const [state, dispatch] = useReducer(
     (st: GameState, a: Action) => reducer(st, a, patientCase),
-    patientCase,
-    (c) => initGame(c, Math.floor(Math.random() * 1e9)),
+    null,
+    // A resumed save replaces the fresh game outright. The engine already
+    // carries the seed and the rng cursor, so play continues identically.
+    () => initial ?? initGame(patientCase, Math.floor(Math.random() * 1e9)),
   );
 
   // Leaving the app mid-session is normal on a phone, so every turn persists.
@@ -152,8 +235,8 @@ function Play({
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingTop: 56, paddingBottom: 48, gap: 10 },
-  pickerHead: { alignItems: 'flex-start' },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  page: { padding: 20, gap: 10 },
   title: { fontSize: 24, fontWeight: '600', marginBottom: 6 },
   caseCard: { borderWidth: 1, borderRadius: 10, padding: 16, gap: 4 },
   caseName: { fontSize: 18, fontWeight: '600' },

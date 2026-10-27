@@ -3,7 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 // The SDK's zod helper is typed against the v4 API, which this version of
 // zod exposes on its own subpath. One instance, one set of types.
 import { z } from 'zod/v4';
-import { MODEL } from './classify';
+import { RESPOND_MODEL } from './classify';
 
 /**
  * Fitting the authored line to the question that was actually asked.
@@ -67,7 +67,7 @@ export async function respond(body: unknown): Promise<{ text: string }> {
     .join('\n');
 
   const response = await client.messages.parse({
-    model: MODEL,
+    model: RESPOND_MODEL,
     max_tokens: 1000,
     system: SYSTEM,
     output_config: { effort: 'low', format: zodOutputFormat(ResultSchema) },

@@ -2,50 +2,115 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import type { Plugin } from 'vite';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
 /**
- * Dev-server endpoint for the classifier.
+ * Dev-server endpoints for the classifier and the rephraser.
  *
- * The handler is imported lazily so that a missing API key, or a missing SDK,
- * breaks this one request instead of the whole dev server.
+ * These are the same two routes the deployed Worker serves, and since this
+ * commit they run the same handler: `packages/server/http.ts` owns the
+ * method check, the size cap, the input limits, the quota and the status
+ * codes, and this file only reads the socket. Dev and production can now
+ * only disagree about the quota store — in memory here, a Durable Object
+ * there — which is exactly the part you want different while developing.
+ *
+ * The handler is still imported lazily, so a missing API key, or a missing
+ * SDK, breaks one request instead of the whole dev server.
  */
-function apiEndpoint(route: string, module: string, fn: string): Plugin {
+function apiEndpoints(): Plugin {
   return {
-    name: `therapy-sim${route.replace(/\//g, '-')}`,
+    name: 'therapy-sim-api',
     configureServer(server) {
-      server.middlewares.use(route, async (req, res) => {
-        if (req.method !== 'POST') {
-          res.statusCode = 405;
-          return res.end('POST only');
-        }
-        try {
-          const chunks: Buffer[] = [];
-          for await (const chunk of req) chunks.push(chunk as Buffer);
-          const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      // One store for the life of the dev server. Restarting it hands
+      // everyone a fresh allowance, which is the point of a dev store.
+      let store: unknown;
 
-          const mod = await server.ssrLoadModule(module);
-          const result = await mod[fn](body);
+      const serve = (route: 'classify' | 'respond') => {
+        return async (req: IncomingMessage, res: ServerResponse) => {
+          try {
+            const { MAX_BODY_BYTES, DEVICE_HEADER } = await server.ssrLoadModule(
+              '/../../packages/server/protocol.ts',
+            );
 
-          res.setHeader('content-type', 'application/json');
-          res.end(JSON.stringify(result));
-        } catch (error) {
-          // The client falls back to the offline classifier on any failure,
-          // so a bad key costs accuracy, not the session.
-          server.config.logger.warn(`[${route}] ${(error as Error).message}`);
-          res.statusCode = 500;
-          res.end(JSON.stringify({ error: (error as Error).message }));
-        }
-      });
+            // Read with a hard ceiling rather than buffering whatever arrives.
+            // On overflow we stop reading, answer, and only then drop the
+            // socket — destroying it first would reach the client as a
+            // network error instead of the 413 that explains itself.
+            const rawBody = await new Promise<string | null>((resolve) => {
+              const chunks: Buffer[] = [];
+              let size = 0;
+              let settled = false;
+              const settle = (value: string | null) => {
+                if (settled) return;
+                settled = true;
+                resolve(value);
+              };
+              req.on('data', (chunk: Buffer) => {
+                size += chunk.length;
+                if (size > MAX_BODY_BYTES) {
+                  req.pause();
+                  return settle(null);
+                }
+                chunks.push(chunk);
+              });
+              req.on('end', () => settle(Buffer.concat(chunks).toString('utf8')));
+              req.on('error', () => settle(null));
+            });
+
+            if (rawBody === null) {
+              res.statusCode = 413;
+              res.setHeader('content-type', 'application/json; charset=utf-8');
+              res.setHeader('connection', 'close');
+              res.end(JSON.stringify({ error: 'body_too_large', message: 'הבקשה ארוכה מדי.' }), () =>
+                req.destroy(),
+              );
+              return;
+            }
+
+            const { handleApi } = await server.ssrLoadModule('/../../packages/server/http.ts');
+            if (!store) {
+              const { MemoryQuotaStore } = await server.ssrLoadModule(
+                '/../../packages/server/quota.ts',
+              );
+              store = new MemoryQuotaStore();
+            }
+
+            const header = req.headers[DEVICE_HEADER];
+            const result = await handleApi({
+              route,
+              method: req.method ?? 'GET',
+              deviceId: Array.isArray(header) ? (header[0] ?? null) : (header ?? null),
+              rawBody,
+              quota: store,
+              log: (message: string) => server.config.logger.warn(message),
+            });
+
+            res.statusCode = result.status;
+            res.setHeader('content-type', 'application/json; charset=utf-8');
+            for (const [key, value] of Object.entries(result.headers ?? {})) {
+              res.setHeader(key, value as string);
+            }
+            res.end(JSON.stringify(result.body));
+          } catch (error) {
+            // Loading the module itself failed — no SDK, a syntax error. The
+            // client falls back to the offline classifier, so this costs
+            // accuracy, not the session.
+            server.config.logger.warn(`[/api/${route}] ${(error as Error).message}`);
+            res.statusCode = 500;
+            res.setHeader('content-type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'upstream_error', message: (error as Error).message }));
+          }
+        };
+      };
+
+      server.middlewares.use('/api/classify', serve('classify'));
+      server.middlewares.use('/api/respond', serve('respond'));
     },
   };
 }
 
 export default defineConfig({
-  plugins: [
-    react(),
-    apiEndpoint('/api/classify', '/../../packages/server/classify.ts', 'classify'),
-    apiEndpoint('/api/respond', '/../../packages/server/respond.ts', 'respond'),
-  ],
+  plugins: [react(), apiEndpoints()],
   resolve: {
     alias: {
       // Point straight at the workspace source: no build step between an

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BAND_LABEL,
   DISPOSITION_LABEL,
@@ -14,7 +15,8 @@ import type {
   IdeationLevel,
   SeverityBand,
 } from '@therapy-sim/engine';
-import { rtl, useTheme } from '../theme';
+import { HelpRow } from '../components/HelpButton';
+import { HIT, rtl, rtlCenter, useTheme } from '../theme';
 
 const BANDS: SeverityBand[] = ['minimal', 'mild', 'moderate', 'moderatelySevere', 'severe'];
 const LEVELS: IdeationLevel[] = [0, 1, 2, 3, 4, 5];
@@ -31,11 +33,18 @@ export function Review({
   onCrisis: () => void;
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.page}>
-      <Pressable accessibilityRole="button" onPress={onCrisis} style={s.help} hitSlop={8}>
-        <Text style={{ color: t.danger, fontSize: 14 }}>עזרה</Text>
-      </Pressable>
+    <ScrollView
+      style={{ backgroundColor: t.bg }}
+      contentContainerStyle={[
+        s.page,
+        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+      ]}
+    >
+      {/* The debrief is where the game says what the patient was actually
+          carrying. Help has to be on this screen too. */}
+      <HelpRow onPress={onCrisis} />
       {state.phase === 'formulation' && <Formulation dispatch={dispatch} />}
       {state.phase === 'disposition' && <Disposition dispatch={dispatch} />}
       {state.phase === 'debrief' && <Debrief state={state} />}
@@ -56,6 +65,7 @@ function Pill({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected: on }}
       onPress={onPress}
       style={[
         s.pill,
@@ -104,7 +114,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
         }
         style={[s.primary, { backgroundColor: t.fg, opacity: ready ? 1 : 0.4 }]}
       >
-        <Text style={[s.primaryText, { color: t.bg }]}>להתחייב על ההערכה</Text>
+        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>להתחייב על ההערכה</Text>
       </Pressable>
     </View>
   );
@@ -137,7 +147,7 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
         onPress={() => dispatch({ type: 'SUBMIT_DISPOSITION', disposition: picked })}
         style={[s.primary, { backgroundColor: t.fg, opacity: picked.length ? 1 : 0.4 }]}
       >
-        <Text style={[s.primaryText, { color: t.bg }]}>לסיים</Text>
+        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>לסיים</Text>
       </Pressable>
     </View>
   );
@@ -146,6 +156,7 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
 function Row({ label, value }: { label: string; value: string }) {
   const t = useTheme();
   return (
+    // row-reverse: the label is the first child and belongs on the right.
     <View style={[s.row, { borderColor: t.line }]}>
       <Text style={[rtl, { color: t.muted, fontSize: 13, width: 92 }]}>{label}</Text>
       <Text style={[rtl, { color: t.fg, fontSize: 14, flex: 1, lineHeight: 20 }]}>{value}</Text>
@@ -201,15 +212,29 @@ function Debrief({ state }: { state: GameState }) {
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingTop: 56, paddingBottom: 48 },
-  help: { alignSelf: 'flex-start', paddingBottom: 8 },
+  page: { padding: 20 },
   section: { gap: 8 },
   title: { fontSize: 22, fontWeight: '600' },
   lead: { fontSize: 14, lineHeight: 21, marginBottom: 6 },
   heading: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, marginTop: 18 },
   body: { fontSize: 15, lineHeight: 23 },
-  pill: { borderWidth: 1, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 6 },
-  primary: { borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
+  pill: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    minHeight: HIT,
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  primary: {
+    borderRadius: 8,
+    paddingVertical: 15,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+  },
   primaryText: { fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row-reverse', gap: 10, paddingVertical: 9, borderBottomWidth: 1 },
 });

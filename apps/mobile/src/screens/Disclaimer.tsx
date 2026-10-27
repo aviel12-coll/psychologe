@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { rtl, useTheme } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HIT, rtl, rtlCenter, useTheme } from '../theme';
 
 /**
  * The first screen, every launch, with no way past it but through.
@@ -13,9 +14,16 @@ import { rtl, useTheme } from '../theme';
  */
 export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCrisis: () => void }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.page}>
+    <ScrollView
+      style={{ backgroundColor: t.bg }}
+      contentContainerStyle={[
+        s.page,
+        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+      ]}
+    >
       <Text style={[s.title, rtl, { color: t.fg }]}>לפני שמתחילים</Text>
 
       <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
@@ -49,7 +57,9 @@ export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCri
         onPress={onCrisis}
         style={[s.secondary, { borderColor: t.line }]}
       >
-        <Text style={[s.secondaryText, { color: t.danger }]}>מספרים לעזרה מיידית</Text>
+        <Text style={[s.secondaryText, rtlCenter, { color: t.danger }]}>
+          מספרים לעזרה מיידית
+        </Text>
       </Pressable>
 
       <Pressable
@@ -57,20 +67,35 @@ export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCri
         onPress={onAccept}
         style={[s.primary, { backgroundColor: t.fg }]}
       >
-        <Text style={[s.primaryText, { color: t.bg }]}>הבנתי, להתחיל</Text>
+        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>הבנתי, להתחיל</Text>
       </Pressable>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingBottom: 48, gap: 10 },
+  page: { padding: 20, gap: 10 },
   title: { fontSize: 24, fontWeight: '600', marginBottom: 4 },
   heading: { fontSize: 13, fontWeight: '600', letterSpacing: 0.5, marginTop: 14 },
   body: { fontSize: 15, lineHeight: 23 },
   card: { borderWidth: 1, borderRadius: 10, padding: 14 },
-  secondary: { borderWidth: 1, borderRadius: 8, paddingVertical: 13, alignItems: 'center', marginTop: 18 },
+  secondary: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 13,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+  },
   secondaryText: { fontSize: 15, fontWeight: '500' },
-  primary: { borderRadius: 8, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
+  primary: {
+    borderRadius: 8,
+    paddingVertical: 15,
+    minHeight: HIT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
   primaryText: { fontSize: 16, fontWeight: '600' },
 });
