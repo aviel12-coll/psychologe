@@ -6,7 +6,6 @@
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": false,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
@@ -15,10 +14,12 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": false,
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": {
+      "@therapy-sim/engine": ["packages/engine/src/index.ts"],
+      "@therapy-sim/server": ["packages/server/index.ts"]
+    }
   },
-  "include": ["src", "tests", "scripts", "vite.config.ts"]
+  "include": ["packages", "apps"]
 }
