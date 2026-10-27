@@ -155,6 +155,7 @@ export const patientCaseSchema = z.object({
     )
     .min(1),
   nodes: z.record(z.string(), node),
+  alwaysAvailable: z.array(choice).optional(),
   mode: z.enum(['arc', 'assessment']).optional(),
   voice: z.enum(['m', 'f']).optional(),
   truth: z
@@ -201,12 +202,23 @@ export function validateCase(input: unknown): { case: PatientCase; warnings: str
   const errors: string[] = [];
   const warnings: string[] = [];
 
+  const always = parsed.alwaysAvailable ?? [];
+  for (const ch of always) {
+    if (ch.next.kind === 'node' && !parsed.nodes[ch.next.id]) {
+      errors.push(`alwaysAvailable choice "${ch.id}" points at missing node "${ch.next.id}"`);
+    }
+  }
+  const alwaysIds = new Set(always.map((c) => c.id));
+
   for (const [id, n] of Object.entries(parsed.nodes)) {
     if (n.id !== id) errors.push(`node "${id}" has mismatched inner id "${n.id}"`);
 
     const seen = new Set<string>();
     for (const ch of n.choices) {
       if (seen.has(ch.id)) errors.push(`node "${id}" has duplicate choice id "${ch.id}"`);
+      if (alwaysIds.has(ch.id)) {
+        errors.push(`node "${id}" reuses the alwaysAvailable choice id "${ch.id}"`);
+      }
       seen.add(ch.id);
       if (ch.topic && !parsed.topics.includes(ch.topic)) {
         errors.push(`node "${id}" choice "${ch.id}" uses undeclared topic "${ch.topic}"`);
@@ -220,7 +232,12 @@ export function validateCase(input: unknown): { case: PatientCase; warnings: str
     if (n.choices.length === 0) warnings.push(`node "${id}" is a dead end (no choices)`);
   }
 
-  const reachable = new Set(parsed.sessions.map((s) => s.entryNode));
+  const reachable = new Set([
+    ...parsed.sessions.map((s) => s.entryNode),
+    // An always-available move can be played from anywhere, so its target is
+    // reachable by definition.
+    ...always.flatMap((ch) => (ch.next.kind === 'node' ? [ch.next.id] : [])),
+  ]);
   let grew = true;
   while (grew) {
     grew = false;
@@ -248,8 +265,9 @@ export function validateCase(input: unknown): { case: PatientCase; warnings: str
     errors.push('an assessment case must declare `truth`');
   }
   if (parsed.truth) {
-    for (const node of Object.values(parsed.nodes)) {
-      for (const ch of node.choices) {
+    const everyChoice = [...Object.values(parsed.nodes).flatMap((n) => n.choices), ...always];
+    {
+      for (const ch of everyChoice) {
         for (const e of ch.effects ?? []) {
           if (e.kind === 'noteProtective' && !parsed.truth.protective.includes(e.id)) {
             errors.push(`choice "${ch.id}" credits a protective factor "${e.id}" that is not true`);

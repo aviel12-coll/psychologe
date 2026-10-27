@@ -1,5 +1,5 @@
 import type { PatientCase } from '@/engine/types';
-import { nodes } from './session';
+import { alwaysAvailable, nodes } from './session';
 
 /**
  * Assessment case — a single intake.
@@ -65,4 +65,5 @@ export const noa: PatientCase = {
   ],
 
   nodes,
+  alwaysAvailable,
 };

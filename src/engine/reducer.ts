@@ -1,4 +1,5 @@
 import { emptyFindings } from './assessment/types';
+import { CONFIDENCE_FLOOR, phrasingAdjustment } from './input/types';
 import { grade } from './assessment/scoring';
 import { evaluate } from './conditions';
 import { applyDelta, applyEffects, fireDueEffects } from './effects';
@@ -6,7 +7,15 @@ import { pickWeighted } from './rng';
 import { summarize } from './signals';
 import { resolveTechnique } from './techniques';
 import { SCHEMA_VERSION } from './types';
-import type { Action, Choice, DialogueNode, GameState, Next, PatientCase } from './types';
+import type {
+  Action,
+  Choice,
+  DialogueNode,
+  GameState,
+  Next,
+  PatientCase,
+  VitalsDelta,
+} from './types';
 
 export const isAssessment = (c: PatientCase): boolean => c.mode === 'assessment' && !!c.truth;
 
@@ -69,7 +78,8 @@ export function nodeText(node: DialogueNode, state: GameState): string {
 export function availableChoices(state: GameState, c: PatientCase): Choice[] {
   const node = currentNode(state, c);
   if (!node || state.phase !== 'in_session') return [];
-  return node.choices.filter((ch) => evaluate(ch.requires, state));
+  const offered = [...node.choices, ...(c.alwaysAvailable ?? [])];
+  return offered.filter((ch) => evaluate(ch.requires, state));
 }
 
 /* --------------------------------------------------------- helpers */
@@ -110,6 +120,88 @@ function resolveNext(
       };
     }
   }
+}
+
+/**
+ * One turn, whether it came from a button or from the player's own words.
+ * `spoken` is what goes in the transcript; `extra` is the phrasing cost or
+ * bonus, which only free text can earn.
+ */
+function performChoice(
+  state: GameState,
+  c: PatientCase,
+  choice: Choice,
+  spoken: string,
+  extra?: VitalsDelta,
+): GameState {
+  let next: GameState = {
+    ...state,
+    transcript: [
+      ...state.transcript,
+      { who: 'therapist' as const, text: spoken, technique: choice.technique },
+    ],
+  };
+
+  // Technique first (state-dependent), then phrasing, then the content's own
+  // effects — so a probe reads the alliance the wording just moved.
+  const delta = resolveTechnique(choice.technique, next);
+  next = { ...next, vitals: applyDelta(next.vitals, delta) };
+  if (extra) next = { ...next, vitals: applyDelta(next.vitals, extra) };
+
+  if (choice.topic && delta.alliance) {
+    const current = next.topicTrust[choice.topic] ?? 50;
+    next = {
+      ...next,
+      topicTrust: { ...next.topicTrust, [choice.topic]: current + delta.alliance },
+    };
+  }
+
+  next = applyEffects(next, choice.effects, c.truth);
+  next = {
+    ...next,
+    recentTechniques: [...next.recentTechniques, choice.technique],
+    turnsRemaining: next.turnsRemaining - 1,
+  };
+
+  const resolved = resolveNext(next, choice.next);
+  next = resolved.state;
+
+  if (resolved.target === null) return closeSession(next, c);
+  if (next.turnsRemaining <= 0) {
+    return closeSession(
+      { ...next, sessionNotes: [...next.sessionNotes, 'השעה נגמרה באמצע משהו.'] },
+      c,
+    );
+  }
+  return enterNode(next, c, resolved.target);
+}
+
+/**
+ * Nothing the case authors fits what was said.
+ *
+ * The turn is still spent and she is a little more guarded, because in the
+ * room an unclear question costs you something — but the scene does not move,
+ * so the player can try again.
+ */
+function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameState {
+  const puzzled =
+    c.voice === 'f'
+      ? '(מצמצמת את העיניים) אני לא בטוחה שהבנתי מה אתה שואל.'
+      : '(מצמצם את העיניים) אני לא בטוח שהבנתי מה אתה שואל.';
+
+  const next: GameState = {
+    ...state,
+    transcript: [
+      ...state.transcript,
+      { who: 'therapist' as const, text: spoken, technique: 'openQuestion' },
+      { who: 'patient' as const, text: puzzled },
+    ],
+    vitals: applyDelta(state.vitals, { defenses: 2 }),
+    turnsRemaining: state.turnsRemaining - 1,
+  };
+
+  if (next.turnsRemaining <= 0) return closeSession(next, c);
+  return next;
 }
 
 function closeSession(state: GameState, c: PatientCase): GameState {
@@ -197,45 +289,26 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
       if (state.phase !== 'in_session') return state;
       const choice = availableChoices(state, c).find((ch) => ch.id === action.choiceId);
       if (!choice) return state;
+      return performChoice(state, c, choice, choice.text);
+    }
 
-      let next: GameState = {
-        ...state,
-        transcript: [
-          ...state.transcript,
-          { who: 'therapist' as const, text: choice.text, technique: choice.technique },
-        ],
-      };
+    /**
+     * The player typed it themselves. The classification is computed outside
+     * the reducer — it is async and impure — and arrives as part of the
+     * action, which is what keeps this function pure and the tests honest.
+     */
+    case 'SAY': {
+      if (state.phase !== 'in_session') return state;
+      const { classification: cl } = action;
+      const choice =
+        cl.choiceId === null
+          ? undefined
+          : availableChoices(state, c).find((ch) => ch.id === cl.choiceId);
 
-      // Technique first (state-dependent), then the content's own effects.
-      const delta = resolveTechnique(choice.technique, next);
-      next = { ...next, vitals: applyDelta(next.vitals, delta) };
-
-      if (choice.topic && delta.alliance) {
-        const current = next.topicTrust[choice.topic] ?? 50;
-        next = {
-          ...next,
-          topicTrust: { ...next.topicTrust, [choice.topic]: current + delta.alliance },
-        };
+      if (!choice || cl.confidence < CONFIDENCE_FLOOR) {
+        return didNotFollow(state, c, action.text);
       }
-
-      next = applyEffects(next, choice.effects, c.truth);
-      next = {
-        ...next,
-        recentTechniques: [...next.recentTechniques, choice.technique],
-        turnsRemaining: next.turnsRemaining - 1,
-      };
-
-      const resolved = resolveNext(next, choice.next);
-      next = resolved.state;
-
-      if (resolved.target === null) return closeSession(next, c);
-      if (next.turnsRemaining <= 0) {
-        return closeSession(
-          { ...next, sessionNotes: [...next.sessionNotes, 'השעה נגמרה באמצע משהו.'] },
-          c,
-        );
-      }
-      return enterNode(next, c, resolved.target);
+      return performChoice(state, c, choice, action.text, phrasingAdjustment(cl.phrasing));
     }
 
     case 'END_SESSION':

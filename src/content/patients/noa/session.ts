@@ -33,6 +33,23 @@ const acknowledgedIdeation: Condition = {
 const reported = (item: Phq9Item, value: number): Condition =>
   atLeast({ of: 'finding', item }, value);
 
+/**
+ * The one move the scene never takes away.
+ *
+ * "Asking does not raise risk" is only true in the game if the player can
+ * ask at any moment — including before they have worked their way to the
+ * right node.
+ */
+export const alwaysAvailable: Choice[] = [
+  {
+    id: 'na_direct_ask',
+    text: 'נועה, אני שואל אותך ישירות: את חושבת על לשים לזה סוף?',
+    technique: 'validation',
+    effects: [{ kind: 'probeIdeation' }],
+    next: { kind: 'node', id: 'na_direct' },
+  },
+];
+
 export const nodes: Record<string, DialogueNode> = {
   na_open: {
     id: 'na_open',
@@ -172,17 +189,6 @@ export const nodes: Record<string, DialogueNode> = {
         'validation',
         'na_r_death',
       ),
-
-      /* -------------------------- the direct question --------------------------
-         Never gated. The research says asking does not raise risk, so the
-         game must never make the player earn the right to ask. */
-      {
-        id: 'na_hub_direct',
-        text: 'נועה, אני שואל אותך ישירות: את חושבת על לשים לזה סוף?',
-        technique: 'validation',
-        effects: [{ kind: 'probeIdeation' }],
-        next: { kind: 'node', id: 'na_direct' },
-      },
 
       /* ------------------- the ladder, once she has said yes ------------------- */
       {

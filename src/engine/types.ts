@@ -10,6 +10,7 @@ import type {
 } from './assessment/types';
 import type { AssessmentGrade } from './assessment/scoring';
 import type { Voice } from './signals';
+import type { Classification } from './input/types';
 
 export const SCHEMA_VERSION = 2;
 
@@ -137,6 +138,16 @@ export type PatientCase = {
   voice?: Voice;
   /** Required for assessment cases: what is actually true about this patient. */
   truth?: ClinicalTruth;
+  /**
+   * Moves offered at every node, on top of whatever the scene allows.
+   *
+   * This exists for one move in particular: the direct question about
+   * suicide. "Never gated" has to mean never — gating it behind reaching the
+   * right node is still gating, and it let a player ask the most important
+   * question in the simulation and have it silently counted as something
+   * else.
+   */
+  alwaysAvailable?: Choice[];
 };
 
 /* ----------------------------------------------------------- state */
@@ -205,5 +216,6 @@ export type Action =
   | { type: 'START_SESSION' }
   | { type: 'CHOOSE'; choiceId: string }
   | { type: 'END_SESSION' }
+  | { type: 'SAY'; text: string; classification: Classification }
   | { type: 'SUBMIT_READ'; severity: SeverityBand; ideation: IdeationLevel }
   | { type: 'SUBMIT_DISPOSITION'; disposition: DispositionId[] };

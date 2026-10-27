@@ -8,3 +8,5 @@ coverage/
 
 # Clinical source material - copyrighted, never publish
 data/
+
+.env

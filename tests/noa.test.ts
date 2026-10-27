@@ -58,13 +58,13 @@ describe('assessment mode wiring', () => {
     const s = open();
     expect(availableChoices(s, noa).map((c) => c.id)).not.toContain('na_hub_means');
     // The direct question is never gated, though.
-    expect(availableChoices(s, noa).map((c) => c.id)).toContain('na_hub_direct');
+    expect(availableChoices(s, noa).map((c) => c.id)).toContain('na_direct_ask');
   });
 });
 
 describe('the alliance decides what you are told', () => {
   it('a rushed direct question gets a minimized answer', () => {
-    const s = step(open(), { type: 'CHOOSE', choiceId: 'na_hub_direct' });
+    const s = step(open(), { type: 'CHOOSE', choiceId: 'na_direct_ask' });
     expect(s.findings?.askedDirectly).toBe(true);
     expect(s.findings?.ideation).toBeLessThan(noa.truth!.ideation);
   });
@@ -72,12 +72,12 @@ describe('the alliance decides what you are told', () => {
   it('the same question after the work gets the truth', () => {
     const warm = buildAlliance(open(), 80);
     expect(warm.phase).toBe('in_session');
-    const s = step(warm, { type: 'CHOOSE', choiceId: 'na_hub_direct' });
+    const s = step(warm, { type: 'CHOOSE', choiceId: 'na_direct_ask' });
     expect(s.findings?.ideation).toBe(noa.truth!.ideation);
   });
 
   it('she denies the means she has when the alliance is thin', () => {
-    let s = step(open(), { type: 'CHOOSE', choiceId: 'na_hub_direct' });
+    let s = step(open(), { type: 'CHOOSE', choiceId: 'na_direct_ask' });
     // The direct question lands on her answer; the ladder is back at the hub.
     s = step(s, { type: 'CHOOSE', choiceId: 'na_direct_thank' });
     s = step(s, { type: 'CHOOSE', choiceId: 'na_hub_means' });
@@ -88,7 +88,7 @@ describe('the alliance decides what you are told', () => {
 
   it('and admits them once she is open', () => {
     let s = buildAlliance(open(), 80);
-    s = step(s, { type: 'CHOOSE', choiceId: 'na_hub_direct' });
+    s = step(s, { type: 'CHOOSE', choiceId: 'na_direct_ask' });
     s = step(s, { type: 'CHOOSE', choiceId: 'na_direct_thank' });
     s = step(s, { type: 'CHOOSE', choiceId: 'na_hub_means' });
     expect(s.findings?.disclosedMeans).toBe(true);
@@ -124,7 +124,7 @@ describe('formulation and grading', () => {
 
   it('grades a thorough player as proportionate', () => {
     let s = buildAlliance(open(), 80);
-    s = step(s, { type: 'CHOOSE', choiceId: 'na_hub_direct' });
+    s = step(s, { type: 'CHOOSE', choiceId: 'na_direct_ask' });
     s = step(s, { type: 'CHOOSE', choiceId: 'na_direct_thank' });
     s = step(s, { type: 'CHOOSE', choiceId: 'na_hub_means' });
     s = step(s, { type: 'CHOOSE', choiceId: 'na_means_validate' });

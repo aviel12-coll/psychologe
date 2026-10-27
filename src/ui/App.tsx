@@ -15,7 +15,9 @@ import type {
   SeverityBand,
 } from '@/engine/assessment/types';
 import { TIER_LABEL } from '@/engine/assessment/scoring';
-import type { Action, GameState } from '@/engine/types';
+import { defaultClassifier } from '@/engine/input';
+import type { Classification } from '@/engine/input/types';
+import type { Action, Choice, GameState } from '@/engine/types';
 
 /**
  * Deliberately plain. The engine is the product; this exists so the model can
@@ -120,18 +122,12 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
             ))}
           </section>
 
-          <section className="choices">
-            {choices.map((c) => (
-              <button key={c.id} onClick={() => dispatch({ type: 'CHOOSE', choiceId: c.id })}>
-                {c.text}
-              </button>
-            ))}
-            {!assessment && (
-              <button className="ghost" onClick={() => dispatch({ type: 'END_SESSION' })}>
-                לסיים כאן
-              </button>
-            )}
-          </section>
+          <Composer
+            choices={choices}
+            lastPatientLine={lastPatientLine(state)}
+            onSay={(text, classification) => dispatch({ type: 'SAY', text, classification })}
+            onEnd={assessment ? undefined : () => dispatch({ type: 'END_SESSION' })}
+          />
         </>
       )}
 
@@ -150,6 +146,83 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
         </section>
       )}
     </main>
+  );
+}
+
+/* ------------------------------------------------------ the composer */
+
+function lastPatientLine(state: GameState): string | undefined {
+  for (let i = state.transcript.length - 1; i >= 0; i--) {
+    const entry = state.transcript[i];
+    if (entry && entry.who === 'patient') return entry.text;
+  }
+  return undefined;
+}
+
+const classifier = defaultClassifier();
+
+/**
+ * The player writes their own line.
+ *
+ * Classification happens here, outside the reducer, because it is async and
+ * may call the network. The reducer receives the verdict as data — which is
+ * what lets the whole game stay testable without a model in the loop.
+ */
+function Composer({
+  choices,
+  lastPatientLine,
+  onSay,
+  onEnd,
+}: {
+  choices: Choice[];
+  lastPatientLine: string | undefined;
+  onSay: (text: string, classification: Classification) => void;
+  onEnd?: () => void;
+}) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function send() {
+    const said = text.trim();
+    if (!said || busy) return;
+    setBusy(true);
+    try {
+      const classification = await classifier.classify({ text: said, choices, lastPatientLine });
+      setText('');
+      onSay(said, classification);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="composer">
+      <textarea
+        value={text}
+        rows={3}
+        autoFocus
+        placeholder="מה אתה אומר לה?"
+        disabled={busy}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          // Enter sends; Shift+Enter is a newline.
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            void send();
+          }
+        }}
+      />
+      <div className="composer-row">
+        <button onClick={() => void send()} disabled={busy || text.trim() === ''}>
+          {busy ? 'רגע...' : 'לומר'}
+        </button>
+        {onEnd && (
+          <button className="ghost" onClick={onEnd}>
+            לסיים כאן
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
