@@ -14,6 +14,15 @@ function apiEndpoint(route: string, module: string, fn: string): Plugin {
     name: `therapy-sim${route.replace(/\//g, '-')}`,
     configureServer(server) {
       server.middlewares.use(route, async (req, res) => {
+        // The phone is a different origin from this dev server, so without
+        // these it never gets past the preflight. Dev only — the deployed
+        // function should name its callers rather than accept all of them.
+        res.setHeader('access-control-allow-origin', '*');
+        res.setHeader('access-control-allow-headers', 'content-type');
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204;
+          return res.end();
+        }
         if (req.method !== 'POST') {
           res.statusCode = 405;
           return res.end('POST only');
@@ -55,5 +64,11 @@ export default defineConfig({
       ),
     },
   },
-  server: { fs: { allow: ['../..'] } },
+  server: {
+    // Bind to the network, not just loopback: a phone on the same wifi has
+    // to be able to reach this, and `localhost` there means the phone.
+    host: true,
+    port: 5175,
+    fs: { allow: ['../..'] },
+  },
 });
