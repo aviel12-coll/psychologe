@@ -1,3 +1,4 @@
+import { apiUrl } from './config';
 import type { GameState, TranscriptEntry } from '../types';
 
 /**
@@ -15,7 +16,7 @@ export type Rephraser = (args: {
 
 export const apiRephrase: Rephraser = async ({ authored, playerLine, history, voice }) => {
   try {
-    const res = await fetch('/api/respond', {
+    const res = await fetch(apiUrl('/api/respond'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

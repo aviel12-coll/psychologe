@@ -8,7 +8,7 @@ import {
   TIER_LABEL,
   apiRephrase,
   availableChoices,
-  defaultClassifier,
+  createClassifier,
   initGame,
   isAssessment,
   lastExchange,
@@ -211,7 +211,9 @@ function lastPatientLine(state: GameState): string | undefined {
   return undefined;
 }
 
-const classifier = defaultClassifier();
+const classifier = createClassifier({
+  local: import.meta.env.VITE_USE_LOCAL_CLASSIFIER === 'true',
+});
 
 /**
  * The player writes their own line.

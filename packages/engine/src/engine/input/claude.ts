@@ -1,3 +1,4 @@
+import { apiUrl } from './config';
 import { LocalClassifier } from './local';
 import type { Classification, Classifier, ClassifierInput } from './types';
 
@@ -13,11 +14,11 @@ export class ApiClassifier implements Classifier {
   readonly name = 'api';
   private readonly fallback = new LocalClassifier();
 
-  constructor(private readonly endpoint = '/api/classify') {}
+  constructor(private readonly path = '/api/classify') {}
 
   async classify(input: ClassifierInput): Promise<Classification> {
     try {
-      const res = await fetch(this.endpoint, {
+      const res = await fetch(apiUrl(this.path), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
