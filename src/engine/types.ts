@@ -217,5 +217,7 @@ export type Action =
   | { type: 'CHOOSE'; choiceId: string }
   | { type: 'END_SESSION' }
   | { type: 'SAY'; text: string; classification: Classification }
+  /** Replace a patient line with one worded to fit what was actually asked. */
+  | { type: 'REPHRASE'; index: number; text: string }
   | { type: 'SUBMIT_READ'; severity: SeverityBand; ideation: IdeationLevel }
   | { type: 'SUBMIT_DISPOSITION'; disposition: DispositionId[] };

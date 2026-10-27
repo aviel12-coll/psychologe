@@ -315,6 +315,19 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
       if (state.phase !== 'in_session') return state;
       return closeSession(state, c);
 
+    /**
+     * Wording only. Guarded to a patient line, because nothing else in the
+     * transcript is the engine's to restate — and a rewrite that landed on a
+     * therapist line would be putting words in the player's mouth.
+     */
+    case 'REPHRASE': {
+      const entry = state.transcript[action.index];
+      if (!entry || entry.who !== 'patient' || !action.text.trim()) return state;
+      const transcript = [...state.transcript];
+      transcript[action.index] = { who: 'patient', text: action.text };
+      return { ...state, transcript };
+    }
+
     case 'SUBMIT_READ':
       if (state.phase !== 'formulation') return state;
       return {

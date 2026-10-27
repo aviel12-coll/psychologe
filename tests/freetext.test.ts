@@ -4,6 +4,7 @@ import { availableChoices, initGame, reducer } from '@/engine/reducer';
 import { LocalClassifier, readPhrasing } from '@/engine/input/local';
 import { CONFIDENCE_FLOOR, NEUTRAL_PHRASING, phrasingAdjustment } from '@/engine/input/types';
 import type { Classification } from '@/engine/input/types';
+import { lastExchange } from '@/engine/input/respond';
 import type { Action, GameState } from '@/engine/types';
 
 const noa = loadCase('noa');
@@ -165,5 +166,50 @@ describe('SAY', () => {
       classification: said({ choiceId: 'na_hub_means', confidence: 0.99 }),
     });
     expect(next.transcript.at(-1)?.text).toContain('לא בטוחה שהבנתי');
+  });
+});
+
+describe('rephrasing the authored line', () => {
+  it('finds the patient line and the player line that prompted it', () => {
+    const s = step(atHub(), {
+      type: 'SAY',
+      text: 'ספרי לי על השינה שלך',
+      classification: said({ choiceId: 'na_p_sleep', confidence: 0.9 }),
+    });
+    const exchange = lastExchange(s);
+    expect(exchange?.playerLine).toBe('ספרי לי על השינה שלך');
+    expect(s.transcript[exchange!.index]?.who).toBe('patient');
+  });
+
+  it('leaves the opening beat alone — it answers nothing', () => {
+    const opening = step(initGame(noa, 9), { type: 'START_SESSION' });
+    expect(lastExchange(opening)).toBeNull();
+  });
+
+  it('replaces only the wording of the targeted patient line', () => {
+    const s = step(atHub(), {
+      type: 'SAY',
+      text: 'ספרי לי על השינה שלך',
+      classification: said({ choiceId: 'na_p_sleep', confidence: 0.9 }),
+    });
+    const { index } = lastExchange(s)!;
+    const after = step(s, { type: 'REPHRASE', index, text: 'שאלת על שינה. אני מתעוררת בשלוש וחצי.' });
+
+    expect(after.transcript[index]?.text).toBe('שאלת על שינה. אני מתעוררת בשלוש וחצי.');
+    expect(after.transcript.length).toBe(s.transcript.length);
+    expect(after.vitals).toEqual(s.vitals);
+    expect(after.findings).toEqual(s.findings);
+  });
+
+  it('refuses to rewrite anything that is not a patient line', () => {
+    const s = step(atHub(), {
+      type: 'SAY',
+      text: 'ספרי לי על השינה שלך',
+      classification: said({ choiceId: 'na_p_sleep', confidence: 0.9 }),
+    });
+    const therapistIndex = s.transcript.map((e) => e.who).lastIndexOf('therapist');
+    expect(step(s, { type: 'REPHRASE', index: therapistIndex, text: 'משהו אחר' })).toBe(s);
+    expect(step(s, { type: 'REPHRASE', index: 999, text: 'משהו' })).toBe(s);
+    expect(step(s, { type: 'REPHRASE', index: 0, text: '   ' })).toBe(s);
   });
 });

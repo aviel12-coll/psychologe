@@ -192,3 +192,9 @@ td:first-child {
 .composer-row button {
   flex: 0 0 auto;
 }
+
+/* The line is on screen but may still be reworded to fit the question. */
+.transcript p.settling {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}

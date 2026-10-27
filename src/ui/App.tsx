@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { CASES, loadCase } from '@/content';
 import { availableChoices, initGame, isAssessment, reducer } from '@/engine/reducer';
 import { readSignals } from '@/engine/signals';
@@ -16,6 +16,7 @@ import type {
 } from '@/engine/assessment/types';
 import { TIER_LABEL } from '@/engine/assessment/scoring';
 import { defaultClassifier } from '@/engine/input';
+import { apiRephrase, lastExchange } from '@/engine/input/respond';
 import type { Classification } from '@/engine/input/types';
 import type { Action, Choice, GameState } from '@/engine/types';
 
@@ -67,6 +68,45 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
   const plan = patientCase.sessions[state.sessionIndex];
   const assessment = isAssessment(patientCase);
 
+  /**
+   * Fit the patient's authored line to what the player actually wrote.
+   *
+   * The engine has already decided the beat; this only rewords it. It runs
+   * after the turn resolves because the next node is not known before then,
+   * and a failure leaves the authored line in place.
+   */
+  const handled = useRef(-1);
+  const [fitting, setFitting] = useState(false);
+
+  useEffect(() => {
+    if (state.phase !== 'in_session') return;
+    const exchange = lastExchange(state);
+    if (!exchange || exchange.index <= handled.current) return;
+
+    handled.current = exchange.index;
+    let cancelled = false;
+    setFitting(true);
+    void apiRephrase({
+      authored: exchange.authored,
+      playerLine: exchange.playerLine,
+      history: state.transcript.slice(0, exchange.index),
+      voice: patientCase.voice,
+    })
+      .then((text) => {
+        if (cancelled || text === exchange.authored) return;
+        dispatch({ type: 'REPHRASE', index: exchange.index, text });
+      })
+      .finally(() => {
+        if (!cancelled) setFitting(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // Only when a new line arrives; rephrasing itself must not retrigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.transcript.length, state.phase]);
+
   return (
     <main>
       <header>
@@ -113,7 +153,12 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
           <section className="transcript">
             {state.transcript.map((entry, i) => (
-              <p key={i} className={entry.who}>
+              <p
+                key={i}
+                className={
+                  entry.who + (fitting && i === state.transcript.length - 1 ? ' settling' : '')
+                }
+              >
                 {entry.who === 'therapist' && (
                   <span className="tag">{techniqueLabel(entry.technique)}</span>
                 )}

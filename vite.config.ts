@@ -9,11 +9,11 @@ import type { Plugin } from 'vite';
  * The handler is imported lazily so that a missing API key, or a missing SDK,
  * breaks this one request instead of the whole dev server.
  */
-function classifierEndpoint(): Plugin {
+function apiEndpoint(route: string, module: string, fn: string): Plugin {
   return {
-    name: 'therapy-sim-classifier',
+    name: `therapy-sim${route.replace(/\//g, '-')}`,
     configureServer(server) {
-      server.middlewares.use('/api/classify', async (req, res) => {
+      server.middlewares.use(route, async (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;
           return res.end('POST only');
@@ -23,15 +23,15 @@ function classifierEndpoint(): Plugin {
           for await (const chunk of req) chunks.push(chunk as Buffer);
           const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
 
-          const { classify } = await server.ssrLoadModule('/server/classify.ts');
-          const result = await classify(body);
+          const mod = await server.ssrLoadModule(module);
+          const result = await mod[fn](body);
 
           res.setHeader('content-type', 'application/json');
           res.end(JSON.stringify(result));
         } catch (error) {
           // The client falls back to the offline classifier on any failure,
           // so a bad key costs accuracy, not the session.
-          server.config.logger.warn(`[classify] ${(error as Error).message}`);
+          server.config.logger.warn(`[${route}] ${(error as Error).message}`);
           res.statusCode = 500;
           res.end(JSON.stringify({ error: (error as Error).message }));
         }
@@ -41,7 +41,11 @@ function classifierEndpoint(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), classifierEndpoint()],
+  plugins: [
+    react(),
+    apiEndpoint('/api/classify', '/server/classify.ts', 'classify'),
+    apiEndpoint('/api/respond', '/server/respond.ts', 'respond'),
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
