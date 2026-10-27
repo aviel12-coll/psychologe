@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { HIT, rtlCenter, useTheme } from '../theme';
+import { HIT, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
 
 /**
  * The way out, on every screen.
@@ -15,8 +15,13 @@ export function HelpButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel="עזרה — מספרים לעזרה מיידית"
       onPress={onPress}
-      hitSlop={8}
-      style={s.button}
+      hitSlop={spacing.sm}
+      style={({ pressed }) => [
+        s.button,
+        {
+          backgroundColor: pressed ? t.danger + '15' : 'transparent',
+        },
+      ]}
     >
       <Text style={[s.text, rtlCenter, { color: t.danger }]}>עזרה</Text>
     </Pressable>
@@ -41,12 +46,12 @@ const s = StyleSheet.create({
   button: {
     minHeight: HIT,
     minWidth: HIT,
-    // Left-aligned content in a 44pt box, so the word still lines up with
-    // whatever is under it while the target stays full size. No alignSelf:
-    // in a row that would mean "top", so placement is the caller's job —
-    // see `HelpRow` for the column case.
     alignItems: 'flex-start',
     justifyContent: 'center',
+    borderRadius: radius.sm,
   },
-  text: { fontSize: 15, fontWeight: '600' },
+  text: {
+    ...typography.callout,
+    fontWeight: '700',
+  },
 });

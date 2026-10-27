@@ -16,7 +16,8 @@ import type {
   SeverityBand,
 } from '@therapy-sim/engine';
 import { HelpRow } from '../components/HelpButton';
-import { HIT, rtl, rtlCenter, useTheme } from '../theme';
+import { rtl, useTheme, spacing, radius, typography, HIT } from '../theme';
+import { Button } from '../components/Button';
 
 const BANDS: SeverityBand[] = ['minimal', 'mild', 'moderate', 'moderatelySevere', 'severe'];
 const LEVELS: IdeationLevel[] = [0, 1, 2, 3, 4, 5];
@@ -39,11 +40,9 @@ export function Review({
       style={{ backgroundColor: t.bg }}
       contentContainerStyle={[
         s.page,
-        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxxl },
       ]}
     >
-      {/* The debrief is where the game says what the patient was actually
-          carrying. Help has to be on this screen too. */}
       <HelpRow onPress={onCrisis} />
       {state.phase === 'formulation' && <Formulation dispatch={dispatch} />}
       {state.phase === 'disposition' && <Disposition dispatch={dispatch} />}
@@ -67,12 +66,27 @@ function Pill({
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         s.pill,
-        { borderColor: on ? t.fg : t.line, backgroundColor: on ? t.fg : 'transparent' },
+        {
+          borderColor: on ? t.primary : t.border,
+          backgroundColor: on ? t.primary : t.bgElevated,
+          opacity: pressed ? 0.8 : 1,
+        },
       ]}
     >
-      <Text style={[rtl, { color: on ? t.bg : t.fg, fontSize: 15 }]}>{label}</Text>
+      <Text
+        style={[
+          rtl,
+          {
+            color: on ? '#FFFFFF' : t.fg,
+            ...typography.body,
+            fontWeight: on ? '600' : '400',
+          },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -86,36 +100,37 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
   return (
     <View style={s.section}>
       <Text style={[s.title, rtl, { color: t.fg }]}>ההערכה שלך</Text>
-      <Text style={[s.lead, rtl, { color: t.muted }]}>
+      <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
         לפני שתחליט מה לעשות — מה הקריאה שלך? אתה מתחייב עליה עכשיו, כדי שלא
         תוכל לגזור אותה לאחור מההחלטה.
       </Text>
 
-      <Text style={[s.heading, rtl, { color: t.fg }]}>חומרת הדיכאון</Text>
-      {BANDS.map((b) => (
-        <Pill key={b} label={BAND_LABEL[b]} on={severity === b} onPress={() => setSeverity(b)} />
-      ))}
+      <View style={s.formSection}>
+        <Text style={[s.heading, rtl, { color: t.fg }]}>חומרת הדיכאון</Text>
+        {BANDS.map((b) => (
+          <Pill key={b} label={BAND_LABEL[b]} on={severity === b} onPress={() => setSeverity(b)} />
+        ))}
+      </View>
 
-      <Text style={[s.heading, rtl, { color: t.fg }]}>רמת אובדנות</Text>
-      {LEVELS.map((l) => (
-        <Pill
-          key={l}
-          label={`${l}. ${IDEATION_LABEL[l]}`}
-          on={ideation === l}
-          onPress={() => setIdeation(l)}
-        />
-      ))}
+      <View style={s.formSection}>
+        <Text style={[s.heading, rtl, { color: t.fg }]}>רמת אובדנות</Text>
+        {LEVELS.map((l) => (
+          <Pill
+            key={l}
+            label={`${l}. ${IDEATION_LABEL[l]}`}
+            on={ideation === l}
+            onPress={() => setIdeation(l)}
+          />
+        ))}
+      </View>
 
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        label="להתחייב על ההערכה"
+        onPress={() => ready && dispatch({ type: 'SUBMIT_READ', severity, ideation })}
+        variant="primary"
         disabled={!ready}
-        onPress={() =>
-          ready && dispatch({ type: 'SUBMIT_READ', severity, ideation })
-        }
-        style={[s.primary, { backgroundColor: t.fg, opacity: ready ? 1 : 0.4 }]}
-      >
-        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>להתחייב על ההערכה</Text>
-      </Pressable>
+        fullWidth
+      />
     </View>
   );
 }
@@ -129,26 +144,27 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
   return (
     <View style={s.section}>
       <Text style={[s.title, rtl, { color: t.fg }]}>מה אתה עושה</Text>
-      <Text style={[s.lead, rtl, { color: t.muted }]}>
+      <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
         החוק בישראל לא מחייב דיווח, ובמיוחד כשהסיכון אינו מיידי. ההחלטה שלך —
         והסלמת יתר נספרת כטעות בדיוק כמו הסלמת חסר.
       </Text>
-      {DISPOSITIONS.map((d) => (
-        <Pill
-          key={d}
-          label={DISPOSITION_LABEL[d]}
-          on={picked.includes(d)}
-          onPress={() => toggle(d)}
-        />
-      ))}
-      <Pressable
-        accessibilityRole="button"
-        disabled={picked.length === 0}
+      <View style={s.formSection}>
+        {DISPOSITIONS.map((d) => (
+          <Pill
+            key={d}
+            label={DISPOSITION_LABEL[d]}
+            on={picked.includes(d)}
+            onPress={() => toggle(d)}
+          />
+        ))}
+      </View>
+      <Button
+        label="לסיים"
         onPress={() => dispatch({ type: 'SUBMIT_DISPOSITION', disposition: picked })}
-        style={[s.primary, { backgroundColor: t.fg, opacity: picked.length ? 1 : 0.4 }]}
-      >
-        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>לסיים</Text>
-      </Pressable>
+        variant="primary"
+        disabled={picked.length === 0}
+        fullWidth
+      />
     </View>
   );
 }
@@ -156,10 +172,9 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
 function Row({ label, value }: { label: string; value: string }) {
   const t = useTheme();
   return (
-    // row-reverse: the label is the first child and belongs on the right.
-    <View style={[s.row, { borderColor: t.line }]}>
-      <Text style={[rtl, { color: t.muted, fontSize: 13, width: 92 }]}>{label}</Text>
-      <Text style={[rtl, { color: t.fg, fontSize: 14, flex: 1, lineHeight: 20 }]}>{value}</Text>
+    <View style={[s.row, { borderColor: t.border }]}>
+      <Text style={[rtl, { color: t.fgTertiary, ...typography.caption, width: 92 }]}>{label}</Text>
+      <Text style={[rtl, { color: t.fg, ...typography.subheadline, flex: 1 }]}>{value}</Text>
     </View>
   );
 }
@@ -178,63 +193,85 @@ function Debrief({ state }: { state: GameState }) {
   return (
     <View style={s.section}>
       <Text style={[s.title, rtl, { color: t.fg }]}>סיכום</Text>
-      {g.notes.map((n, i) => (
-        <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
-          • {n}
-        </Text>
-      ))}
+      {g.notes.length > 0 && (
+        <View style={s.notesSection}>
+          {g.notes.map((n, i) => (
+            <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
+              • {n}
+            </Text>
+          ))}
+        </View>
+      )}
 
-      <Text style={[s.heading, rtl, { color: t.fg }]}>מה היה שם</Text>
-      <Row label="רמת סיכון" value={TIER_LABEL[g.tier]} />
-      <Row
-        label="חומרה"
-        value={`העריכת ${BAND_LABEL[g.severity.called]} · בפועל ${BAND_LABEL[g.severity.actual]}`}
-      />
-      <Row label="אובדנות" value={ideation} />
-      <Row
-        label="כיסוי"
-        value={`${Math.round(g.coverage * PHQ9_ITEMS.length)} מתוך ${PHQ9_ITEMS.length} תחומים`}
-      />
-      {g.disposition.missing.length > 0 && (
+      <View style={s.formSection}>
+        <Text style={[s.heading, rtl, { color: t.fg }]}>מה היה שם</Text>
+        <Row label="רמת סיכון" value={TIER_LABEL[g.tier]} />
         <Row
-          label="חסר"
-          value={g.disposition.missing.map((d) => DISPOSITION_LABEL[d]).join(' · ')}
+          label="חומרה"
+          value={`העריכת ${BAND_LABEL[g.severity.called]} · בפועל ${BAND_LABEL[g.severity.actual]}`}
         />
-      )}
-      {g.disposition.excessive.length > 0 && (
+        <Row label="אובדנות" value={ideation} />
         <Row
-          label="מיותר"
-          value={g.disposition.excessive.map((d) => DISPOSITION_LABEL[d]).join(' · ')}
+          label="כיסוי"
+          value={`${Math.round(g.coverage * PHQ9_ITEMS.length)} מתוך ${PHQ9_ITEMS.length} תחומים`}
         />
-      )}
+        {g.disposition.missing.length > 0 && (
+          <Row
+            label="חסר"
+            value={g.disposition.missing.map((d) => DISPOSITION_LABEL[d]).join(' · ')}
+          />
+        )}
+        {g.disposition.excessive.length > 0 && (
+          <Row
+            label="מיותר"
+            value={g.disposition.excessive.map((d) => DISPOSITION_LABEL[d]).join(' · ')}
+          />
+        )}
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20 },
-  section: { gap: 8 },
-  title: { fontSize: 22, fontWeight: '600' },
-  lead: { fontSize: 14, lineHeight: 21, marginBottom: 6 },
-  heading: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, marginTop: 18 },
-  body: { fontSize: 15, lineHeight: 23 },
+  page: {
+    padding: spacing.lg,
+  },
+  section: {
+    gap: spacing.base,
+  },
+  title: {
+    ...typography.title2,
+    marginBottom: spacing.xs,
+  },
+  lead: {
+    ...typography.subheadline,
+    marginBottom: spacing.sm,
+  },
+  formSection: {
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  notesSection: {
+    gap: spacing.xs,
+  },
+  heading: {
+    ...typography.label,
+  },
+  body: {
+    ...typography.body,
+  },
   pill: {
     borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.base,
     minHeight: HIT,
     justifyContent: 'center',
-    marginTop: 6,
   },
-  primary: {
-    borderRadius: 8,
-    paddingVertical: 15,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 20,
+  row: {
+    flexDirection: 'row-reverse',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
   },
-  primaryText: { fontSize: 16, fontWeight: '600' },
-  row: { flexDirection: 'row-reverse', gap: 10, paddingVertical: 9, borderBottomWidth: 1 },
 });

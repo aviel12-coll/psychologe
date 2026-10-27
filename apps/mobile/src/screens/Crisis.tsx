@@ -1,6 +1,8 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HIT, rtl, rtlCenter, useTheme } from '../theme';
+import { HIT, rtl, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
 
 /**
  * Real help, one tap from anywhere in the app.
@@ -49,70 +51,96 @@ export function Crisis({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {/* A way back at the top as well as the bottom: on a short phone the
-          list scrolls, and the only exit should not be below the fold. */}
-      <View style={[s.bar, { paddingTop: insets.top + 8, borderColor: t.line }]}>
+      <View style={[s.bar, { paddingTop: insets.top + spacing.sm, borderColor: t.border }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="חזרה"
           onPress={onClose}
-          hitSlop={8}
-          style={s.barTap}
+          hitSlop={spacing.sm}
+          style={({ pressed }) => [
+            s.barTap,
+            { backgroundColor: pressed ? t.ripple : 'transparent' },
+          ]}
         >
-          <Text style={[s.barText, rtl, { color: t.muted }]}>→ חזרה</Text>
+          <Text style={[s.barText, rtl, { color: t.fgSecondary }]}>→ חזרה</Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
+      <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
         <Text style={[s.title, rtl, { color: t.fg }]}>אם קשה לך עכשיו</Text>
-        <Text style={[s.lead, rtl, { color: t.muted }]}>
+        <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
           המשחק הזה הוא בדיה. השורות האלה לא.
         </Text>
 
         {RESOURCES.map((r) => (
-          <View key={r.name} style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
+          <Card key={r.name} padding="lg">
             <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
-            <Text style={[s.detail, rtl, { color: t.muted }]}>{r.detail}</Text>
+            <Text style={[s.detail, rtl, { color: t.fgSecondary }]}>{r.detail}</Text>
             {r.action && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void Linking.openURL(r.action!.url)}
-                style={[s.action, { borderColor: t.fg }]}
+                style={({ pressed }) => [
+                  s.action,
+                  { borderColor: t.primary, opacity: pressed ? 0.8 : 1 },
+                ]}
               >
-                <Text style={[s.actionText, rtlCenter, { color: t.fg }]}>{r.action.label}</Text>
+                <Text style={[s.actionText, rtlCenter, { color: t.primary }]}>{r.action.label}</Text>
               </Pressable>
             )}
-          </View>
+          </Card>
         ))}
 
-        <Pressable accessibilityRole="button" onPress={onClose} style={s.close}>
-          <Text style={[s.closeText, rtlCenter, { color: t.muted }]}>חזרה</Text>
-        </Pressable>
+        <Button label="חזרה" onPress={onClose} variant="ghost" fullWidth />
       </ScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  bar: { paddingHorizontal: 20, paddingBottom: 8, borderBottomWidth: 1 },
-  barTap: { minHeight: HIT, minWidth: HIT, justifyContent: 'center', alignItems: 'flex-end' },
-  barText: { fontSize: 15 },
-  page: { padding: 20, paddingTop: 16, gap: 12 },
-  title: { fontSize: 22, fontWeight: '600' },
-  lead: { fontSize: 15, marginBottom: 8 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6 },
-  name: { fontSize: 17, fontWeight: '600' },
-  detail: { fontSize: 14, lineHeight: 20 },
+  bar: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+  },
+  barTap: {
+    minHeight: HIT,
+    minWidth: HIT,
+    justifyContent: 'center',
+    alignItems: 'flex-end',
+    borderRadius: radius.sm,
+  },
+  barText: {
+    ...typography.callout,
+  },
+  page: {
+    padding: spacing.lg,
+    paddingTop: spacing.base,
+    gap: spacing.base,
+  },
+  title: {
+    ...typography.title2,
+  },
+  lead: {
+    ...typography.body,
+    marginBottom: spacing.sm,
+  },
+  name: {
+    ...typography.headline,
+  },
+  detail: {
+    ...typography.subheadline,
+  },
   action: {
     borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 11,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md,
     minHeight: HIT,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 6,
+    marginTop: spacing.sm,
   },
-  actionText: { fontSize: 15, fontWeight: '500' },
-  close: { minHeight: HIT, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
-  closeText: { fontSize: 15 },
+  actionText: {
+    ...typography.bodyMedium,
+  },
 });

@@ -10,13 +10,14 @@ import Constants from 'expo-constants';
 import { CASES, initGame, loadCase, reducer, setApiBase, setDeviceId } from '@therapy-sim/engine';
 import type { Action, GameState } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
+import { Card } from './src/components/Card';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
 import { clear, deviceId, load, save } from './src/storage';
-import { rtl, useTheme } from './src/theme';
+import { rtl, useTheme, spacing, typography } from './src/theme';
 
 /**
  * Where the phone finds a server.
@@ -100,7 +101,7 @@ function Root() {
 
       {screen === 'loading' && (
         <View style={s.loading}>
-          <ActivityIndicator color={t.muted} />
+          <ActivityIndicator color={t.fgTertiary} />
         </View>
       )}
 
@@ -165,7 +166,7 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       style={{ backgroundColor: t.bg }}
       contentContainerStyle={[
         s.page,
-        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxxl },
       ]}
     >
       <HelpRow onPress={onCrisis} />
@@ -175,18 +176,20 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
           key={c.id}
           accessibilityRole="button"
           onPress={() => onPick(c.id)}
-          style={[s.caseCard, { borderColor: t.line, backgroundColor: t.card }]}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Text style={[s.caseName, rtl, { color: t.fg }]}>
-            {c.name}, {c.age}
-          </Text>
-          <Text style={[s.caseMeta, rtl, { color: t.muted }]}>
-            {c.mode === 'assessment'
-              ? 'פגישת הערכה'
-              : `קשת של ${c.sessions.length} פגישות`}
-            {' · '}
-            {c.presenting}
-          </Text>
+          <Card padding="lg">
+            <Text style={[s.caseName, rtl, { color: t.fg }]}>
+              {c.name}, {c.age}
+            </Text>
+            <Text style={[s.caseMeta, rtl, { color: t.fgSecondary }]}>
+              {c.mode === 'assessment'
+                ? 'פגישת הערכה'
+                : `קשת של ${c.sessions.length} פגישות`}
+              {' · '}
+              {c.presenting}
+            </Text>
+          </Card>
         </Pressable>
       ))}
     </ScrollView>
@@ -235,10 +238,23 @@ function Play({
 }
 
 const s = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  page: { padding: 20, gap: 10 },
-  title: { fontSize: 24, fontWeight: '600', marginBottom: 6 },
-  caseCard: { borderWidth: 1, borderRadius: 10, padding: 16, gap: 4 },
-  caseName: { fontSize: 18, fontWeight: '600' },
-  caseMeta: { fontSize: 14, lineHeight: 20 },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  page: {
+    padding: spacing.lg,
+    gap: spacing.base,
+  },
+  title: {
+    ...typography.title1,
+    marginBottom: spacing.sm,
+  },
+  caseName: {
+    ...typography.headline,
+  },
+  caseMeta: {
+    ...typography.subheadline,
+  },
 });

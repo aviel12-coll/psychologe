@@ -1,9 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CASES } from '@therapy-sim/engine';
 import type { GameState, Phase } from '@therapy-sim/engine';
 import { HelpRow } from '../components/HelpButton';
-import { HIT, rtl, rtlCenter, useTheme } from '../theme';
+import { rtl, useTheme, spacing, typography } from '../theme';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
 
 /**
  * What happens when you come back.
@@ -47,70 +49,57 @@ export function Resume({
       style={{ backgroundColor: t.bg }}
       contentContainerStyle={[
         s.page,
-        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxxl },
       ]}
     >
       <HelpRow onPress={onCrisis} />
 
       <Text style={[s.title, rtl, { color: t.fg }]}>עצרת באמצע</Text>
 
-      <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
+      <Card padding="lg">
         <Text style={[s.name, rtl, { color: t.fg }]}>
           {c ? `${c.name}, ${c.age}` : state.caseId}
         </Text>
-        <Text style={[s.detail, rtl, { color: t.muted }]}>
+        <Text style={[s.detail, rtl, { color: t.fgSecondary }]}>
           {WHERE[state.phase]}
           {spoken > 0 ? ` · ${spoken} שורות בתמלול` : ''}
         </Text>
-      </View>
+      </Card>
 
-      <Text style={[s.lead, rtl, { color: t.muted }]}>
+      <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
         אפשר להמשיך בדיוק מהמקום שבו עצרת. התחלה מחדש מוחקת את מה שנשמר, ואין
         דרך לשחזר אותו.
       </Text>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={onContinue}
-        style={[s.primary, { backgroundColor: t.fg }]}
-      >
-        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>להמשיך משם</Text>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={onFresh}
-        style={[s.secondary, { borderColor: t.line }]}
-      >
-        <Text style={[s.secondaryText, rtlCenter, { color: t.muted }]}>להתחיל מחדש</Text>
-      </Pressable>
+      <View style={s.buttonGroup}>
+        <Button label="להמשיך משם" onPress={onContinue} variant="primary" fullWidth />
+        <Button label="להתחיל מחדש" onPress={onFresh} variant="ghost" fullWidth />
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, gap: 10 },
-  title: { fontSize: 24, fontWeight: '600', marginBottom: 4 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 4 },
-  name: { fontSize: 18, fontWeight: '600' },
-  detail: { fontSize: 14, lineHeight: 20 },
-  lead: { fontSize: 15, lineHeight: 23, marginTop: 4 },
-  primary: {
-    borderRadius: 8,
-    paddingVertical: 15,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 14,
+  page: {
+    padding: spacing.lg,
+    gap: spacing.base,
   },
-  primaryText: { fontSize: 16, fontWeight: '600' },
-  secondary: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 13,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
+  title: {
+    ...typography.title1,
+    marginBottom: spacing.sm,
   },
-  secondaryText: { fontSize: 15, fontWeight: '500' },
+  name: {
+    ...typography.headline,
+  },
+  detail: {
+    ...typography.subheadline,
+  },
+  lead: {
+    ...typography.body,
+    marginTop: spacing.sm,
+  },
+  buttonGroup: {
+    gap: spacing.md,
+    marginTop: spacing.xl,
+  },
 });
