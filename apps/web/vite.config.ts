@@ -55,5 +55,11 @@ export default defineConfig({
       ),
     },
   },
-  server: { fs: { allow: ['../..'] } },
+  server: {
+    fs: { allow: ['../..'] },
+    // The phone needs to reach this machine, not its own loopback.
+    host: true,
+    port: 5173,
+    strictPort: true,
+  },
 });

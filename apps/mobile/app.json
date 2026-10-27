@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "therapy-sim",
+    "slug": "therapy-sim",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "therapysim",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aviel.therapysim",
+      "infoPlist": {
+        "CFBundleLocalizations": [
+          "he",
+          "en"
+        ],
+        "CFBundleDevelopmentRegion": "he"
+      }
+    },
+    "extra": {
+      "apiBase": "",
+      "devApiPort": 5173
+    }
+  }
+}
