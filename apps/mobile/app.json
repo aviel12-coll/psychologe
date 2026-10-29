@@ -21,6 +21,21 @@
     "extra": {
       "apiBase": "",
       "devApiPort": 5173
-    }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F5F2",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#121110"
+          }
+        }
+      ]
+    ]
   }
 }

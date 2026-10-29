@@ -1,22 +1,19 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import {
-  SafeAreaProvider,
-  initialWindowMetrics,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { CASES, initGame, loadCase, reducer, setApiBase, setDeviceId } from '@therapy-sim/engine';
 import type { Action, GameState } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
+import { Card, Display, Gap, Meta, ScrollPage, Title } from './src/components/ui';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
 import { clear, deviceId, load, save } from './src/storage';
-import { rtl, useTheme } from './src/theme';
+import { space, useBarStyle, useTheme } from './src/theme';
 
 /**
  * Where the phone finds a server.
@@ -64,6 +61,10 @@ function Root() {
   /** The state a running game was resumed from; null for a fresh game. */
   const [resuming, setResuming] = useState<GameState | null>(null);
   const t = useTheme();
+  // `style="auto"` reads the view behind the bar, which on these warm
+  // surfaces guesses wrong often enough to be visible. The theme already
+  // knows which mode it is in, so it says so.
+  const bar = useBarStyle();
 
   // Read the save once, before deciding what the first screen is. A save for
   // a case this build no longer ships is not resumable, and `loadCase` throws
@@ -88,7 +89,7 @@ function Root() {
   if (crisis) {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <StatusBar style="auto" />
+        <StatusBar style={bar} />
         <Crisis onClose={() => setCrisis(false)} />
       </View>
     );
@@ -96,7 +97,7 @@ function Root() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <StatusBar style="auto" />
+      <StatusBar style={bar} />
 
       {screen === 'loading' && (
         <View style={s.loading}>
@@ -158,38 +159,32 @@ function Root() {
 }
 
 function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
   return (
-    <ScrollView
-      style={{ backgroundColor: t.bg }}
-      contentContainerStyle={[
-        s.page,
-        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
-      ]}
-    >
+    <ScrollPage>
       <HelpRow onPress={onCrisis} />
-      <Text style={[s.title, rtl, { color: t.fg }]}>מקרים</Text>
+      <Display>מקרים</Display>
+      <Gap size="lg" />
       {Object.values(CASES).map((c) => (
         <Pressable
           key={c.id}
           accessibilityRole="button"
+          accessibilityLabel={`${c.name}, ${c.age} — ${c.presenting}`}
           onPress={() => onPick(c.id)}
-          style={[s.caseCard, { borderColor: t.line, backgroundColor: t.card }]}
+          style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1, marginBottom: space.md }]}
         >
-          <Text style={[s.caseName, rtl, { color: t.fg }]}>
-            {c.name}, {c.age}
-          </Text>
-          <Text style={[s.caseMeta, rtl, { color: t.muted }]}>
-            {c.mode === 'assessment'
-              ? 'פגישת הערכה'
-              : `קשת של ${c.sessions.length} פגישות`}
-            {' · '}
-            {c.presenting}
-          </Text>
+          <Card>
+            <Title>
+              {c.name}, {c.age}
+            </Title>
+            <Meta>
+              {c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`}
+              {' · '}
+              {c.presenting}
+            </Meta>
+          </Card>
         </Pressable>
       ))}
-    </ScrollView>
+    </ScrollPage>
   );
 }
 
@@ -236,9 +231,4 @@ function Play({
 
 const s = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  page: { padding: 20, gap: 10 },
-  title: { fontSize: 24, fontWeight: '600', marginBottom: 6 },
-  caseCard: { borderWidth: 1, borderRadius: 10, padding: 16, gap: 4 },
-  caseName: { fontSize: 18, fontWeight: '600' },
-  caseMeta: { fontSize: 14, lineHeight: 20 },
 });

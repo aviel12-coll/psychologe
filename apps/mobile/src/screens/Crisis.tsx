@@ -1,6 +1,7 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HIT, rtl, rtlCenter, useTheme } from '../theme';
+import { Body, Button, Card, Display, Gap, Lead, Meta, ScrollPage, Title } from '../components/ui';
+import { HIT, border, space, useTheme } from '../theme';
 
 /**
  * Real help, one tap from anywhere in the app.
@@ -11,7 +12,9 @@ import { HIT, rtl, rtlCenter, useTheme } from '../theme';
  * that gives you nowhere to go is the wrong shape.
  *
  * So it is reachable from every screen, never behind a menu, and the numbers
- * are live links.
+ * are live links. It is also the one screen that does not whisper: the names
+ * are set at heading size and the call is a filled button, because this is
+ * not something to be scanned past.
  */
 
 type Resource = {
@@ -51,7 +54,9 @@ export function Crisis({ onClose }: { onClose: () => void }) {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {/* A way back at the top as well as the bottom: on a short phone the
           list scrolls, and the only exit should not be below the fold. */}
-      <View style={[s.bar, { paddingTop: insets.top + 8, borderColor: t.line }]}>
+      <View
+        style={[s.bar, { paddingTop: insets.top + space.sm, borderColor: t.line }]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="חזרה"
@@ -59,60 +64,42 @@ export function Crisis({ onClose }: { onClose: () => void }) {
           hitSlop={8}
           style={s.barTap}
         >
-          <Text style={[s.barText, rtl, { color: t.muted }]}>→ חזרה</Text>
+          <Meta>→ חזרה</Meta>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
-        <Text style={[s.title, rtl, { color: t.fg }]}>אם קשה לך עכשיו</Text>
-        <Text style={[s.lead, rtl, { color: t.muted }]}>
-          המשחק הזה הוא בדיה. השורות האלה לא.
-        </Text>
+      <ScrollPage skipTopInset>
+        <Display>אם קשה לך עכשיו</Display>
+        <Gap size="xs" />
+        <Lead>המשחק הזה הוא בדיה. השורות האלה לא.</Lead>
+        <Gap size="lg" />
 
         {RESOURCES.map((r) => (
-          <View key={r.name} style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-            <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
-            <Text style={[s.detail, rtl, { color: t.muted }]}>{r.detail}</Text>
+          <Card key={r.name} style={{ marginBottom: space.md }}>
+            <Title>{r.name}</Title>
+            <Body tone="quiet">{r.detail}</Body>
             {r.action && (
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                label={r.action.label}
                 onPress={() => void Linking.openURL(r.action!.url)}
-                style={[s.action, { borderColor: t.fg }]}
-              >
-                <Text style={[s.actionText, rtlCenter, { color: t.fg }]}>{r.action.label}</Text>
-              </Pressable>
+                style={{ marginTop: space.sm }}
+              />
             )}
-          </View>
+          </Card>
         ))}
 
-        <Pressable accessibilityRole="button" onPress={onClose} style={s.close}>
-          <Text style={[s.closeText, rtlCenter, { color: t.muted }]}>חזרה</Text>
-        </Pressable>
-      </ScrollView>
+        <Button
+          label="חזרה"
+          variant="quiet"
+          onPress={onClose}
+          style={{ marginTop: space.lg, alignSelf: 'center' }}
+        />
+      </ScrollPage>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  bar: { paddingHorizontal: 20, paddingBottom: 8, borderBottomWidth: 1 },
+  bar: { paddingHorizontal: space.gutter, paddingBottom: space.sm, borderBottomWidth: border.hair },
   barTap: { minHeight: HIT, minWidth: HIT, justifyContent: 'center', alignItems: 'flex-end' },
-  barText: { fontSize: 15 },
-  page: { padding: 20, paddingTop: 16, gap: 12 },
-  title: { fontSize: 22, fontWeight: '600' },
-  lead: { fontSize: 15, marginBottom: 8 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6 },
-  name: { fontSize: 17, fontWeight: '600' },
-  detail: { fontSize: 14, lineHeight: 20 },
-  action: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 11,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-  },
-  actionText: { fontSize: 15, fontWeight: '500' },
-  close: { minHeight: HIT, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
-  closeText: { fontSize: 15 },
 });

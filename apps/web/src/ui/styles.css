@@ -1,196 +1,229 @@
+/*
+ * The same visual language as the phone app — see `apps/mobile/src/theme.ts`,
+ * which is where the reasoning lives. Every value below is the web spelling
+ * of a token defined there, and the two are meant to be changed together.
+ *
+ * The web app is a development tool. It is styled anyway, because a tool that
+ * looks like a different product is a tool you stop trusting to show you what
+ * the product does.
+ */
+
 :root {
   color-scheme: light dark;
-  --fg: #111;
-  --muted: #666;
-  --line: #ddd;
-  --bg: #fafafa;
+
+  /* Warm neutrals, not blue-greys: the difference between a quiet room and
+     a form at a clinic. */
+  --bg: #f7f5f2;
+  --surface: #ffffff;
+  --sunken: #efebe6;
+
+  --fg: #15130f;
+  --fg-quiet: #4a453e;
+  --muted: #6e675d;
+  --faint: #8a8278; /* decoration only — below AA, never a sentence */
+
+  --line: #e2dcd4;
+  --line-strong: #c9c1b6;
+
+  /* The player's own trace: their line, their selection, their read. */
+  --accent: #1c5450;
+  --on-accent: #f7f5f2;
+  /* Real help, and a gap between what was read and what was there. */
+  --danger: #8a2b1e;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius: 8px;
+  --radius-sm: 4px;
 }
 
+/* Stepped against its own surfaces rather than inverted. Not pure white on
+   pure black: this is a reading app, and maximum contrast is the wrong
+   target for a page somebody holds for twenty minutes. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --fg: #eee;
-    --muted: #999;
-    --line: #333;
-    --bg: #141414;
+    --bg: #121110;
+    --surface: #1c1a18;
+    --sunken: #0c0b0a;
+
+    --fg: #f2efe9;
+    --fg-quiet: #c0b9af;
+    --muted: #938c83;
+    --faint: #6b655d;
+
+    --line: #2b2825;
+    --line-strong: #403b36;
+
+    --accent: #6fbdb4;
+    --on-accent: #0c1a19;
+    --danger: #e9a79b;
   }
 }
 
+/*
+ * Hebrew sets a solid band at full x-height — no ascenders, no descenders,
+ * no case — so it needs roughly 1.6 where Latin wants 1.3, and it is never
+ * letter-spaced or italicised. There is no italic Hebrew; the browser
+ * answers `font-style: italic` with a synthetic slant that reads as a
+ * rendering fault.
+ */
 body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
   font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 main {
-  max-width: 44rem;
+  max-width: 40rem;
   margin: 0 auto;
-  padding: 2rem 1rem 4rem;
+  padding: var(--space-6) var(--space-4) 6rem;
 }
 
 h1 {
-  font-size: 1.3rem;
+  font-size: 1.6rem;
+  line-height: 1.3;
   margin: 0;
 }
 
+/* A section heading. Weight and colour, not tracking: see above. */
 h2 {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 0.85rem;
   color: var(--muted);
-  margin: 0 0 0.5rem;
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+
+h3 {
+  font-size: 1rem;
+  margin: var(--space-6) 0 var(--space-2);
+}
+
+p {
+  margin: 0 0 var(--space-3);
 }
 
 .muted {
   color: var(--muted);
 }
 
+/* ------------------------------------------------------------ surfaces */
+
 .card {
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1rem;
-  margin: 1rem 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--space-4);
+  margin: var(--space-4) 0;
 }
 
 .card ul {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-4);
   padding-inline-start: 1.2rem;
 }
 
-.transcript p {
-  margin: 0 0 0.9rem;
+.card li {
+  margin-bottom: var(--space-2);
 }
 
+/*
+ * What you see when you look at them.
+ *
+ * Set into the page rather than boxed on top of it: it is not a readout, it
+ * is the room, and the room sits behind the conversation. A bordered panel
+ * labelled "signals" turns an observation into an instrument.
+ */
+.card.signals {
+  background: var(--sunken);
+  border: 0;
+  border-radius: 0;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  color: var(--muted);
+}
+
+.card.signals h2 {
+  /* The heading was the loudest part of an observation that should not
+     have had one. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.card.signals ul {
+  /* Bullets turn an observation into a readout. The lines are what
+     somebody in the room would notice, so they are set as noticing. */
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card.signals li {
+  margin-bottom: var(--space-1);
+  font-size: 0.95rem;
+}
+
+/* The turn counter is a rule of the game, not something in the room. The
+   phone moves it into the header; here it is at least set apart. */
+.card.signals p {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-strong);
+  font-size: 0.8rem;
+}
+
+/* ---------------------------------------------------------- transcript */
+
+.transcript {
+  margin: var(--space-5) 0;
+}
+
+.transcript p {
+  margin: 0 0 var(--space-5);
+}
+
+/* The hero. Largest type in the app, full measure, no ornament. */
 .transcript .patient {
-  font-weight: 500;
+  font-size: 1.15rem;
+  line-height: 1.65;
+  color: var(--fg);
+}
+
+/*
+ * The player's own turn, marked by a rule down the start edge — the right,
+ * in Hebrew. That rule is what makes the alternation readable at a glance
+ * without turning a transcript into chat bubbles, and it is the one place
+ * in the session the accent appears.
+ */
+.transcript .therapist {
+  color: var(--fg-quiet);
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: var(--space-3);
+  /* The tag is written before the text in the markup; it belongs after it
+     on screen, where it reads as a note on the turn rather than a prefix. */
+  display: flex;
+  flex-direction: column-reverse;
 }
 
 .transcript .narration {
   color: var(--muted);
-  font-style: italic;
+  font-size: 0.95rem;
+  padding-inline: var(--space-3);
 }
 
-.transcript .therapist {
-  color: var(--muted);
-  padding-inline-start: 1.5rem;
-}
-
+/* Metadata about a turn. No border, no box — it is not a control. */
 .tag {
-  font-size: 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 0.05rem 0.35rem;
-  margin-inline-end: 0.4rem;
-}
-
-.choices {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
-}
-
-button {
-  font: inherit;
-  text-align: start;
-  background: transparent;
-  color: var(--fg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0.7rem 0.9rem;
-  cursor: pointer;
-}
-
-button:hover {
-  border-color: var(--fg);
-}
-
-button.ghost {
+  font-size: 0.72rem;
   color: var(--muted);
-  border-style: dashed;
-}
-
-h3 {
-  font-size: 0.9rem;
-  margin: 1.2rem 0 0.5rem;
-}
-
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.pills.column {
-  flex-direction: column;
-}
-
-.pills button.on {
-  border-color: var(--fg);
-  background: var(--fg);
-  color: var(--bg);
-}
-
-button.small {
-  font-size: 0.8rem;
-  padding: 0.3rem 0.6rem;
-  margin-top: 0.6rem;
-}
-
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.card button:not(.pills button) {
-  margin-top: 1rem;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-td {
-  padding: 0.4rem 0;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-
-td:first-child {
-  color: var(--muted);
-  width: 11rem;
-}
-
-.composer {
-  margin-top: 1.5rem;
-}
-
-.composer textarea {
-  width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-  color: var(--fg);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0.7rem 0.9rem;
-  resize: vertical;
-}
-
-.composer textarea:focus {
-  outline: none;
-  border-color: var(--fg);
-}
-
-.composer-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.composer-row button {
-  flex: 0 0 auto;
+  margin-top: var(--space-1);
 }
 
 /* The line is on screen but may still be reworded to fit the question. */
@@ -199,12 +232,187 @@ td:first-child {
   transition: opacity 0.15s;
 }
 
+/* ------------------------------------------------------------- actions */
+
+button {
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--fg);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button.ghost {
+  color: var(--muted);
+  border-color: transparent;
+  padding-inline: 0;
+}
+
+button.ghost:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--fg);
+}
+
+button.small {
+  font-size: 0.85rem;
+  padding: var(--space-1) 0;
+  margin-top: var(--space-2);
+}
+
+button:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.card > button {
+  margin-top: var(--space-4);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* ------------------------------------------------------------- choices */
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.pills.column {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * Four ordered degrees read as four unrelated tags when they are four
+ * identical pills. Side by side with no gap but a hairline between them,
+ * they read as one track with a direction — which runs right to left here,
+ * the way the sentence does.
+ */
+.domains .pills {
+  /* Wrapped onto two lines they stop being a scale and go back to being
+     four unrelated tags, so they stay on one track and shrink instead. */
+  flex-wrap: nowrap;
+}
+
+.domains .pills button {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  padding-inline: var(--space-1);
+}
+
+.pills button.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- facts */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+td:first-child {
+  color: var(--muted);
+  font-size: 0.9rem;
+  width: 11rem;
+  padding-inline-end: var(--space-4);
+}
+
 table.domains td {
-  padding: 0.5rem 0;
+  padding: var(--space-2) 0;
+  border-bottom: 0;
 }
 
 table.domains td:first-child {
   width: 9rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+}
+
+/* Narrow enough that a fixed label column leaves nothing for the value.
+   The phone app stacks these for the same reason. */
+@media (max-width: 34rem) {
+  td,
+  td:first-child {
+    display: block;
+    width: auto;
+    padding-inline-end: 0;
+  }
+
+  td:first-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* ------------------------------------------------------------ composer */
+
+.composer {
+  margin-top: var(--space-5);
+}
+
+.composer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.6;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  resize: vertical;
+}
+
+.composer textarea::placeholder {
+  color: var(--faint);
+}
+
+/* Focus is the one moment the field is the player's, so it is marked the
+   same way their lines are. */
+.composer textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.composer-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.composer-row button {
+  flex: 0 0 auto;
 }

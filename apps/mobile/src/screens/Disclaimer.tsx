@@ -1,6 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HIT, rtl, rtlCenter, useTheme } from '../theme';
+import { View } from 'react-native';
+import { Body, Button, Card, Display, Gap, Heading, Read, ScrollPage } from '../components/ui';
+import { space } from '../theme';
 
 /**
  * The first screen, every launch, with no way past it but through.
@@ -13,89 +13,52 @@ import { HIT, rtl, rtlCenter, useTheme } from '../theme';
  * screen is the only place it can be said.
  */
 export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCrisis: () => void }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-
   return (
-    <ScrollView
-      style={{ backgroundColor: t.bg }}
-      contentContainerStyle={[
-        s.page,
-        { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
-      ]}
-    >
-      <Text style={[s.title, rtl, { color: t.fg }]}>לפני שמתחילים</Text>
+    <ScrollPage>
+      <Display>לפני שמתחילים</Display>
+      <Gap size="lg" />
 
-      <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-        <Text style={[s.body, rtl, { color: t.fg }]}>
-          זהו משחק. המטופלים בו הם דמויות בדיוניות, והשיחות איתם כתובות מראש.
-        </Text>
-      </View>
+      {/* The one sentence somebody who reads nothing else should still
+          come away with, so it is the only thing on a surface of its own. */}
+      <Card>
+        <Read>זהו משחק. המטופלים בו הם דמויות בדיוניות, והשיחות איתם כתובות מראש.</Read>
+      </Card>
 
-      <Text style={[s.heading, rtl, { color: t.fg }]}>מה זה לא</Text>
-      <Text style={[s.body, rtl, { color: t.muted }]}>
+      <Section title="מה זה לא">
         לא כלי הדרכה קליני, לא תחליף להכשרה או להדרכה, ולא כלי סינון. אין
         להשתמש בו כדי להעריך אדם אמיתי — לא אחר, ולא את עצמך.
-      </Text>
+      </Section>
 
-      <Text style={[s.heading, rtl, { color: t.fg }]}>על המספרים</Text>
-      <Text style={[s.body, rtl, { color: t.muted }]}>
-        המשחק מציג מצבים קליניים במונחים מדויקים, וזה עלול להיראות סמכותי
-        יותר ממה שהוא. חלק מהמושגים מבוססים על כלים אמיתיים ומתועדים — PHQ-9,
-        סולם קולומביה. כל המספרים שמניעים את המשחק עצמו הומצאו לצורך עיצוב
-        המשחק, ואין להם תוקף קליני.
-      </Text>
+      <Section title="על המספרים">
+        המשחק מציג מצבים קליניים במונחים מדויקים, וזה עלול להיראות סמכותי יותר
+        ממה שהוא. חלק מהמושגים מבוססים על כלים אמיתיים ומתועדים — PHQ-9, סולם
+        קולומביה. כל המספרים שמניעים את המשחק עצמו הומצאו לצורך עיצוב המשחק,
+        ואין להם תוקף קליני.
+      </Section>
 
-      <Text style={[s.heading, rtl, { color: t.fg }]}>תוכן</Text>
-      <Text style={[s.body, rtl, { color: t.muted }]}>
+      <Section title="תוכן">
         המשחק עוסק בדיכאון ובמחשבות אובדניות. אם הנושא קרוב אליך עכשיו, יש כאן
         מספרים של עזרה אמיתית — והם זמינים מכל מסך.
-      </Text>
+      </Section>
 
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        label="מספרים לעזרה מיידית"
+        variant="outline"
+        tone="danger"
         onPress={onCrisis}
-        style={[s.secondary, { borderColor: t.line }]}
-      >
-        <Text style={[s.secondaryText, rtlCenter, { color: t.danger }]}>
-          מספרים לעזרה מיידית
-        </Text>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={onAccept}
-        style={[s.primary, { backgroundColor: t.fg }]}
-      >
-        <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>הבנתי, להתחיל</Text>
-      </Pressable>
-    </ScrollView>
+        style={{ marginTop: space.xxl }}
+      />
+      <Button label="הבנתי, להתחיל" onPress={onAccept} style={{ marginTop: space.md }} />
+    </ScrollPage>
   );
 }
 
-const s = StyleSheet.create({
-  page: { padding: 20, gap: 10 },
-  title: { fontSize: 24, fontWeight: '600', marginBottom: 4 },
-  heading: { fontSize: 13, fontWeight: '600', letterSpacing: 0.5, marginTop: 14 },
-  body: { fontSize: 15, lineHeight: 23 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14 },
-  secondary: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 13,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 18,
-  },
-  secondaryText: { fontSize: 15, fontWeight: '500' },
-  primary: {
-    borderRadius: 8,
-    paddingVertical: 15,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  primaryText: { fontSize: 16, fontWeight: '600' },
-});
+function Section({ title, children }: { title: string; children: string }) {
+  return (
+    <View style={{ marginTop: space.xl }}>
+      <Heading>{title}</Heading>
+      <Gap size="xs" />
+      <Body tone="quiet">{children}</Body>
+    </View>
+  );
+}

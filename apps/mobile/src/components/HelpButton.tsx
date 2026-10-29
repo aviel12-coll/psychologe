@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { HIT, rtlCenter, useTheme } from '../theme';
+import { HIT, rtlCenter, space, type, useTheme } from '../theme';
 
 /**
  * The way out, on every screen.
@@ -7,6 +7,10 @@ import { HIT, rtlCenter, useTheme } from '../theme';
  * It was a 14pt word with 8pt of hitSlop — about 30pt tall, well under the
  * 44pt minimum. This is the one control in the app that somebody may be
  * reaching for while upset, which is exactly when a small target is missed.
+ *
+ * It is also the only control in the app that is coloured. That is the
+ * point: in a near-monochrome screen, one warm word is findable without
+ * being loud, and nothing else is competing for the same glance.
  */
 export function HelpButton({ onPress }: { onPress: () => void }) {
   const t = useTheme();
@@ -16,9 +20,9 @@ export function HelpButton({ onPress }: { onPress: () => void }) {
       accessibilityLabel="עזרה — מספרים לעזרה מיידית"
       onPress={onPress}
       hitSlop={8}
-      style={s.button}
+      style={({ pressed }) => [s.button, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Text style={[s.text, rtlCenter, { color: t.danger }]}>עזרה</Text>
+      <Text style={[type.buttonQuiet, rtlCenter, { color: t.danger }]}>עזרה</Text>
     </Pressable>
   );
 }
@@ -37,7 +41,7 @@ export function HelpRow({ onPress }: { onPress: () => void }) {
 }
 
 const s = StyleSheet.create({
-  row: { alignItems: 'flex-start' },
+  row: { alignItems: 'flex-start', marginBottom: space.sm },
   button: {
     minHeight: HIT,
     minWidth: HIT,
@@ -48,5 +52,4 @@ const s = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'center',
   },
-  text: { fontSize: 15, fontWeight: '600' },
 });

@@ -24,7 +24,8 @@ import {
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
-import { HIT, rtl, rtlCenter, useTheme } from '../theme';
+import { Body, Button, Card, Meta, Micro, Read, Title } from '../components/ui';
+import { HIT, border, radius, rtl, space, type, useTheme } from '../theme';
 
 const classifier = createClassifier();
 
@@ -86,26 +87,12 @@ export function Session({
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <Header name={patientCase.name} onCrisis={onCrisis} onExit={onExit} />
-        <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
-          <Text style={[s.closedTitle, rtl, { color: t.fg }]}>
-            {state.outcome === 'dropout' ? 'הטיפול נפסק' : 'סוף הקשת'}
-          </Text>
-          {state.sessionNotes.length > 0 && (
-            <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-              {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
-                  • {n}
-                </Text>
-              ))}
-            </View>
-          )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={onExit}
-            style={[s.primary, { backgroundColor: t.fg }]}
-          >
-            <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>לרשימת המקרים</Text>
-          </Pressable>
+        <ScrollView
+          contentContainerStyle={[s.page, { paddingBottom: insets.bottom + space.huge }]}
+        >
+          <Title>{state.outcome === 'dropout' ? 'הטיפול נפסק' : 'סוף הקשת'}</Title>
+          <Notes notes={state.sessionNotes} />
+          <Button label="לרשימת המקרים" onPress={onExit} style={{ marginTop: space.lg }} />
         </ScrollView>
       </View>
     );
@@ -117,30 +104,19 @@ export function Session({
         {/* Outside the ScrollView: the header owns the safe area and its
             rule has to reach both edges of the screen. */}
         <Header name={patientCase.name} onCrisis={onCrisis} onExit={onExit} />
-        <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + 32 }]}>
-          {state.sessionNotes.length > 0 && (
-            <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-              <Text style={[s.label, rtl, { color: t.muted }]}>אחרי הפגישה</Text>
-              {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
-                  • {n}
-                </Text>
-              ))}
-            </View>
-          )}
-          <View style={[s.card, { borderColor: t.line, backgroundColor: t.card }]}>
-            <Text style={[s.label, rtl, { color: t.muted }]}>תדרוך</Text>
-            <Text style={[s.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
+        <ScrollView
+          contentContainerStyle={[s.page, { paddingBottom: insets.bottom + space.huge }]}
+        >
+          <Notes notes={state.sessionNotes} label="אחרי הפגישה" />
+          <Card style={{ marginTop: space.md }}>
+            <Meta>תדרוך</Meta>
+            <Body>{plan?.briefing}</Body>
+          </Card>
+          <Button
+            label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
             onPress={() => dispatch({ type: 'START_SESSION' })}
-            style={[s.primary, { backgroundColor: t.fg }]}
-          >
-            <Text style={[s.primaryText, rtlCenter, { color: t.bg }]}>
-              {isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
-            </Text>
-          </Pressable>
+            style={{ marginTop: space.xl }}
+          />
         </ScrollView>
       </View>
     );
@@ -154,21 +130,19 @@ export function Session({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}
     >
-      <Header name={patientCase.name} onCrisis={onCrisis} onExit={onExit} />
+      <Header
+        name={patientCase.name}
+        turnsRemaining={state.turnsRemaining}
+        onCrisis={onCrisis}
+        onExit={onExit}
+      />
 
-      <View style={[s.signals, { borderColor: t.line }]}>
-        {readSignals(state, patientCase.voice).map((sig, i) => (
-          <Text key={i} style={[s.signal, rtl, { color: t.muted }]}>
-            {sig.text}
-          </Text>
-        ))}
-        <Text style={[s.turns, rtl, { color: t.muted }]}>נותרו {state.turnsRemaining} פניות</Text>
-      </View>
+      <Observation state={state} voice={patientCase.voice} />
 
       <ScrollView
         ref={scroller}
         style={s.transcript}
-        contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
+        contentContainerStyle={s.transcriptInner}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
@@ -192,12 +166,26 @@ export function Session({
   );
 }
 
+function Notes({ notes, label }: { notes: string[]; label?: string }) {
+  if (notes.length === 0) return null;
+  return (
+    <Card style={{ marginTop: space.md }}>
+      {label && <Meta>{label}</Meta>}
+      {notes.map((n, i) => (
+        <Body key={i}>{n}</Body>
+      ))}
+    </Card>
+  );
+}
+
 function Header({
   name,
+  turnsRemaining,
   onCrisis,
   onExit,
 }: {
   name: string;
+  turnsRemaining?: number;
   onCrisis: () => void;
   onExit: () => void;
 }) {
@@ -206,7 +194,7 @@ function Header({
   return (
     // row-reverse: first child sits on the right, where "back" belongs in an
     // RTL layout. The arrow points right for the same reason.
-    <View style={[s.header, { borderColor: t.line, paddingTop: insets.top + 8 }]}>
+    <View style={[s.header, { borderColor: t.line, paddingTop: insets.top + space.sm }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="יציאה לרשימת המקרים"
@@ -214,31 +202,81 @@ function Header({
         hitSlop={8}
         style={s.headerTap}
       >
-        <Text style={[s.headerAction, rtl, { color: t.muted }]}>→ יציאה</Text>
+        <Meta>→ יציאה</Meta>
       </Pressable>
-      <Text style={[s.headerName, rtlCenter, { color: t.fg }]}>{name}</Text>
+      <View style={s.headerTitle}>
+        <Text style={[type.heading, { color: t.fg, textAlign: 'center' }]} numberOfLines={1}>
+          {name}
+        </Text>
+        {/* The counter is a rule of the game, not something in the room, so
+            it belongs up here with the other status and not in the
+            observation below. */}
+        {turnsRemaining !== undefined && (
+          <Micro center>נותרו {turnsRemaining} פניות</Micro>
+        )}
+      </View>
       {/* Reachable from inside the session, not only from a menu. */}
       <HelpButton onPress={onCrisis} />
     </View>
   );
 }
 
+/**
+ * What you see when you look at them.
+ *
+ * Set into the page rather than boxed on top of it, with no heading and no
+ * border, because it is not a readout — it is the room, and the room is
+ * behind the conversation. A bordered panel labelled "signals" would turn an
+ * observation into an instrument, which is the one thing the game must not
+ * hand the player.
+ */
+function Observation({ state, voice }: { state: GameState; voice: PatientCase['voice'] }) {
+  const t = useTheme();
+  const signals = readSignals(state, voice);
+  if (signals.length === 0) return null;
+  return (
+    <View style={[s.observation, { backgroundColor: t.sunken, borderColor: t.line }]}>
+      {signals.map((sig, i) => (
+        <Text key={i} style={[type.callout, { color: t.muted }]}>
+          {sig.text}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 function Line({ entry }: { entry: GameState['transcript'][number] }) {
   const t = useTheme();
+
   if (entry.who === 'narration') {
-    return <Text style={[s.narration, rtl, { color: t.muted }]}>{entry.text}</Text>;
-  }
-  if (entry.who === 'therapist') {
+    // No italic: iOS has no italic Hebrew and synthesises a slant that reads
+    // as a fault. Smaller, quieter and held off both margins instead.
     return (
-      <View style={s.therapistRow}>
-        <Text style={[s.tag, rtlCenter, { color: t.muted, borderColor: t.line }]}>
-          {techniqueLabel(entry.technique)}
-        </Text>
-        <Text style={[s.therapist, rtl, { color: t.muted }]}>{entry.text}</Text>
+      <View style={s.narration}>
+        <Text style={[type.callout, { color: t.muted }]}>{entry.text}</Text>
       </View>
     );
   }
-  return <Text style={[s.patient, rtl, { color: t.fg }]}>{entry.text}</Text>;
+
+  if (entry.who === 'therapist') {
+    return (
+      // A rule down the start edge — the right, in Hebrew — marks the whole
+      // block as the player's own turn, which is what makes the alternation
+      // readable at a glance without turning the transcript into chat
+      // bubbles. It is the one place in the session the accent appears.
+      <View style={[s.therapistRow, { borderRightColor: t.accent }]}>
+        <Text style={[type.body, rtl, { color: t.fgQuiet }]}>{entry.text}</Text>
+        {/* Metadata about the turn, so it sits after it and stays small. */}
+        <Micro style={{ marginTop: space.xs }}>{techniqueLabel(entry.technique)}</Micro>
+      </View>
+    );
+  }
+
+  return (
+    <View style={s.patientRow}>
+      <Read>{entry.text}</Read>
+    </View>
+  );
 }
 
 function Composer({
@@ -257,6 +295,7 @@ function Composer({
   const t = useTheme();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
   const handled = useRef(-1);
 
   /** Fit the authored line to what was actually asked. See the web app. */
@@ -300,47 +339,54 @@ function Composer({
     }
   }
 
+  const empty = text.trim() === '';
+
   return (
     <View
       style={[
         s.composer,
-        { borderColor: t.line, backgroundColor: t.bg, paddingBottom: 12 + bottomInset },
+        { borderColor: t.line, backgroundColor: t.bg, paddingBottom: space.md + bottomInset },
       ]}
     >
       <TextInput
         value={text}
         onChangeText={setText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         editable={!busy}
         multiline
         accessibilityLabel="מה אתה אומר?"
         placeholder="מה אתה אומר?"
-        placeholderTextColor={t.muted}
-        style={[s.input, rtl, { color: t.fg, borderColor: t.line, backgroundColor: t.card }]}
+        placeholderTextColor={t.faint}
+        style={[
+          s.input,
+          type.body,
+          rtl,
+          {
+            color: t.fg,
+            // Focus is the one moment the field is the player's, so it is
+            // marked the same way their lines are.
+            borderColor: focused ? t.accent : t.line,
+            backgroundColor: t.surface,
+          },
+        ]}
       />
       <View style={s.composerRow}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy || text.trim() === ''}
+        <Button
+          label="לומר"
           onPress={() => void send()}
-          style={[
-            s.send,
-            { backgroundColor: t.fg, opacity: busy || text.trim() === '' ? 0.4 : 1 },
-          ]}
+          disabled={busy || empty}
+          style={{ flex: 1 }}
         >
-          {busy ? (
-            <ActivityIndicator color={t.bg} />
-          ) : (
-            <Text style={[s.sendText, rtlCenter, { color: t.bg }]}>לומר</Text>
-          )}
-        </Pressable>
+          {busy ? <ActivityIndicator color={t.bg} /> : undefined}
+        </Button>
         {canEnd && (
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            label="לסיים"
+            variant="outline"
+            tone="muted"
             onPress={() => dispatch({ type: 'END_SESSION' })}
-            style={[s.endButton, { borderColor: t.line }]}
-          >
-            <Text style={[s.endText, rtlCenter, { color: t.muted }]}>לסיים</Text>
-          </Pressable>
+          />
         )}
       </View>
     </View>
@@ -348,61 +394,46 @@ function Composer({
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 12 },
+  page: { paddingHorizontal: space.gutter, paddingTop: space.md },
   header: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
+    paddingHorizontal: space.gutter,
+    paddingBottom: space.sm,
+    borderBottomWidth: border.hair,
+    gap: space.sm,
   },
   headerTap: { minHeight: HIT, minWidth: HIT, justifyContent: 'center', alignItems: 'flex-end' },
-  headerAction: { fontSize: 15 },
-  headerName: { fontSize: 16, fontWeight: '600', flexShrink: 1, paddingHorizontal: 8 },
-  signals: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, gap: 2 },
-  signal: { fontSize: 13, lineHeight: 19 },
-  turns: { fontSize: 12, marginTop: 4 },
+  headerTitle: { flexShrink: 1, flexGrow: 1, gap: 1 },
+  observation: {
+    paddingHorizontal: space.gutter,
+    paddingVertical: space.md,
+    borderBottomWidth: border.hair,
+    gap: space.xs,
+  },
   transcript: { flex: 1 },
-  narration: { fontSize: 14, fontStyle: 'italic', marginBottom: 14 },
-  patient: { fontSize: 16, lineHeight: 24, marginBottom: 14, fontWeight: '500' },
-  // The therapist's turn is inset from the start of the line, and in Hebrew
-  // the line starts on the right.
-  therapistRow: { marginBottom: 14, paddingRight: 24 },
-  tag: { fontSize: 11, borderWidth: 1, borderRadius: 4, paddingHorizontal: 5, alignSelf: 'flex-end' },
-  therapist: { fontSize: 15, lineHeight: 22, marginTop: 3 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 14, gap: 6 },
-  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4 },
-  body: { fontSize: 15, lineHeight: 23 },
-  closedTitle: { fontSize: 22, fontWeight: '600', marginBottom: 2 },
-  primary: {
-    borderRadius: 8,
-    paddingVertical: 15,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
+  transcriptInner: { paddingHorizontal: space.gutter, paddingVertical: space.lg },
+  patientRow: { marginBottom: space.xl },
+  therapistRow: {
+    marginBottom: space.xl,
+    borderRightWidth: border.mark,
+    paddingRight: space.md,
   },
-  primaryText: { fontSize: 16, fontWeight: '600' },
-  composer: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 12, gap: 8 },
-  input: { borderWidth: 1, borderRadius: 8, padding: 10, fontSize: 15, minHeight: 64, maxHeight: 140 },
-  composerRow: { flexDirection: 'row-reverse', gap: 8 },
-  send: {
-    flex: 1,
-    borderRadius: 8,
-    paddingVertical: 13,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
+  narration: { marginBottom: space.xl, paddingHorizontal: space.md },
+  composer: {
+    borderTopWidth: border.hair,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    gap: space.sm,
   },
-  sendText: { fontSize: 16, fontWeight: '600' },
-  endButton: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 13,
-    paddingHorizontal: 18,
-    minHeight: HIT,
-    alignItems: 'center',
-    justifyContent: 'center',
+  input: {
+    borderWidth: border.thin,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    minHeight: 68,
+    maxHeight: 150,
   },
-  endText: { fontSize: 14 },
+  composerRow: { flexDirection: 'row-reverse', gap: space.sm },
 });
