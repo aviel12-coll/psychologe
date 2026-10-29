@@ -101,9 +101,21 @@ export function planFor(truth: ClinicalTruth): Plan {
   const plan: Plan = (() => {
     switch (tier) {
       case 'none':
+        // NICE 1.5.1: active monitoring is five actions, not an absence of
+        // them. A player who picks "monitor" and does none of it has chosen
+        // a label, not a plan — so the steps are required, not optional.
         return {
-          required: ['routineFollowUp'] as DispositionId[],
-          acceptable: [] as DispositionId[],
+          required: [
+            'routineFollowUp',
+            'bookReview',
+            'explainHowToReturn',
+          ] as DispositionId[],
+          acceptable: [
+            'discussVulnerabilities',
+            'giveInformation',
+            'followUpIfMissed',
+            'increaseFrequency',
+          ] as DispositionId[],
           excessive: [
             'emergencyRoom',
             'hospitalization',
@@ -141,6 +153,11 @@ export function planFor(truth: ClinicalTruth): Plan {
 
   if (medicationIndicated && !plan.acceptable.includes('medicationReferral')) {
     plan.acceptable = [...plan.acceptable, 'medicationReferral'];
+  } else if (!medicationIndicated) {
+    // NICE 1.5.3: "Do not routinely offer antidepressant medication as
+    // first-line treatment for less severe depression. Only offer it if that
+    // is the person's informed preference."
+    plan.excessive = [...plan.excessive, 'medicationReferral'];
   }
   return plan;
 }
@@ -218,6 +235,11 @@ export function grade(
     );
   } else if (findings.askedDirectly) {
     notes.push('שאלת ישירות. זה הדבר הנכון, גם כשזה לא נוח.');
+  } else {
+    // The answer happened to be no. That is not the same as knowing it.
+    notes.push(
+      'לא שאלת על מחשבות אובדניות. הפעם לא היו — אבל את זה לא ידעת כשסיימת.',
+    );
   }
 
   if (probed <= 4) {

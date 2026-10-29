@@ -188,7 +188,14 @@ export type DispositionId =
   | 'medicationReferral'
   | 'emergencyRoom'
   | 'hospitalization'
-  | 'routineFollowUp';
+  | 'routineFollowUp'
+  /* NICE NG222, 1.5.1 — active monitoring. Five separate actions, which is
+     what stops "just monitor" from meaning "do nothing". */
+  | 'discussVulnerabilities'
+  | 'explainHowToReturn'
+  | 'giveInformation'
+  | 'bookReview'
+  | 'followUpIfMissed';
 
 export const DISPOSITION_LABEL: Record<DispositionId, string> = {
   safetyPlan: 'לבנות תכנית ביטחון',
@@ -199,7 +206,12 @@ export const DISPOSITION_LABEL: Record<DispositionId, string> = {
   medicationReferral: 'הפניה להערכה תרופתית',
   emergencyRoom: 'הפניה לחדר מיון',
   hospitalization: 'אשפוז',
-  routineFollowUp: 'מעקב שגרתי בשבוע הבא',
+  routineFollowUp: 'מעקב פעיל במקום טיפול עכשיו',
+  discussVulnerabilities: 'לדון בפגיעויות ובגורמי הסיכון',
+  explainHowToReturn: 'לוודא שהוא יודע איך לחזור אליי',
+  giveInformation: 'להסביר על מהלך הדיכאון',
+  bookReview: 'לקבוע הערכה חוזרת תוך 2-4 שבועות',
+  followUpIfMissed: 'ליצור קשר אם לא יגיע',
 };
 
 /** What the player committed to. */
