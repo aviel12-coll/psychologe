@@ -198,3 +198,13 @@ td:first-child {
   opacity: 0.55;
   transition: opacity 0.15s;
 }
+
+table.domains td {
+  padding: 0.5rem 0;
+}
+
+table.domains td:first-child {
+  width: 9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

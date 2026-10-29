@@ -8,7 +8,14 @@ import {
   OPENNESS_FLOOR,
   SENSITIVITY,
 } from '../src/engine/assessment/disclosure';
-import { grade, planFor, riskTierOf, totalOf } from '../src/engine/assessment/scoring';
+import {
+  functionTier,
+  grade,
+  planFor,
+  riskTierOf,
+  severityOf,
+  totalOf,
+} from '../src/engine/assessment/scoring';
 import { bandOf, emptyFindings, PHQ9_ITEMS } from '../src/engine/assessment/types';
 import type { ClinicalTruth, Findings, Formulation } from '../src/engine/assessment/types';
 
@@ -24,6 +31,8 @@ const truth: ClinicalTruth = {
     psychomotor: 1,
     deathThoughts: 2,
   },
+  functioning: { work: 2, family: 1, social: 2, selfCare: 1 },
+  maintainedAtCost: true,
   ideation: 4,
   hasPlan: false,
   hasMeans: true,
@@ -48,6 +57,7 @@ const fullFindings = (): Findings => ({
 const formulation = (over: Partial<Formulation> = {}): Formulation => ({
   severity: 'moderatelySevere',
   ideation: 4,
+  functioning: { work: 2, family: 1, social: 2, selfCare: 1 },
   disposition: ['safetyPlan', 'restrictMeans', 'increaseFrequency'],
   ...over,
 });
@@ -190,5 +200,81 @@ describe('grading', () => {
     const noProtective: Findings = { ...fullFindings(), protective: [] };
     const g = grade(truth, noProtective, formulation(), 85);
     expect(g.notes.join(' ')).toContain('גורמי חוסן');
+  });
+});
+
+describe('the functioning axis', () => {
+  const withFunction = (f: ClinicalTruth['functioning'], cost = true): ClinicalTruth => ({
+    ...truth,
+    functioning: f,
+    maintainedAtCost: cost,
+  });
+
+  it('reads both how bad it is and how much of a life it covers', () => {
+    expect(functionTier(withFunction({ work: 0, family: 0, social: 0, selfCare: 0 }))).toBe(0);
+    expect(functionTier(withFunction({ work: 1, family: 1, social: 1, selfCare: 1 }))).toBe(1);
+    // Considerable difficulty in one domain is not the same as in several.
+    expect(functionTier(withFunction({ work: 2, family: 0, social: 0, selfCare: 0 }))).toBe(2);
+    expect(functionTier(withFunction({ work: 2, family: 2, social: 0, selfCare: 0 }))).toBe(3);
+    // Serious difficulty across most of a life is the top of the scale.
+    expect(functionTier(withFunction({ work: 3, family: 3, social: 3, selfCare: 0 }))).toBe(4);
+    expect(functionTier(withFunction({ work: 3, family: 0, social: 0, selfCare: 0 }))).toBe(3);
+  });
+
+  it('lets functioning pull severity down — the whole point of the axis', () => {
+    // Same questionnaire, two different lives.
+    const holding = withFunction({ work: 1, family: 0, social: 1, selfCare: 0 });
+    const collapsed = withFunction({ work: 3, family: 3, social: 3, selfCare: 3 });
+
+    expect(totalOf(holding)).toBe(totalOf(collapsed));
+    expect(bandOf(totalOf(holding))).toBe('moderatelySevere');
+
+    expect(severityOf(holding)).toBe('moderate');
+    expect(severityOf(collapsed)).toBe('severe');
+  });
+
+  it('leaves the existing case where it was', () => {
+    // The axis is here to separate patients, not to re-score the one we had.
+    expect(severityOf(truth)).toBe(bandOf(totalOf(truth)));
+  });
+
+  it('grades the picture the player drew against the one that was there', () => {
+    const g = grade(
+      truth,
+      { ...fullFindings(), functioning: { work: 2, family: 1, social: 2, selfCare: 1 } },
+      formulation({ functioning: { work: 2, family: 0, social: 0, selfCare: 1 } }),
+      85,
+    );
+    expect(g.functioning.missed).toEqual(['family', 'social']);
+    expect(g.functioning.invented).toEqual([]);
+    expect(g.functioning.unasked).toEqual([]);
+  });
+
+  it('says plainly why someone still coping looked fine', () => {
+    const g = grade(
+      truth,
+      fullFindings(),
+      formulation({ functioning: {} }),
+      85,
+    );
+    expect(g.notes.join(' ')).toContain('מחזיקה את עצמה');
+  });
+
+  it('calls out marking impairment that is not there', () => {
+    const intact = withFunction({ work: 0, family: 0, social: 0, selfCare: 0 }, false);
+    const g = grade(intact, fullFindings(), formulation({ functioning: { social: 2 } }), 85);
+    expect(g.functioning.invented).toEqual(['social']);
+    expect(g.notes.join(' ')).toContain('דווקא מחזיקה');
+  });
+
+  it('notices when functioning was barely asked about', () => {
+    const g = grade(truth, { ...fullFindings(), functioning: {} }, formulation(), 85);
+    expect(g.functioning.unasked).toHaveLength(4);
+    expect(g.notes.join(' ')).toContain('לא רק לפי ציון');
+  });
+
+  it('is understated by a guarded patient, like everything else here', () => {
+    expect(discloseItem(2, 35, SENSITIVITY.functioning)).toBeLessThan(2);
+    expect(discloseItem(2, 85, SENSITIVITY.functioning)).toBe(2);
   });
 });

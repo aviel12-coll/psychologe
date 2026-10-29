@@ -333,7 +333,11 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
       return {
         ...state,
         phase: 'disposition',
-        read: { severity: action.severity, ideation: action.ideation },
+        read: {
+          severity: action.severity,
+          ideation: action.ideation,
+          functioning: action.functioning,
+        },
       };
 
     case 'SUBMIT_DISPOSITION': {

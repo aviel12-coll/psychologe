@@ -75,6 +75,10 @@ const effect: z.ZodType<Effect> = z.lazy(() =>
       item: phq9Item,
       sensitivity: z.number().min(0).max(1).optional(),
     }),
+    z.object({
+      kind: z.literal('probeFunction'),
+      domain: z.enum(['work', 'family', 'social', 'selfCare']),
+    }),
     z.object({ kind: z.literal('probeIdeation') }),
     z.object({
       kind: z.literal('probeDetail'),
@@ -161,6 +165,11 @@ export const patientCaseSchema = z.object({
   truth: z
     .object({
       phq9: z.record(phq9Item, z.number().int().min(0).max(3)),
+      functioning: z.record(
+        z.enum(['work', 'family', 'social', 'selfCare']),
+        z.number().int().min(0).max(3),
+      ),
+      maintainedAtCost: z.boolean(),
       ideation: z.number().int().min(0).max(5),
       hasPlan: z.boolean(),
       hasMeans: z.boolean(),

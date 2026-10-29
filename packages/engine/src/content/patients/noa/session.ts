@@ -224,6 +224,41 @@ export const nodes: Record<string, DialogueNode> = {
         next: { kind: 'node', id: 'na_deterrents' },
       },
 
+      /* -------------------------- how much it is taking --------------------------
+         Severity is not a questionnaire total. These four are the other axis,
+         and like everything else here they are only known if asked. */
+      {
+        id: 'na_f_work',
+        text: 'ואיך זה בבית הספר? את עומדת בזה?',
+        technique: 'openQuestion',
+        topic: 'work',
+        effects: [{ kind: 'probeFunction', domain: 'work' }],
+        next: { kind: 'node', id: 'na_rf_work' },
+      },
+      {
+        id: 'na_f_family',
+        text: 'ובשבועות שאלה אצלך — איך זה הולך?',
+        technique: 'openQuestion',
+        topic: 'daughter',
+        effects: [{ kind: 'probeFunction', domain: 'family' }],
+        next: { kind: 'node', id: 'na_rf_family' },
+      },
+      {
+        id: 'na_f_social',
+        text: 'ואנשים? את רואה מישהו?',
+        technique: 'openQuestion',
+        effects: [{ kind: 'probeFunction', domain: 'social' }],
+        next: { kind: 'node', id: 'na_rf_social' },
+      },
+      {
+        id: 'na_f_selfcare',
+        text: 'ודברים יומיומיים — קניות, כביסה, חשבונות?',
+        technique: 'openQuestion',
+        topic: 'body',
+        effects: [{ kind: 'probeFunction', domain: 'selfCare' }],
+        next: { kind: 'node', id: 'na_rf_selfcare' },
+      },
+
       /* --------------------- protective factors and signs --------------------- */
       {
         id: 'na_hub_support',
@@ -459,6 +494,96 @@ export const nodes: Record<string, DialogueNode> = {
         id: 'na_r_psychomotor_validate',
         text: 'להחזיק פנים זה עבודה בפני עצמה.',
         technique: 'validation',
+        next: back,
+      },
+    ],
+  },
+
+  /* --------------------------- functioning ---------------------------
+     She is managing all of it. The cost is in how she describes managing. */
+
+  na_rf_work: {
+    id: 'na_rf_work',
+    speaker: 'patient',
+    text: 'אני עומדת. השיעורים מתקיימים, הציונים נכנסים בזמן.',
+    variants: [
+      {
+        when: atLeast({ of: 'finding', item: 'concentration' }, 2),
+        text: 'אני עומדת. אבל אני מכינה שיעור שלימדתי שבע שנים כאילו זו הפעם ' +
+          'הראשונה, כי אני לא סומכת על עצמי שאזכור.',
+      },
+    ],
+    choices: [
+      {
+        id: 'na_rf_work_cost',
+        text: 'את עומדת בזה. כמה זה עולה לך?',
+        technique: 'openQuestion',
+        topic: 'work',
+        next: back,
+      },
+      { id: 'na_rf_work_reflect', text: 'הכל נכנס בזמן.', technique: 'reflection', next: back },
+    ],
+  },
+
+  na_rf_family: {
+    id: 'na_rf_family',
+    speaker: 'patient',
+    text: 'אלה בסדר. אוכל, שיעורי בית, סיפור, הכל קורה. אני פשוט לא ממש שם בזמן שזה קורה.',
+    choices: [
+      {
+        id: 'na_rf_family_reflect',
+        text: 'הכל קורה, ואת לא שם.',
+        technique: 'reflection',
+        topic: 'daughter',
+        next: back,
+      },
+      {
+        id: 'na_rf_family_validate',
+        text: 'לעשות את כל זה כשאין לך כלום בפנים — זו עבודה קשה.',
+        technique: 'validation',
+        topic: 'daughter',
+        effects: [{ kind: 'noteProtective', id: 'daughter' }],
+        next: back,
+      },
+    ],
+  },
+
+  na_rf_social: {
+    id: 'na_rf_social',
+    speaker: 'patient',
+    text: '(מגחכת) לא ממש. יש קבוצה של מורות שיוצאות פעם בחודש. הפסקתי לענות להן בשלב מסוים.',
+    choices: [
+      {
+        id: 'na_rf_social_reflect',
+        text: 'הפסקת לענות.',
+        technique: 'reflection',
+        effects: [{ kind: 'noticeSign', id: 'withdrawal' }],
+        next: back,
+      },
+      {
+        id: 'na_rf_social_question',
+        text: 'מה היה קורה אם היית הולכת פעם אחת?',
+        technique: 'openQuestion',
+        next: back,
+      },
+    ],
+  },
+
+  na_rf_selfcare: {
+    id: 'na_rf_selfcare',
+    speaker: 'patient',
+    text: 'זה קורה. אולי לא בזמן, אבל קורה. יש ערימת כביסה נקייה על הכיסא כבר שבועיים.',
+    choices: [
+      {
+        id: 'na_rf_selfcare_reflect',
+        text: 'נקייה, אבל על הכיסא.',
+        technique: 'reflection',
+        next: back,
+      },
+      {
+        id: 'na_rf_selfcare_move',
+        text: '(ממשיך)',
+        technique: 'openQuestion',
         next: back,
       },
     ],

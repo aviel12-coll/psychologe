@@ -33,6 +33,12 @@ export const SENSITIVITY = {
   somatic: 0.15,
   /** Mood and interest — ordinary, but still a disclosure. */
   mood: 0.3,
+  /**
+   * Not coping. Harder to say than bad sleep, easier than worthlessness —
+   * and the people most likely to understate it are the ones holding
+   * everything together at a cost, which is exactly who it matters for.
+   */
+  functioning: 0.4,
   /** Worthlessness, failure, letting people down. */
   selfWorth: 0.55,
   /** Suicidal thinking. */

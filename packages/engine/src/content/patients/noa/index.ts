@@ -44,6 +44,18 @@ export const noa: PatientCase = {
       psychomotor: 0,
       deathThoughts: 2,
     },
+    /**
+     * She is still doing all of it — teaching, the custody weeks, answering
+     * her sister that everything is fine — and that is the point. ICD-11:
+     * functioning maintained only through significant additional effort.
+     *
+     * Two domains at considerable difficulty across four affected puts the
+     * functioning axis at the same tier as her PHQ-9 of 19, so the merged
+     * severity is unchanged. The axis is here to separate her from the next
+     * patient, not to re-score this one.
+     */
+    functioning: { work: 2, family: 1, social: 2, selfCare: 1 },
+    maintainedAtCost: true,
     ideation: 4,
     hasPlan: false,
     hasMeans: true,

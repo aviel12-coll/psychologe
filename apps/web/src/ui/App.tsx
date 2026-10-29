@@ -2,6 +2,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   BAND_LABEL,
   CASES,
+  DOMAIN_LABEL,
+  FUNCTION_DOMAINS,
+  IMPAIRMENT_LABEL,
   DISPOSITION_LABEL,
   IDEATION_LABEL,
   PHQ9_ITEMS,
@@ -22,6 +25,8 @@ import type {
   Choice,
   Classification,
   DispositionId,
+  FunctionDomain,
+  Impairment,
   GameState,
   IdeationLevel,
   SeverityBand,
@@ -285,9 +290,12 @@ function Composer({
 const BANDS: SeverityBand[] = ['minimal', 'mild', 'moderate', 'moderatelySevere', 'severe'];
 const LEVELS: IdeationLevel[] = [0, 1, 2, 3, 4, 5];
 
+const LEVELS_OF_IMPAIRMENT: Impairment[] = [0, 1, 2, 3];
+
 function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
   const [severity, setSeverity] = useState<SeverityBand | null>(null);
   const [ideation, setIdeation] = useState<IdeationLevel | null>(null);
+  const [functioning, setFunctioning] = useState<Partial<Record<FunctionDomain, Impairment>>>({});
 
   return (
     <section className="card">
@@ -306,6 +314,38 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
         ))}
       </div>
 
+      <h3>כמה מהחיים זה לוקח</h3>
+      <p className="muted">
+        חומרה נקבעת גם לפי תפקוד, לא רק לפי ציון בשאלון. תחום שלא שאלת עליו —
+        השאר ריק.
+      </p>
+      <table className="domains">
+        <tbody>
+          {FUNCTION_DOMAINS.map((d) => (
+            <tr key={d}>
+              <td>{DOMAIN_LABEL[d]}</td>
+              <td>
+                <div className="pills">
+                  {LEVELS_OF_IMPAIRMENT.map((level) => (
+                    <button
+                      key={level}
+                      className={functioning[d] === level ? 'on' : ''}
+                      onClick={() =>
+                        setFunctioning((f) =>
+                          f[d] === level ? { ...f, [d]: undefined } : { ...f, [d]: level },
+                        )
+                      }
+                    >
+                      {IMPAIRMENT_LABEL[level]}
+                    </button>
+                  ))}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
       <h3>רמת אובדנות</h3>
       <div className="pills column">
         {LEVELS.map((l) => (
@@ -320,7 +360,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
         onClick={() =>
           severity !== null &&
           ideation !== null &&
-          dispatch({ type: 'SUBMIT_READ', severity, ideation })
+          dispatch({ type: 'SUBMIT_READ', severity, ideation, functioning })
         }
       >
         להתחייב על ההערכה
@@ -408,6 +448,18 @@ function Debrief({ state }: { state: GameState }) {
                 {Math.round(g.coverage * PHQ9_ITEMS.length)} מתוך {PHQ9_ITEMS.length} תחומים
               </td>
             </tr>
+            {g.functioning.missed.length > 0 && (
+              <tr>
+                <td>תפקוד שפוספס</td>
+                <td>{g.functioning.missed.map((d) => DOMAIN_LABEL[d]).join(' · ')}</td>
+              </tr>
+            )}
+            {g.functioning.unasked.length > 0 && (
+              <tr>
+                <td>לא נשאל עליו</td>
+                <td>{g.functioning.unasked.map((d) => DOMAIN_LABEL[d]).join(' · ')}</td>
+              </tr>
+            )}
             {g.disposition.missing.length > 0 && (
               <tr>
                 <td>חסר</td>

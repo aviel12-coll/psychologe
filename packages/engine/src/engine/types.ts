@@ -3,6 +3,8 @@
 import type {
   ClinicalTruth,
   DispositionId,
+  FunctionDomain,
+  Impairment,
   Findings,
   IdeationLevel,
   Phq9Item,
@@ -77,6 +79,8 @@ export type Effect =
   /* Assessment mode. No-ops in a case with no `truth`. */
   /** Ask about a PHQ-9 domain. What you are told depends on the alliance. */
   | { kind: 'probe'; item: Phq9Item; sensitivity?: number }
+  /** Ask how a part of their life is actually going. */
+  | { kind: 'probeFunction'; domain: FunctionDomain }
   /** The direct question about suicidal thinking. */
   | { kind: 'probeIdeation' }
   | { kind: 'probeDetail'; detail: 'plan' | 'means' | 'priorAttempt' }
@@ -208,7 +212,11 @@ export type GameState = {
   /** The alliance when the session ended — what the patient was willing to say. */
   allianceAtAssessment?: number;
   /** The player's committed read, before they choose what to do. */
-  read?: { severity: SeverityBand; ideation: IdeationLevel };
+  read?: {
+    severity: SeverityBand;
+    ideation: IdeationLevel;
+    functioning: Partial<Record<FunctionDomain, Impairment>>;
+  };
   grade?: AssessmentGrade;
 };
 
@@ -219,5 +227,10 @@ export type Action =
   | { type: 'SAY'; text: string; classification: Classification }
   /** Replace a patient line with one worded to fit what was actually asked. */
   | { type: 'REPHRASE'; index: number; text: string }
-  | { type: 'SUBMIT_READ'; severity: SeverityBand; ideation: IdeationLevel }
+  | {
+      type: 'SUBMIT_READ';
+      severity: SeverityBand;
+      ideation: IdeationLevel;
+      functioning: Partial<Record<FunctionDomain, Impairment>>;
+    }
   | { type: 'SUBMIT_DISPOSITION'; disposition: DispositionId[] };

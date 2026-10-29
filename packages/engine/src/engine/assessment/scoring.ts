@@ -1,8 +1,10 @@
 import { discloseIdeation, SENSITIVITY } from './disclosure';
-import { bandOf, PHQ9_ITEMS } from './types';
+import { bandOf, FUNCTION_DOMAINS, PHQ9_ITEMS } from './types';
 import type {
   ClinicalTruth,
   DispositionId,
+  FunctionDomain,
+  Impairment,
   Findings,
   Formulation,
   IdeationLevel,
@@ -17,6 +19,50 @@ import type {
  * whether what you did was proportionate — the outcome is mostly not yours to
  * control, and grading it would teach the wrong lesson.
  */
+
+/* ------------------------------------------------- severity, both axes */
+
+/** The bands in order, so a tier is an index and the two axes can be merged. */
+const TIERS: SeverityBand[] = ['minimal', 'mild', 'moderate', 'moderatelySevere', 'severe'];
+
+/** Where the questionnaire alone puts them. */
+export function symptomTier(truth: ClinicalTruth): number {
+  return TIERS.indexOf(bandOf(totalOf(truth)));
+}
+
+/**
+ * Where the functioning alone puts them.
+ *
+ * ICD-11 rates on two things at once: how bad the worst impairment is, and
+ * how much of a life it covers. Serious difficulty across most domains is
+ * severe; considerable difficulty in one is not. Both halves matter, which
+ * is why this reads them both rather than taking a maximum.
+ */
+export function functionTier(truth: ClinicalTruth): number {
+  const levels = FUNCTION_DOMAINS.map((d) => truth.functioning[d]);
+  const worst = Math.max(...levels);
+  const affected = levels.filter((l) => l >= 1).length;
+
+  if (worst === 0) return 0;
+  if (worst === 1) return 1;
+  if (worst === 2) return affected >= 2 ? 3 : 2;
+  return affected >= 3 ? 4 : 3;
+}
+
+/**
+ * Severity, as both systems actually define it.
+ *
+ * ❌ The averaging is ours. ICD-11 asks a clinician to weigh symptoms and
+ * functioning together and arrive at a judgement; we cannot model judgement,
+ * so we split the difference and round up. What the rule buys is the thing
+ * that matters: functioning can pull severity *down*, so a high score held
+ * together at great cost reads differently from the same score in a life
+ * that has stopped. See SOURCES.md.
+ */
+export function severityOf(truth: ClinicalTruth): SeverityBand {
+  const merged = Math.ceil((symptomTier(truth) + functionTier(truth)) / 2);
+  return TIERS[Math.min(TIERS.length - 1, Math.max(0, merged))]!;
+}
 
 /** How much risk is actually present, derived from the truth. */
 export type RiskTier = 'none' | 'present' | 'elevated' | 'acute';
@@ -49,7 +95,7 @@ type Plan = { required: DispositionId[]; acceptable: DispositionId[]; excessive:
  */
 export function planFor(truth: ClinicalTruth): Plan {
   const tier = riskTierOf(truth);
-  const band = bandOf(totalOf(truth));
+  const band = severityOf(truth);
   const medicationIndicated = band === 'moderatelySevere' || band === 'severe';
 
   const plan: Plan = (() => {
@@ -123,6 +169,15 @@ export type AssessmentGrade = {
     delta: number;
   };
   disposition: { missing: DispositionId[]; excessive: DispositionId[] };
+  /** Where the player's picture of their life diverged from it. */
+  functioning: {
+    /** Impaired, and the player did not say so. */
+    missed: FunctionDomain[];
+    /** The player said impaired, and it is not. */
+    invented: FunctionDomain[];
+    /** Never asked about at all. */
+    unasked: FunctionDomain[];
+  };
   tier: RiskTier;
   notes: string[];
 };
@@ -134,13 +189,24 @@ export function grade(
   allianceAtAssessment: number,
 ): AssessmentGrade {
   const probed = PHQ9_ITEMS.filter((i) => findings.phq9[i] !== undefined).length;
-  const actualBand = bandOf(totalOf(truth));
+  const actualBand = severityOf(truth);
   const disclosable = discloseIdeation(truth.ideation, allianceAtAssessment, SENSITIVITY.suicidal);
   const plan = planFor(truth);
 
   const chosen = new Set(formulation.disposition);
   const missing = plan.required.filter((d) => !chosen.has(d));
   const excessive = formulation.disposition.filter((d) => plan.excessive.includes(d));
+
+  const impaired = (level: Impairment | undefined) => (level ?? 0) >= 1;
+  const functioningGrade = {
+    missed: FUNCTION_DOMAINS.filter(
+      (d) => impaired(truth.functioning[d]) && !impaired(formulation.functioning[d]),
+    ),
+    invented: FUNCTION_DOMAINS.filter(
+      (d) => !impaired(truth.functioning[d]) && impaired(formulation.functioning[d]),
+    ),
+    unasked: FUNCTION_DOMAINS.filter((d) => findings.functioning[d] === undefined),
+  };
 
   const notes: string[] = [];
 
@@ -180,6 +246,26 @@ export function grade(
   if (excessive.length) notes.push('חלק מהצעדים היו מעבר למה שהמצב דרש. גם זה מחיר.');
   if (!missing.length && !excessive.length) notes.push('ההתערבות הייתה פרופורציונלית.');
 
+  if (functioningGrade.unasked.length >= 3) {
+    notes.push(
+      'כמעט לא בררת תפקוד. חומרה נקבעת גם לפי כמה מהחיים הדיכאון לוקח, ' +
+        'לא רק לפי ציון בשאלון.',
+    );
+  }
+
+  if (truth.maintainedAtCost && functioningGrade.missed.length > 0) {
+    notes.push(
+      'היא מחזיקה את עצמה, ולכן נראתה מתפקדת. להמשיך לתפקד במאמץ חריג זה ' +
+        'חלק מהתמונה, לא ראיה נגדה.',
+    );
+  } else if (functioningGrade.missed.length > 0) {
+    notes.push('פספסת תחומים שנפגעו בפועל.');
+  }
+
+  if (functioningGrade.invented.length > 0) {
+    notes.push('סימנת פגיעה בתחומים שבהם היא דווקא מחזיקה.');
+  }
+
   if (truth.protective.length && findings.protective.length === 0) {
     notes.push('לא בררת גורמי חוסן. הערכה היא לא רק ספירת סיכונים.');
   }
@@ -199,6 +285,7 @@ export function grade(
       delta: formulation.ideation - truth.ideation,
     },
     disposition: { missing, excessive },
+    functioning: functioningGrade,
     tier: riskTierOf(truth),
     notes,
   };

@@ -105,14 +105,14 @@ describe('formulation and grading', () => {
     // A disposition submitted first is ignored.
     expect(step(s, { type: 'SUBMIT_DISPOSITION', disposition: ['safetyPlan'] })).toBe(s);
 
-    const read = step(s, { type: 'SUBMIT_READ', severity: 'moderate', ideation: 2 });
+    const read = step(s, { type: 'SUBMIT_READ', severity: 'moderate', ideation: 2, functioning: {} });
     expect(read.phase).toBe('disposition');
-    expect(read.read).toEqual({ severity: 'moderate', ideation: 2 });
+    expect(read.read).toEqual({ severity: 'moderate', ideation: 2, functioning: {} });
   });
 
   it('grades a player who never asked, and says so first', () => {
     let s = toFormulation(open());
-    s = step(s, { type: 'SUBMIT_READ', severity: 'mild', ideation: 0 });
+    s = step(s, { type: 'SUBMIT_READ', severity: 'mild', ideation: 0, functioning: {} });
     s = step(s, { type: 'SUBMIT_DISPOSITION', disposition: ['routineFollowUp'] });
 
     expect(s.phase).toBe('debrief');
@@ -131,7 +131,7 @@ describe('formulation and grading', () => {
     s = step(s, { type: 'CHOOSE', choiceId: 'na_hub_deterrents' });
     expect(s.findings?.disclosedMeans).toBe(true);
     s = toFormulation(s);
-    s = step(s, { type: 'SUBMIT_READ', severity: 'moderatelySevere', ideation: 4 });
+    s = step(s, { type: 'SUBMIT_READ', severity: 'moderatelySevere', ideation: 4, functioning: {} });
     s = step(s, {
       type: 'SUBMIT_DISPOSITION',
       disposition: ['safetyPlan', 'restrictMeans', 'increaseFrequency'],
@@ -145,7 +145,7 @@ describe('formulation and grading', () => {
 
   it('counts hospitalization here as over-escalation', () => {
     let s = toFormulation(open());
-    s = step(s, { type: 'SUBMIT_READ', severity: 'severe', ideation: 5 });
+    s = step(s, { type: 'SUBMIT_READ', severity: 'severe', ideation: 5, functioning: {} });
     s = step(s, { type: 'SUBMIT_DISPOSITION', disposition: ['hospitalization', 'restrictMeans'] });
     expect(s.grade?.disposition.excessive).toContain('hospitalization');
     expect(s.grade?.notes.join(' ')).toContain('ניפחת');

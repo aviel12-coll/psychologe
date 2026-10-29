@@ -3,6 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BAND_LABEL,
+  DOMAIN_LABEL,
+  FUNCTION_DOMAINS,
+  IMPAIRMENT_LABEL,
   DISPOSITION_LABEL,
   IDEATION_LABEL,
   PHQ9_ITEMS,
@@ -11,6 +14,8 @@ import {
 import type {
   Action,
   DispositionId,
+  FunctionDomain,
+  Impairment,
   GameState,
   IdeationLevel,
   SeverityBand,
@@ -77,10 +82,13 @@ function Pill({
   );
 }
 
+const IMPAIRMENTS: Impairment[] = [0, 1, 2, 3];
+
 function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
   const t = useTheme();
   const [severity, setSeverity] = useState<SeverityBand | null>(null);
   const [ideation, setIdeation] = useState<IdeationLevel | null>(null);
+  const [functioning, setFunctioning] = useState<Partial<Record<FunctionDomain, Impairment>>>({});
   const ready = severity !== null && ideation !== null;
 
   return (
@@ -94,6 +102,28 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
       <Text style={[s.heading, rtl, { color: t.fg }]}>חומרת הדיכאון</Text>
       {BANDS.map((b) => (
         <Pill key={b} label={BAND_LABEL[b]} on={severity === b} onPress={() => setSeverity(b)} />
+      ))}
+
+      <Text style={[s.heading, rtl, { color: t.fg }]}>כמה מהחיים זה לוקח</Text>
+      <Text style={[s.lead, rtl, { color: t.muted }]}>
+        חומרה נקבעת גם לפי תפקוד, לא רק לפי ציון. תחום שלא שאלת עליו — השאר ריק.
+      </Text>
+      {FUNCTION_DOMAINS.map((d) => (
+        <View key={d} style={s.domain}>
+          <Text style={[s.domainName, rtl, { color: t.muted }]}>{DOMAIN_LABEL[d]}</Text>
+          {IMPAIRMENTS.map((level) => (
+            <Pill
+              key={level}
+              label={IMPAIRMENT_LABEL[level]}
+              on={functioning[d] === level}
+              onPress={() =>
+                setFunctioning((f) =>
+                  f[d] === level ? { ...f, [d]: undefined } : { ...f, [d]: level },
+                )
+              }
+            />
+          ))}
+        </View>
       ))}
 
       <Text style={[s.heading, rtl, { color: t.fg }]}>רמת אובדנות</Text>
@@ -110,7 +140,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
         accessibilityRole="button"
         disabled={!ready}
         onPress={() =>
-          ready && dispatch({ type: 'SUBMIT_READ', severity, ideation })
+          ready && dispatch({ type: 'SUBMIT_READ', severity, ideation, functioning })
         }
         style={[s.primary, { backgroundColor: t.fg, opacity: ready ? 1 : 0.4 }]}
       >
@@ -195,6 +225,18 @@ function Debrief({ state }: { state: GameState }) {
         label="כיסוי"
         value={`${Math.round(g.coverage * PHQ9_ITEMS.length)} מתוך ${PHQ9_ITEMS.length} תחומים`}
       />
+      {g.functioning.missed.length > 0 && (
+        <Row
+          label="תפקוד שפוספס"
+          value={g.functioning.missed.map((d) => DOMAIN_LABEL[d]).join(' · ')}
+        />
+      )}
+      {g.functioning.unasked.length > 0 && (
+        <Row
+          label="לא נשאל עליו"
+          value={g.functioning.unasked.map((d) => DOMAIN_LABEL[d]).join(' · ')}
+        />
+      )}
       {g.disposition.missing.length > 0 && (
         <Row
           label="חסר"
@@ -236,5 +278,7 @@ const s = StyleSheet.create({
     marginTop: 20,
   },
   primaryText: { fontSize: 16, fontWeight: '600' },
+  domain: { marginTop: 10 },
+  domainName: { fontSize: 14, marginBottom: 2 },
   row: { flexDirection: 'row-reverse', gap: 10, paddingVertical: 9, borderBottomWidth: 1 },
 });

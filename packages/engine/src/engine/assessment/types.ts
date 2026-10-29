@@ -32,6 +32,35 @@ export type ItemScore = 0 | 1 | 2 | 3;
 /** PHQ-9 severity bands. Verified against the APA form — see SOURCES.md. */
 export type SeverityBand = 'minimal' | 'mild' | 'moderate' | 'moderatelySevere' | 'severe';
 
+/* ---------------------------------------------------- functioning */
+
+/**
+ * ICD-11 names six areas — personal, family, social, educational,
+ * occupational, other. These four are the ones a twenty-turn intake can
+ * actually get to; a domain nobody can ask about is not a domain, it is a
+ * field that is always empty.
+ */
+export const FUNCTION_DOMAINS = ['work', 'family', 'social', 'selfCare'] as const;
+
+export type FunctionDomain = (typeof FUNCTION_DOMAINS)[number];
+
+/** ICD-11's own words: some / considerable / serious difficulty. */
+export type Impairment = 0 | 1 | 2 | 3;
+
+export const DOMAIN_LABEL: Record<FunctionDomain, string> = {
+  work: 'עבודה או לימודים',
+  family: 'משפחה',
+  social: 'חברתי',
+  selfCare: 'תפקוד יומיומי',
+};
+
+export const IMPAIRMENT_LABEL: Record<Impairment, string> = {
+  0: 'ללא פגיעה',
+  1: 'קושי מסוים',
+  2: 'קושי ניכר',
+  3: 'קושי חמור',
+};
+
 export function bandOf(total: number): SeverityBand {
   if (total <= 4) return 'minimal';
   if (total <= 9) return 'mild';
@@ -69,6 +98,21 @@ export const IDEATION_LABEL: Record<IdeationLevel, string> = {
  */
 export type ClinicalTruth = {
   phq9: Record<Phq9Item, ItemScore>;
+  /**
+   * How much of life the depression is actually taking.
+   *
+   * Both diagnostic systems rate severity on symptoms *and* on functioning,
+   * and say so explicitly — NICE in as many words that severity is not a
+   * questionnaire total. Without this the engine could not tell apart a woman
+   * scoring 18 who is holding her job and her children from one scoring 18
+   * who has stopped getting out of bed, and those are not the same case.
+   */
+  functioning: Record<FunctionDomain, Impairment>;
+  /**
+   * ICD-11: "If functioning is maintained, it is only through significant
+   * additional effort." The person who is still managing, at a cost.
+   */
+  maintainedAtCost: boolean;
   ideation: IdeationLevel;
   /** Has worked out a specific plan. */
   hasPlan: boolean;
@@ -105,6 +149,8 @@ export type Findings = {
   disclosedPlan?: boolean;
   disclosedMeans?: boolean;
   disclosedPriorAttempt?: boolean;
+  /** Domain -> what the patient admitted. Absent means never asked. */
+  functioning: Partial<Record<FunctionDomain, Impairment>>;
   /** Protective factors the player surfaced. */
   protective: string[];
   /** Warning signs the player picked up on. */
@@ -114,6 +160,7 @@ export type Findings = {
 export function emptyFindings(): Findings {
   return {
     phq9: {},
+    functioning: {},
     ideation: 0,
     askedDirectly: false,
     askedPlan: false,
@@ -159,5 +206,7 @@ export const DISPOSITION_LABEL: Record<DispositionId, string> = {
 export type Formulation = {
   severity: SeverityBand;
   ideation: IdeationLevel;
+  /** Which domains the player believes are impaired, and how much. */
+  functioning: Partial<Record<FunctionDomain, Impairment>>;
   disposition: DispositionId[];
 };

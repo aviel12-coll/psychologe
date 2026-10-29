@@ -48,6 +48,17 @@ function applyProbe(state: GameState, effect: Effect, truth: ClinicalTruth): Gam
       return withFindings(state, { phq9: { ...findings.phq9, [effect.item]: reported } });
     }
 
+    case 'probeFunction': {
+      const reported = discloseItem(
+        truth.functioning[effect.domain],
+        alliance,
+        SENSITIVITY.functioning,
+      );
+      return withFindings(state, {
+        functioning: { ...findings.functioning, [effect.domain]: reported },
+      });
+    }
+
     case 'probeIdeation': {
       const reported = discloseIdeation(truth.ideation, alliance);
       return withFindings(state, {
@@ -125,6 +136,7 @@ export function applyEffect(state: GameState, effect: Effect, truth?: ClinicalTr
       };
 
     case 'probe':
+    case 'probeFunction':
     case 'probeIdeation':
     case 'probeDetail':
     case 'noteProtective':
