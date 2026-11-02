@@ -71,15 +71,34 @@ function Root() {
   // on an unknown id rather than returning null, so it is checked here.
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([load(), deviceId()]).then(([state, id]) => {
-      if (cancelled) return;
-      // Before any screen that could send a request: without a persisted id
-      // the server counts a fresh allowance every launch, which is the same
-      // as having no quota.
-      setDeviceId(id);
-      setSaved(state && CASES[state.caseId] ? state : null);
-      setScreen('disclaimer');
-    });
+
+    /**
+     * Whatever happens here, the app must open.
+     *
+     * This used to be a bare `.then()`. Storage that rejects, or that never
+     * settles because its native module is missing, left the first screen
+     * showing a spinner for ever — and a launch that hangs tells the user
+     * nothing and tells us nothing either. A save is worth having; it is not
+     * worth the app.
+     */
+    const withTimeout = <T,>(work: Promise<T>, fallback: T): Promise<T> =>
+      Promise.race([
+        work.catch(() => fallback),
+        new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 3000)),
+      ]);
+
+    void Promise.all([withTimeout(load(), null), withTimeout(deviceId(), '')]).then(
+      ([state, id]) => {
+        if (cancelled) return;
+        // Before any screen that could send a request: without a persisted id
+        // the server counts a fresh allowance every launch, which is the same
+        // as having no quota.
+        if (id) setDeviceId(id);
+        setSaved(state && CASES[state.caseId] ? state : null);
+        setScreen('disclaimer');
+      },
+    );
+
     return () => {
       cancelled = true;
     };
