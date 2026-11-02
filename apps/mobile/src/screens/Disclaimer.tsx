@@ -1,6 +1,8 @@
-import { View } from 'react-native';
-import { Body, Button, Card, Display, Gap, Heading, Read, ScrollPage } from '../components/ui';
-import { space } from '../theme';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { rtl, useTheme, spacing, typography } from '../theme';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
 
 /**
  * The first screen, every launch, with no way past it but through.
@@ -13,52 +15,81 @@ import { space } from '../theme';
  * screen is the only place it can be said.
  */
 export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCrisis: () => void }) {
-  return (
-    <ScrollPage>
-      <Display>לפני שמתחילים</Display>
-      <Gap size="lg" />
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
 
-      {/* The one sentence somebody who reads nothing else should still
-          come away with, so it is the only thing on a surface of its own. */}
-      <Card>
-        <Read>זהו משחק. המטופלים בו הם דמויות בדיוניות, והשיחות איתם כתובות מראש.</Read>
+  return (
+    <ScrollView
+      style={{ backgroundColor: t.bg }}
+      contentContainerStyle={[
+        s.page,
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxxl },
+      ]}
+    >
+      <Text style={[s.title, rtl, { color: t.fg }]}>לפני שמתחילים</Text>
+
+      <Card padding="lg">
+        <Text style={[s.body, rtl, { color: t.fg }]}>
+          זהו משחק. המטופלים בו הם דמויות בדיוניות, והשיחות איתם כתובות מראש.
+        </Text>
       </Card>
 
-      <Section title="מה זה לא">
-        לא כלי הדרכה קליני, לא תחליף להכשרה או להדרכה, ולא כלי סינון. אין
-        להשתמש בו כדי להעריך אדם אמיתי — לא אחר, ולא את עצמך.
-      </Section>
+      <View style={s.section}>
+        <Text style={[s.heading, rtl, { color: t.fg }]}>מה זה לא</Text>
+        <Text style={[s.body, rtl, { color: t.fgSecondary }]}>
+          לא כלי הדרכה קליני, לא תחליף להכשרה או להדרכה, ולא כלי סינון. אין
+          להשתמש בו כדי להעריך אדם אמיתי — לא אחר, ולא את עצמך.
+        </Text>
+      </View>
 
-      <Section title="על המספרים">
-        המשחק מציג מצבים קליניים במונחים מדויקים, וזה עלול להיראות סמכותי יותר
-        ממה שהוא. חלק מהמושגים מבוססים על כלים אמיתיים ומתועדים — PHQ-9, סולם
-        קולומביה. כל המספרים שמניעים את המשחק עצמו הומצאו לצורך עיצוב המשחק,
-        ואין להם תוקף קליני.
-      </Section>
+      <View style={s.section}>
+        <Text style={[s.heading, rtl, { color: t.fg }]}>על המספרים</Text>
+        <Text style={[s.body, rtl, { color: t.fgSecondary }]}>
+          המשחק מציג מצבים קליניים במונחים מדויקים, וזה עלול להיראות סמכותי
+          יותר ממה שהוא. חלק מהמושגים מבוססים על כלים אמיתיים ומתועדים — PHQ-9,
+          סולם קולומביה. כל המספרים שמניעים את המשחק עצמו הומצאו לצורך עיצוב
+          המשחק, ואין להם תוקף קליני.
+        </Text>
+      </View>
 
-      <Section title="תוכן">
-        המשחק עוסק בדיכאון ובמחשבות אובדניות. אם הנושא קרוב אליך עכשיו, יש כאן
-        מספרים של עזרה אמיתית — והם זמינים מכל מסך.
-      </Section>
+      <View style={s.section}>
+        <Text style={[s.heading, rtl, { color: t.fg }]}>תוכן</Text>
+        <Text style={[s.body, rtl, { color: t.fgSecondary }]}>
+          המשחק עוסק בדיכאון ובמחשבות אובדניות. אם הנושא קרוב אליך עכשיו, יש כאן
+          מספרים של עזרה אמיתית — והם זמינים מכל מסך.
+        </Text>
+      </View>
 
-      <Button
-        label="מספרים לעזרה מיידית"
-        variant="outline"
-        tone="danger"
-        onPress={onCrisis}
-        style={{ marginTop: space.xxl }}
-      />
-      <Button label="הבנתי, להתחיל" onPress={onAccept} style={{ marginTop: space.md }} />
-    </ScrollPage>
+      <View style={s.buttonGroup}>
+        <Button label="מספרים לעזרה מיידית" onPress={onCrisis} variant="danger" fullWidth />
+        <Button label="הבנתי, להתחיל" onPress={onAccept} variant="primary" fullWidth />
+      </View>
+    </ScrollView>
   );
 }
 
-function Section({ title, children }: { title: string; children: string }) {
-  return (
-    <View style={{ marginTop: space.xl }}>
-      <Heading>{title}</Heading>
-      <Gap size="xs" />
-      <Body tone="quiet">{children}</Body>
-    </View>
-  );
-}
+const s = StyleSheet.create({
+  page: {
+    padding: spacing.lg,
+    gap: spacing.base,
+  },
+  title: {
+    ...typography.title1,
+    marginBottom: spacing.sm,
+  },
+  section: {
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  heading: {
+    ...typography.label,
+    color: 'inherit',
+  },
+  body: {
+    ...typography.body,
+  },
+  buttonGroup: {
+    gap: spacing.md,
+    marginTop: spacing.xl,
+  },
+});

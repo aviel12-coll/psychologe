@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { CASES, initGame, loadCase, reducer, setApiBase, setDeviceId } from '@therapy-sim/engine';
 import type { Action, GameState } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
-import { Card, Display, Gap, Meta, ScrollPage, Title } from './src/components/ui';
+import { Card } from './src/components/Card';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
 import { clear, deviceId, load, save } from './src/storage';
-import { space, useBarStyle, useTheme } from './src/theme';
+import { rtl, useTheme, spacing, typography } from './src/theme';
 
 /**
  * Where the phone finds a server.
@@ -61,10 +65,6 @@ function Root() {
   /** The state a running game was resumed from; null for a fresh game. */
   const [resuming, setResuming] = useState<GameState | null>(null);
   const t = useTheme();
-  // `style="auto"` reads the view behind the bar, which on these warm
-  // surfaces guesses wrong often enough to be visible. The theme already
-  // knows which mode it is in, so it says so.
-  const bar = useBarStyle();
 
   // Read the save once, before deciding what the first screen is. A save for
   // a case this build no longer ships is not resumable, and `loadCase` throws
@@ -75,11 +75,10 @@ function Root() {
     /**
      * Whatever happens here, the app must open.
      *
-     * This used to be a bare `.then()`. Storage that rejects, or that never
-     * settles because its native module is missing, left the first screen
-     * showing a spinner for ever — and a launch that hangs tells the user
-     * nothing and tells us nothing either. A save is worth having; it is not
-     * worth the app.
+     * This was a bare `.then()`. Storage that rejects, or that never settles
+     * because its native module is missing, left the first screen showing a
+     * spinner for ever — a launch that hangs tells the user nothing and tells
+     * us nothing either. A save is worth having; it is not worth the app.
      */
     const withTimeout = <T,>(work: Promise<T>, fallback: T): Promise<T> =>
       Promise.race([
@@ -108,7 +107,7 @@ function Root() {
   if (crisis) {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <StatusBar style={bar} />
+        <StatusBar style="auto" />
         <Crisis onClose={() => setCrisis(false)} />
       </View>
     );
@@ -116,11 +115,11 @@ function Root() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <StatusBar style={bar} />
+      <StatusBar style="auto" />
 
       {screen === 'loading' && (
         <View style={s.loading}>
-          <ActivityIndicator color={t.muted} />
+          <ActivityIndicator color={t.fgTertiary} />
         </View>
       )}
 
@@ -178,32 +177,40 @@ function Root() {
 }
 
 function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <ScrollPage>
+    <ScrollView
+      style={{ backgroundColor: t.bg }}
+      contentContainerStyle={[
+        s.page,
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xxxl },
+      ]}
+    >
       <HelpRow onPress={onCrisis} />
-      <Display>מקרים</Display>
-      <Gap size="lg" />
+      <Text style={[s.title, rtl, { color: t.fg }]}>מקרים</Text>
       {Object.values(CASES).map((c) => (
         <Pressable
           key={c.id}
           accessibilityRole="button"
-          accessibilityLabel={`${c.name}, ${c.age} — ${c.presenting}`}
           onPress={() => onPick(c.id)}
-          style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1, marginBottom: space.md }]}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <Card>
-            <Title>
+          <Card padding="lg">
+            <Text style={[s.caseName, rtl, { color: t.fg }]}>
               {c.name}, {c.age}
-            </Title>
-            <Meta>
-              {c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`}
+            </Text>
+            <Text style={[s.caseMeta, rtl, { color: t.fgSecondary }]}>
+              {c.mode === 'assessment'
+                ? 'פגישת הערכה'
+                : `קשת של ${c.sessions.length} פגישות`}
               {' · '}
               {c.presenting}
-            </Meta>
+            </Text>
           </Card>
         </Pressable>
       ))}
-    </ScrollPage>
+    </ScrollView>
   );
 }
 
@@ -249,5 +256,23 @@ function Play({
 }
 
 const s = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  page: {
+    padding: spacing.lg,
+    gap: spacing.base,
+  },
+  title: {
+    ...typography.title1,
+    marginBottom: spacing.sm,
+  },
+  caseName: {
+    ...typography.headline,
+  },
+  caseMeta: {
+    ...typography.subheadline,
+  },
 });

@@ -1,0 +1,30 @@
+#!/bin/sh
+#
+# Nothing broken gets committed.
+#
+# Two people are working in this repository through two different assistants,
+# on separate branches. Neither can see what the other is doing between
+# merges, so the only thing keeping `main` honest is that every commit on
+# every branch had to pass the same gate first.
+#
+# It runs in about twenty seconds. That is cheaper than finding out at merge
+# time whose change broke which test.
+#
+# `git commit --no-verify` skips this. If you reach for it, say in the commit
+# message why — a skipped gate nobody mentioned is how a broken main happens.
+
+set -e
+
+say() { printf '\n\033[1m%s\033[0m\n' "$1"; }
+fail() { printf '\n\033[31m%s\033[0m\n' "$1"; exit 1; }
+
+say "pre-commit: typecheck (workspace)"
+npx tsc --noEmit || fail "Typecheck failed. Commit refused."
+
+say "pre-commit: typecheck (mobile)"
+( cd apps/mobile && npx tsc --noEmit ) || fail "Mobile typecheck failed. Commit refused."
+
+say "pre-commit: tests"
+npx vitest run || fail "Tests failed. Commit refused."
+
+printf '\n\033[32m%s\033[0m\n' "pre-commit: all green"
