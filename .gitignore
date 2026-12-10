@@ -16,3 +16,7 @@ data/
 
 # Cloudflare Workers local secrets — holds the API key
 .dev.vars
+
+# Proxy dashboard traffic logs: full prompts and replies
+traffic.jsonl
+traffic-*.jsonl
