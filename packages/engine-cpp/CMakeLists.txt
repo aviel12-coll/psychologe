@@ -15,6 +15,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 add_library(therapy_engine
     src/conditions.cpp
+    src/rng.cpp
 )
 
 target_include_directories(therapy_engine PUBLIC include)
@@ -33,3 +34,8 @@ add_executable(conditions_test tests/conditions_test.cpp)
 target_link_libraries(conditions_test PRIVATE therapy_engine)
 
 add_test(NAME conditions COMMAND conditions_test)
+
+add_executable(rng_test tests/rng_test.cpp)
+target_link_libraries(rng_test PRIVATE therapy_engine)
+
+add_test(NAME rng COMMAND rng_test)
