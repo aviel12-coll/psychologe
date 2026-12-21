@@ -46,6 +46,7 @@ const CASE_COUNT_LINE: Record<number, string> = {
   2: 'שני אנשים. אתה בוחר עם מי לשבת.',
   3: 'שלושה אנשים. אתה בוחר עם מי לשבת.',
   4: 'ארבעה אנשים. אתה בוחר עם מי לשבת.',
+  5: 'חמישה אנשים. אתה בוחר עם מי לשבת.',
 };
 
 export function caseCountLine(count: number): string {
