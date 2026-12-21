@@ -375,7 +375,11 @@ header .btn {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
+  /* The scale's role for a short run made prominent. Borrowing the weight
+     and not the size: a pill is a control, and `headline` is here for the
+     600 rather than for what it means. Taking it from the registry is what
+     stops a theme from restyling everything except this. */
+  font-weight: var(--weight-headline);
 }
 
 /* Pressing an already-on pill turns it off, so it must not read as a
@@ -516,7 +520,11 @@ table.domains td:first-child {
 
 .crisis a {
   color: var(--danger);
-  font-weight: 600;
+  /* Heavier here than the phone sets the same label, which uses the
+     `bodyMedium` 500. The phone's sits inside a bordered action row and
+     this one is an inline link in a sentence, so it carries its own
+     prominence or it has none. Deliberate, and now a token either way. */
+  font-weight: var(--weight-headline);
   white-space: nowrap;
 }
 
