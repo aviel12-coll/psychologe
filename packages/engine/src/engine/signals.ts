@@ -116,17 +116,44 @@ export function readSignals(state: GameState, voice: Voice = 'm'): Signal[] {
   }));
 }
 
-/** One-line gist for the session summary. */
-export function summarize(before: Vitals, after: Vitals): string[] {
+/**
+ * One-line gist for the session summary.
+ *
+ * Takes `voice` for the same reason readSignals above it does, and it is
+ * worth saying why this was wrong rather than just fixing it. Every line
+ * here was written in the masculine and the function never asked which
+ * patient it was describing, so Noa's summaries called her הוא. The signals
+ * directly above had carried both forms since they were written; the summary
+ * simply never got the argument.
+ *
+ * It is the second instance of the same mistake in this codebase: the web
+ * app's composer asked "מה אתה אומר לה?" about every patient. Hebrew
+ * inflects far more than English does, so a string written once is a string
+ * that is wrong for half the cases, and the default being masculine is what
+ * lets it go unnoticed.
+ */
+export function summarize(before: Vitals, after: Vitals, voice: Voice = 'm'): string[] {
   const notes: string[] = [];
   const d = (k: keyof Vitals) => after[k] - before[k];
+  const say = (m: string, f: string) => notes.push(voice === 'f' ? f : m);
 
-  if (d('alliance') >= 8) notes.push('הוא יצא מהחדר פחות לבד משנכנס.');
-  if (d('alliance') <= -8) notes.push('משהו נסדק בקשר. הוא נסגר לקראת הסוף.');
-  if (d('insight') >= 10) notes.push('נגעת במשהו. הוא ראה את זה.');
+  if (d('alliance') >= 8) {
+    say('הוא יצא מהחדר פחות לבד משנכנס.', 'היא יצאה מהחדר פחות לבד משנכנסה.');
+  }
+  if (d('alliance') <= -8) {
+    say('משהו נסדק בקשר. הוא נסגר לקראת הסוף.', 'משהו נסדק בקשר. היא נסגרה לקראת הסוף.');
+  }
+  if (d('insight') >= 10) {
+    say('נגעת במשהו. הוא ראה את זה.', 'נגעת במשהו. היא ראתה את זה.');
+  }
+  // Not inflected: it describes the hour, not the patient.
   if (d('insight') <= 0 && d('alliance') > 0) notes.push('פגישה נעימה. לא קרה בה כלום.');
-  if (d('defenses') >= 12) notes.push('הוא מגונן יותר מבתחילת הפגישה.');
-  if (after.distress >= 75) notes.push('הוא יוצא כשהוא מוצף. זה ילווה אותו השבוע.');
+  if (d('defenses') >= 12) {
+    say('הוא מגונן יותר מבתחילת הפגישה.', 'היא מגוננת יותר מבתחילת הפגישה.');
+  }
+  if (after.distress >= 75) {
+    say('הוא יוצא כשהוא מוצף. זה ילווה אותו השבוע.', 'היא יוצאת כשהיא מוצפת. זה ילווה אותה השבוע.');
+  }
 
   return notes.length ? notes : ['פגישה שקטה.'];
 }
