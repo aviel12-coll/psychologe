@@ -4,6 +4,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 // zod exposes on its own subpath. One instance, one set of types.
 import { z } from 'zod/v4';
 import { RESPOND_MODEL } from './classify';
+import { logUsage } from './usage';
 
 /**
  * Fitting the authored line to the question that was actually asked.
@@ -66,6 +67,7 @@ export async function respond(body: unknown): Promise<{ text: string }> {
     .map((e) => `${e.who === 'therapist' ? 'מטפל' : e.who === 'patient' ? 'מטופל' : '—'}: ${e.text}`)
     .join('\n');
 
+  const started = Date.now();
   const response = await client.messages.parse({
     model: RESPOND_MODEL,
     max_tokens: 1000,
@@ -82,6 +84,7 @@ export async function respond(body: unknown): Promise<{ text: string }> {
       },
     ],
   });
+  logUsage('respond', RESPOND_MODEL, response.usage, Date.now() - started);
 
   const parsed = response.parsed_output;
   if (!parsed?.text) return { text: input.authored };

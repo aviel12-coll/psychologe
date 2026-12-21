@@ -3,6 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 // The SDK's zod helper is typed against the v4 API, which this version of
 // zod exposes on its own subpath. One instance, one set of types.
 import { z } from 'zod/v4';
+import { logUsage } from './usage';
 
 /**
  * Server side of the classifier.
@@ -94,6 +95,7 @@ export async function classify(body: unknown): Promise<unknown> {
     .map((c) => `- id: ${c.id} | technique: ${c.technique} | line: ${c.text}`)
     .join('\n');
 
+  const started = Date.now();
   const response = await client.messages.parse({
     model: CLASSIFY_MODEL,
     max_tokens: 1000,
@@ -108,6 +110,7 @@ export async function classify(body: unknown): Promise<unknown> {
       },
     ],
   });
+  logUsage('classify', CLASSIFY_MODEL, response.usage, Date.now() - started);
 
   const parsed = response.parsed_output;
   if (!parsed) throw new Error('classifier returned no structured output');
