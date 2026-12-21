@@ -181,7 +181,7 @@ describe('rephrasing the authored line', () => {
     expect(s.transcript[exchange!.index]?.who).toBe('patient');
   });
 
-  it('leaves the opening beat alone — it answers nothing', () => {
+  it('leaves the opening beat alone: it answers nothing', () => {
     const opening = step(initGame(noa, 9), { type: 'START_SESSION' });
     expect(lastExchange(opening)).toBeNull();
   });

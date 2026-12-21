@@ -13,14 +13,14 @@ import { z } from 'zod/v4';
  * purpose. So the page posts the player's sentence here, and the key stays in
  * the Node process that Vite already runs.
  *
- * In production this becomes a real endpoint — a serverless function or a
- * small server — with the same shape.
+ * In production this becomes a real endpoint (a serverless function or a
+ * small server) with the same shape.
  */
 
 /**
  * Two calls, two different jobs, so two constants.
  *
- * Classification picks one option out of a list — mechanical, and the kind of
+ * Classification picks one option out of a list: mechanical, and the kind of
  * thing a small model does well. Rewriting a line of Hebrew dialogue without
  * adding to it is writing, and writing is where a cheap model shows.
  *

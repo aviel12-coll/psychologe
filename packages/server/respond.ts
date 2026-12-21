@@ -12,8 +12,8 @@ import { RESPOND_MODEL } from './classify';
  * advance, so it answers the authored question rather than the player's. Even
  * when the content happens to fit, it reads as a script running past you.
  *
- * So the engine still decides *what* the patient says — which beat, how much
- * she discloses, what it costs — and this only decides *how* that same beat is
+ * So the engine still decides *what* the patient says (which beat, how much
+ * she discloses, what it costs) and this only decides *how* that same beat is
  * worded, given what the therapist just said. It adds nothing. The hard
  * constraint is in the system prompt and it is the whole safety story here:
  * no new facts, no new disclosure, no clinical content the case did not

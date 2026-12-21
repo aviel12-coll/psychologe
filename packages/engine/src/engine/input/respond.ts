@@ -5,9 +5,9 @@ import type { GameState, TranscriptEntry } from '../types';
  * Client half of the rephraser.
  *
  * Same shape as the classifier: no key here, and any failure falls back to
- * the authored line, which is always a correct answer — just a stiffer one.
+ * the authored line, which is always a correct answer, just a stiffer one.
  *
- * A 429 falls back the same way, because there is nothing else to return —
+ * A 429 falls back the same way, because there is nothing else to return:
  * the signature is a string. It is still reported: `reportQuotaRefusal`
  * notifies whoever subscribed with `onQuotaExceeded`, so the UI can explain
  * the stiffness rather than let the player read it as the game being bad at

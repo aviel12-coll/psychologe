@@ -10,7 +10,7 @@ import { Button } from '../src/ui/Button';
  * pressed it and something happened, I pressed it and nothing did, I reached
  * it with the keyboard, it told me whether it was on. None of it asserts a
  * colour or a class name, because those are the part that is supposed to keep
- * changing — a snapshot of this markup would fail on every redesign and pass
+ * changing: a snapshot of this markup would fail on every redesign and pass
  * through every regression that matters.
  */
 
@@ -69,7 +69,7 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
     expect(button.getAttribute('aria-busy')).toBe('true');
     expect(button.getAttribute('aria-disabled')).toBe('true');
-    // Still reachable — this is what separates busy from disabled.
+    // Still reachable: this is what separates busy from disabled.
     expect(button).toHaveProperty('disabled', false);
   });
 
@@ -123,7 +123,7 @@ describe('Button', () => {
 
       // `getByRole('button', { pressed })` only matches on the attribute, so
       // asking for the unpressed one is itself the assertion that the
-      // attribute is present and false — not merely absent.
+      // attribute is present and false, not merely absent.
       expect(screen.getByRole('button', { pressed: false })).toBeTruthy();
 
       rerender(

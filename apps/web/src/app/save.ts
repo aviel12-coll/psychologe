@@ -7,7 +7,7 @@ export function save(state: GameState): void {
   try {
     localStorage.setItem(SAVE_KEY, serialize(state));
   } catch {
-    // Private mode, blocked storage — a lost save is not worth a crash.
+    // Private mode, blocked storage: a lost save is not worth a crash.
   }
 }
 

@@ -1,6 +1,6 @@
 /**
  * Everything an app needs. No React, no DOM, no storage, no network
- * transport — so the same engine runs the web build, the phone build and the
+ * transport, so the same engine runs the web build, the phone build and the
  * balance scripts without a line of difference.
  */
 export * from './engine/types';

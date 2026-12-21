@@ -2,7 +2,7 @@
  * Assessment mode.
  *
  * The therapy arc asks how you move someone over six weeks. Assessment asks
- * what is actually going on — and the patient is the only source, so what you
+ * what is actually going on, and the patient is the only source, so what you
  * end up believing is a product of what you asked and of how much they trust
  * you by the time you asked it.
  *
@@ -29,13 +29,13 @@ export type Phq9Item = (typeof PHQ9_ITEMS)[number];
 /** Not at all / several days / more than half the days / nearly every day. */
 export type ItemScore = 0 | 1 | 2 | 3;
 
-/** PHQ-9 severity bands. Verified against the APA form — see SOURCES.md. */
+/** PHQ-9 severity bands. Verified against the APA form: see SOURCES.md. */
 export type SeverityBand = 'minimal' | 'mild' | 'moderate' | 'moderatelySevere' | 'severe';
 
 /* ---------------------------------------------------- functioning */
 
 /**
- * ICD-11 names six areas — personal, family, social, educational,
+ * ICD-11 names six areas: personal, family, social, educational,
  * occupational, other. These four are the ones a twenty-turn intake can
  * actually get to; a domain nobody can ask about is not a domain, it is a
  * field that is always empty.
@@ -102,7 +102,7 @@ export type ClinicalTruth = {
    * How much of life the depression is actually taking.
    *
    * Both diagnostic systems rate severity on symptoms *and* on functioning,
-   * and say so explicitly — NICE in as many words that severity is not a
+   * and say so explicitly: NICE in as many words that severity is not a
    * questionnaire total. Without this the engine could not tell apart a woman
    * scoring 18 who is holding her job and her children from one scoring 18
    * who has stopped getting out of bed, and those are not the same case.
@@ -144,7 +144,7 @@ export type Findings = {
   askedPriorAttempt: boolean;
   /**
    * What the patient actually admitted. Undefined means never asked; false
-   * means she said no — which at a low alliance is not the same as "no".
+   * means she said no, which at a low alliance is not the same as "no".
    */
   disclosedPlan?: boolean;
   disclosedMeans?: boolean;
@@ -176,7 +176,7 @@ export function emptyFindings(): Findings {
 /**
  * What the clinician does at the end. Israeli law does not mandate
  * reporting a patient at suicide risk, especially where the risk is not
- * immediate — it leaves the judgment to the clinician (SOURCES.md). That
+ * immediate: it leaves the judgment to the clinician (SOURCES.md). That
  * absence is exactly what makes this a decision rather than a lookup.
  */
 export type DispositionId =
@@ -189,7 +189,7 @@ export type DispositionId =
   | 'emergencyRoom'
   | 'hospitalization'
   | 'routineFollowUp'
-  /* NICE NG222, 1.5.1 — active monitoring. Five separate actions, which is
+  /* NICE NG222, 1.5.1: active monitoring. Five separate actions, which is
      what stops "just monitor" from meaning "do nothing". */
   | 'discussVulnerabilities'
   | 'explainHowToReturn'

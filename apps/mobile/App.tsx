@@ -23,7 +23,7 @@ import { rtl, useTheme, spacing, typography } from './src/theme';
 /**
  * Where the phone finds a server.
  *
- * It has none of its own, and the API key must never ship inside the bundle —
+ * It has none of its own, and the API key must never ship inside the bundle:
  * anyone with a copy of the app could read it out. So the key stays on a
  * server and the app is told where that is.
  *
@@ -78,7 +78,7 @@ function Root() {
      *
      * This was a bare `.then()`. Storage that rejects, or that never settles
      * because its native module is missing, left the first screen showing a
-     * spinner for ever — a launch that hangs tells the user nothing and tells
+     * spinner for ever: a launch that hangs tells the user nothing and tells
      * us nothing either. A save is worth having; it is not worth the app.
      */
     const withTimeout = <T,>(work: Promise<T>, fallback: T): Promise<T> =>

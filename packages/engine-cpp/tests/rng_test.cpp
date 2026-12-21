@@ -130,8 +130,8 @@ int main() {
     }
 
     // Below the bound in rng.hpp, JavaScript and exact 32-bit arithmetic
-    // agree, so these two vectors were produced twice over — once by running
-    // the TypeScript, once by integer arithmetic in Python — and came out
+    // agree, so these two vectors were produced twice over (once by running
+    // the TypeScript, once by integer arithmetic in Python) and came out
     // identical. That is the strongest form the vectors take.
     std::printf("\njust below the double-precision bound, the two agree\n");
     checkValue(draw(42, 3393263).value, 0.52342151524499059, "cursor 3,393,263");

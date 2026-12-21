@@ -4,7 +4,7 @@
  * `balance.ts` tells you how a guessing player does. This tells you what a
  * perfect player could do: it walks every legal line through the case and
  * reports the best reachable ending. The two numbers together are what you
- * balance against — a case where random play wins is trivial, and a case
+ * balance against: a case where random play wins is trivial, and a case
  * where perfect play still cannot reach the win condition is broken.
  *
  * Run: npm run bestline
@@ -51,7 +51,7 @@ function walk(state: GameState, path: string[]): void {
 
 walk(initGame(patientCase, 1), []);
 
-console.log(`\nceiling for "${patientCase.id}" — ${terminals} terminal states`);
+console.log(`\nceiling for "${patientCase.id}": ${terminals} terminal states`);
 if (truncated) {
   console.log(
     `  NOTE: stopped at the ${LIMIT} cap, so this is a lower bound on the\n` +

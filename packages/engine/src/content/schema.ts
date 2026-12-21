@@ -7,7 +7,7 @@ import type { Condition, Effect, PatientCase } from '../engine/types';
  * Dialogue trees are hand-authored data, and the failure mode is always the
  * same: a typo in a `next` target that nobody notices until a player hits a
  * dead end three sessions in. The referential check at the bottom is the
- * part that actually earns its keep — run it in CI over every case.
+ * part that actually earns its keep: run it in CI over every case.
  */
 
 const vitalKey = z.enum(['alliance', 'distress', 'insight', 'defenses']);

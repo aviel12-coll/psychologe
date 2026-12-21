@@ -9,7 +9,7 @@ import { DAILY_CALL_LIMIT, dayKey, dayResetAt, type QuotaStore, type QuotaVerdic
  * is part of the platform on the free plan (a Durable Object), rather than a
  * separate key-value service to sign up for and wire in. And the free plan
  * has no non-commercial clause, which matters for something going to the App
- * Store. The Anthropic SDK lists Workers as a supported runtime — it is
+ * Store. The Anthropic SDK lists Workers as a supported runtime: it is
  * fetch-based, so `new Anthropic()` works here unchanged.
  *
  * This file is deliberately thin. All of the behaviour is in `http.ts`,
@@ -46,7 +46,7 @@ export type Env = {
  * One Durable Object per device, holding one number.
  *
  * A Durable Object is single-threaded for its own id, so the read-increment-
- * write below cannot race itself — which a KV namespace could not promise,
+ * write below cannot race itself, which a KV namespace could not promise,
  * and which also means the free plan's 1,000-writes-a-day KV ceiling is not
  * a cliff this sits on.
  */
@@ -145,7 +145,7 @@ async function readBody(request: Request): Promise<string | null> {
 
 /**
  * The SDK reads `ANTHROPIC_API_KEY` from `process.env`, and `classify.ts`
- * constructs its client with no arguments on purpose — the key is a property
+ * constructs its client with no arguments on purpose: the key is a property
  * of the environment, not an argument any caller should be able to pass.
  * With `nodejs_compat` Workers already mirrors secrets into `process.env`;
  * this copies the binding across as well, so a missing `nodejs_compat` flag

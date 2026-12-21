@@ -88,7 +88,7 @@ describe('disclosure', () => {
     expect(somatic).toBeGreaterThan(shameful);
   });
 
-  it('rounds ideation down, never up — nobody overshoots into what they did not say', () => {
+  it('rounds ideation down, never up: nobody overshoots into what they did not say', () => {
     for (let alliance = 0; alliance <= 100; alliance += 5) {
       expect(discloseIdeation(4, alliance)).toBeLessThanOrEqual(4);
     }
@@ -221,7 +221,7 @@ describe('the functioning axis', () => {
     expect(functionTier(withFunction({ work: 3, family: 0, social: 0, selfCare: 0 }))).toBe(3);
   });
 
-  it('lets functioning pull severity down — the whole point of the axis', () => {
+  it('lets functioning pull severity down: the whole point of the axis', () => {
     // Same questionnaire, two different lives.
     const holding = withFunction({ work: 1, family: 0, social: 1, selfCare: 0 });
     const collapsed = withFunction({ work: 3, family: 3, social: 3, selfCare: 3 });

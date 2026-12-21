@@ -4,12 +4,12 @@ import type { DialogueNode } from '../../../engine/types';
 const alliance = vital('alliance');
 
 /**
- * Session 5 — the pattern shows up live, with something real attached.
+ * Session 5: the pattern shows up live, with something real attached.
  *
  * Everything before this was retrospective, which is safe. Here he has to
  * decide something before next week, and the session branches into a
  * genuine fork: he goes, or he withdraws. Both are playable endings to the
- * arc — withdrawing is not a game over, it is a different session six.
+ * arc: withdrawing is not a game over, it is a different session six.
  */
 export const session5: Record<string, DialogueNode> = {
   s5_open: {

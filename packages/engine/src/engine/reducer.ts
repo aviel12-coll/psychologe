@@ -28,7 +28,7 @@ export const DROPOUT_ALLIANCE = 10;
  * Without this, defenses are a one-way ratchet: content pushes them up far
  * harder than any technique pulls them down, and by session three every
  * patient is a wall regardless of play. Arousal settles between sessions and
- * guardedness eases a little — while the alliance quietly erodes, so ending
+ * guardedness eases a little, while the alliance quietly erodes, so ending
  * a session well is not optional.
  */
 export const BETWEEN_SESSIONS = { defenses: -8, distress: -10, alliance: -2 };
@@ -64,7 +64,7 @@ export function currentNode(state: GameState, c: PatientCase): DialogueNode | nu
   return c.nodes[state.nodeId] ?? null;
 }
 
-/** Resolve the node's text against state — this is how one node serves many runs. */
+/** Resolve the node's text against state: this is how one node serves many runs. */
 export function nodeText(node: DialogueNode, state: GameState): string {
   const variant = node.variants?.find((v) => evaluate(v.when, state));
   return variant ? variant.text : node.text;
@@ -72,7 +72,7 @@ export function nodeText(node: DialogueNode, state: GameState): string {
 
 /**
  * Only the choices whose `requires` passes. The same scene offers different
- * moves depending on what you have built with this patient — which is how a
+ * moves depending on what you have built with this patient, which is how a
  * small node count yields a large number of distinct playthroughs.
  */
 export function availableChoices(state: GameState, c: PatientCase): Choice[] {
@@ -143,7 +143,7 @@ function performChoice(
   };
 
   // Technique first (state-dependent), then phrasing, then the content's own
-  // effects — so a probe reads the alliance the wording just moved.
+  // effects, so a probe reads the alliance the wording just moved.
   const delta = resolveTechnique(choice.technique, next);
   next = { ...next, vitals: applyDelta(next.vitals, delta) };
   if (extra) next = { ...next, vitals: applyDelta(next.vitals, extra) };
@@ -180,7 +180,7 @@ function performChoice(
  * Nothing the case authors fits what was said.
  *
  * The turn is still spent and she is a little more guarded, because in the
- * room an unclear question costs you something — but the scene does not move,
+ * room an unclear question costs you something, but the scene does not move,
  * so the player can try again.
  */
 function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameState {
@@ -216,7 +216,7 @@ function closeSession(state: GameState, c: PatientCase): GameState {
     turnsUsed: turnBudget - state.turnsRemaining,
   };
 
-  // An assessment does not end in a summary — it ends with you committing
+  // An assessment does not end in a summary: it ends with you committing
   // to a read, before you are allowed to choose what to do about it.
   if (isAssessment(c)) {
     return {
@@ -294,7 +294,7 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
 
     /**
      * The player typed it themselves. The classification is computed outside
-     * the reducer — it is async and impure — and arrives as part of the
+     * the reducer (it is async and impure) and arrives as part of the
      * action, which is what keeps this function pure and the tests honest.
      */
     case 'SAY': {
@@ -317,7 +317,7 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
 
     /**
      * Wording only. Guarded to a patient line, because nothing else in the
-     * transcript is the engine's to restate — and a rewrite that landed on a
+     * transcript is the engine's to restate, and a rewrite that landed on a
      * therapist line would be putting words in the player's mouth.
      */
     case 'REPHRASE': {

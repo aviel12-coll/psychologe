@@ -27,8 +27,8 @@ tag = "v1"
 new_sqlite_classes = ["DeviceQuota"]
 
 [vars]
-# Which browser origin may call this. The iPhone app does not care — React
-# Native does not enforce CORS — but a deployed web build does. Narrow this
+# Which browser origin may call this. The iPhone app does not care (React
+# Native does not enforce CORS), but a deployed web build does. Narrow this
 # to your own domain once there is one; "*" is safe only because the endpoint
 # carries no cookies and no user data.
 ALLOWED_ORIGIN = "*"

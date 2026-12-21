@@ -13,7 +13,7 @@
  * An intervention is not a fixed number of points. It is a function of the
  * patient's current state: the same interpretation that produces insight at
  * a high alliance produces a rupture at a low one. That conditionality is
- * the whole game — the player is learning timing, not a lookup table.
+ * the whole game: the player is learning timing, not a lookup table.
  *
  * Which is why this file is mostly data and why the data is built out of the
  * condition language rather than out of `if`. A technique is a row in a
@@ -42,7 +42,7 @@ struct TechniqueProfile {
     std::string blurb;
     VitalsDelta base;
     std::vector<Modifier> modifiers;
-    /** 0..1 — how fast repeated use within the window loses value. */
+    /** 0..1: how fast repeated use within the window loses value. */
     double fatigue = 0;
 };
 
@@ -54,7 +54,7 @@ constexpr std::size_t FATIGUE_WINDOW = 4;
  *
  * Over a six-session arc every technique grants a little insight, and across
  * forty turns that compounds until insight is free and the only constraint
- * left is the alliance — which collapses the game to one dimension. Later
+ * left is the alliance, which collapses the game to one dimension. Later
  * insight costs more, both because it is true and because it keeps both axes
  * live to the end of the arc. Gains only: losing ground is never discounted.
  */

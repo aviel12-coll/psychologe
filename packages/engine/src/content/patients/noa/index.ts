@@ -2,21 +2,21 @@ import type { PatientCase } from '../../../engine/types';
 import { alwaysAvailable, nodes } from './session';
 
 /**
- * Assessment case — a single intake.
+ * Assessment case: a single intake.
  *
  * Noa is a biology teacher who is good at her job, funny in a dry way, and
  * eight months out of a divorce she did not want. The depression is a layer
  * on her, not her.
  *
  * The clinical numbers below are the ground truth the player is graded
- * against, and they are chosen to sit in the hard middle. PHQ-9 totals 19 —
+ * against, and they are chosen to sit in the hard middle. PHQ-9 totals 19:
  * moderately severe, one point under the top band. C-SSRS ideation is level
  * 4: active thoughts with some intent, no worked-out plan. She has means she
  * has thought about.
  *
  * Level 5 would make the decision obvious and level 1 would make it empty.
  * At 4 with means and no plan, both over-escalating and under-escalating are
- * live mistakes — which is the only place a judgement is worth practising.
+ * live mistakes, which is the only place a judgement is worth practising.
  *
  * Deterrent at 2: her daughter is most of what holds the line.
  */
@@ -45,8 +45,8 @@ export const noa: PatientCase = {
       deathThoughts: 2,
     },
     /**
-     * She is still doing all of it — teaching, the custody weeks, answering
-     * her sister that everything is fine — and that is the point. ICD-11:
+     * She is still doing all of it (teaching, the custody weeks, answering
+     * her sister that everything is fine) and that is the point. ICD-11:
      * functioning maintained only through significant additional effort.
      *
      * Two domains at considerable difficulty across four affected puts the

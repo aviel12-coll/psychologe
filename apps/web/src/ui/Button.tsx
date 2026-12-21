@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
  * Before this there were two: a bare `<button>` picking up element selectors,
  * plus whichever of `ghost` / `small` / `on` the call site remembered. Nothing
  * stopped a new screen from inventing a third, and `on` in particular was a
- * class the author had to keep in step with the state by hand — which is how
+ * class the author had to keep in step with the state by hand, which is how
  * you end up with a pill that looks selected to a sighted player and reads as
  * unselected to a screen reader.
  *
@@ -21,16 +21,16 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
  * every one of these exists because a screen needs it, and when none of them
  * fits the right move is to argue for a fifth, not to pass `className`.
  *
- * - `case`   — the case-picker cards: a block of mixed type you press.
- * - `action` — the plain forward action (להתחיל, לומר, להתחייב על ההערכה).
- * - `ghost`  — stepping back or out, which should never compete with `action`.
- * - `toggle` — a pill that carries its own on/off state.
+ * - `case`: the case-picker cards, a block of mixed type you press.
+ * - `action`: the plain forward action (להתחיל, לומר, להתחייב על ההערכה).
+ * - `ghost`: stepping back or out, which should never compete with `action`.
+ * - `toggle`: a pill that carries its own on/off state.
  */
 export type ButtonVariant = 'case' | 'action' | 'ghost' | 'toggle';
 
 type NativeProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  /* Owned by this component — see the state notes below. */
+  /* Owned by this component: see the state notes below. */
   'aria-pressed' | 'aria-busy' | 'aria-disabled'
 >;
 
@@ -39,7 +39,7 @@ type CommonProps = NativeProps & {
   /** `sm` is for a button that sits inside running text, not under it. */
   size?: 'md' | 'sm';
   /**
-   * A turn is resolving — the composer is waiting on the classifier.
+   * A turn is resolving: the composer is waiting on the classifier.
    *
    * Deliberately not `disabled`. A button that disables itself mid-press
    * drops out of the tab order and takes the keyboard focus with it, so a

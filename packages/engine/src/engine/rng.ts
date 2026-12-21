@@ -1,6 +1,6 @@
 /**
  * Seeded RNG. Never use Math.random() in the engine: a save stores
- * { seed, rngCursor }, so any run replays exactly — which is what makes bug
+ * { seed, rngCursor }, so any run replays exactly, which is what makes bug
  * reports reproducible and balance regressions detectable.
  */
 

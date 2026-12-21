@@ -55,7 +55,7 @@ jobs:
       - run: npm ci
 
       # The same gate the pre-commit hook runs locally. A push that bypassed
-      # the hook, or a merge that nobody ran it on, still gets caught here —
+      # the hook, or a merge that nobody ran it on, still gets caught here,
       # and a broken engine must not reach a public URL.
       - name: Typecheck and test
         run: |

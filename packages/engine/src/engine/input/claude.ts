@@ -5,15 +5,15 @@ import type { Classification, Classifier, ClassifierInput } from './types';
 /**
  * Client half of the API classifier.
  *
- * It holds no key and knows no model — it posts to the app's own endpoint,
+ * It holds no key and knows no model: it posts to the app's own endpoint,
  * which does both on the server. If that endpoint is missing or the call
  * fails, it falls back to the offline classifier rather than ending the
  * player's turn with an error.
  *
  * One failure is not like the others. A 429 means the server understood us
  * perfectly and declined: the day's quota is spent. The turn still resolves
- * offline — refusing to let someone play would be a worse answer than a
- * dumber classification — but the result carries `quota`, and
+ * offline (refusing to let someone play would be a worse answer than a
+ * dumber classification), but the result carries `quota`, and
  * `onQuotaExceeded` fires, so the UI can say what happened instead of
  * leaving the player wondering why the patient went wooden.
  */

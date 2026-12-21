@@ -29,7 +29,7 @@ const LEVELS: IdeationLevel[] = [0, 1, 2, 3, 4, 5];
 const DISPOSITIONS = Object.keys(DISPOSITION_LABEL) as DispositionId[];
 const IMPAIRMENTS: Impairment[] = [0, 1, 2, 3];
 
-/** The read, the decision, and what was actually there — in that order. */
+/** The read, the decision, and what was actually there, in that order. */
 export function Review({
   state,
   dispatch,

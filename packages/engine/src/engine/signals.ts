@@ -3,7 +3,7 @@ import type { GameState, Vitals } from './types';
 /**
  * The fog of war.
  *
- * The player must never see the vitals. They see behaviour and infer state —
+ * The player must never see the vitals. They see behaviour and infer state:
  * learning to read a person is the actual skill the game teaches. Every
  * number in `Vitals` must have an observable channel here, or it is invisible
  * and therefore unfair to balance around.

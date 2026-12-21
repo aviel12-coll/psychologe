@@ -1,7 +1,7 @@
 /**
  * The wire contract between the apps and the deployed endpoint.
  *
- * Everything here is shared by all three transports — the Vite dev
+ * Everything here is shared by all three transports: the Vite dev
  * middleware, the Cloudflare Worker, and the clients in
  * `packages/engine/src/engine/input/`. The engine cannot import this file
  * (it is a pure package and must not depend on the server), so the two
@@ -15,7 +15,7 @@ export const DEVICE_HEADER = 'x-device-id';
 /**
  * Hard cap on the request body, enforced before anything is parsed.
  *
- * A classify request is a sentence plus up to 40 authored moves — a few KB.
+ * A classify request is a sentence plus up to 40 authored moves: a few KB.
  * 32 KiB is roomy for that and still small enough that a malicious client
  * cannot make the function spend CPU on a parse it will reject anyway.
  */

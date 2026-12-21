@@ -59,7 +59,7 @@ struct Draw {
  * of what you would guess.
  *
  * The original computes `cursor * 0x9e3779b1` in double arithmetic. A double
- * holds integers exactly only to 2^53, and 2^53 / 0x9e3779b1 is 3,393,263 —
+ * holds integers exactly only to 2^53, and 2^53 / 0x9e3779b1 is 3,393,263,
  * so from cursor 3,393,265 on, that product starts losing its low bit. The
  * low bit is exactly what mulberry32 goes on to mix, so a lost bit there
  * comes out as a completely different number.
@@ -71,7 +71,7 @@ struct Draw {
  * engines would replay the same save as two different games, and neither
  * could tell which.
  *
- * Nothing real is near the bound — a session draws on the order of a hundred
+ * Nothing real is near the bound: a session draws on the order of a hundred
  * times, and reaching 3.4 million would take tens of thousands of years of
  * play. rng_test.cpp pins both sides of it anyway: below, the two agree and
  * the vectors are dual-verified; above, the vectors come from exact integer

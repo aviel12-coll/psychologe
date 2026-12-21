@@ -11,7 +11,7 @@
 # time whose change broke which test.
 #
 # `git commit --no-verify` skips this. If you reach for it, say in the commit
-# message why — a skipped gate nobody mentioned is how a broken main happens.
+# message why: a skipped gate nobody mentioned is how a broken main happens.
 
 set -e
 

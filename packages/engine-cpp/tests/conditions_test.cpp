@@ -9,7 +9,7 @@
 // must produce the same outputs, so the tests have to line up too.
 //
 // No test framework yet, on purpose. The first thing to get working on a new
-// toolchain is a build that compiles, links and runs — adding a dependency
+// toolchain is a build that compiles, links and runs: adding a dependency
 // that downloads at configure time only puts another thing between you and
 // a green run. Catch2 goes in once this works.
 

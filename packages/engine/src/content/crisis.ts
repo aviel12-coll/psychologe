@@ -8,7 +8,7 @@
  *
  * It lives here, next to the authored cases, for one reason: the phone app
  * and the web app both show it, and two copies of a phone number drift. One
- * of them gets corrected and the other does not, and nothing fails — the
+ * of them gets corrected and the other does not, and nothing fails: the
  * wrong number just sits there looking right. There is no test that can
  * catch that, so the fix is to make a second copy impossible.
  *

@@ -1,7 +1,7 @@
 import { hasFlag } from '../../../engine/conditions';
 import type { DialogueNode } from '../../../engine/types';
 
-/** Session 2 — the first avoidance he admits to out loud. */
+/** Session 2: the first avoidance he admits to out loud. */
 export const session2: Record<string, DialogueNode> = {
   s2_open: {
     id: 's2_open',

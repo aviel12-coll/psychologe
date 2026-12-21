@@ -16,9 +16,9 @@ import type { QuotaStore } from './quota';
  * Transport-free request handling.
  *
  * `classify.ts` and `respond.ts` take a parsed body and return a value. They
- * know nothing about HTTP, and that is on purpose — it is why the same two
+ * know nothing about HTTP, and that is on purpose: it is why the same two
  * functions run under Vite, under Wrangler, and in a test. Everything that
- * *is* HTTP — method, size, headers, status codes, quota — lives here, once,
+ * *is* HTTP (method, size, headers, status codes, quota) lives here, once,
  * so the Worker and the dev middleware cannot drift apart.
  */
 
@@ -104,7 +104,7 @@ function check(route: ApiRoute, body: unknown): string | null {
  * One request, start to finish.
  *
  * `rawBody` arrives as a string because the size cap belongs to whoever is
- * reading the socket — this function should never be handed megabytes in the
+ * reading the socket: this function should never be handed megabytes in the
  * first place. It re-checks anyway.
  */
 export async function handleApi(args: {

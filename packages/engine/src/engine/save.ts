@@ -2,7 +2,7 @@ import { SCHEMA_VERSION } from './types';
 import type { GameState } from './types';
 
 /**
- * Serialization and migrations — the platform-independent half of saving.
+ * Serialization and migrations: the platform-independent half of saving.
  *
  * Where the bytes actually go is not the engine's business: the web app uses
  * localStorage, the phone uses AsyncStorage, and a test uses neither. What
@@ -18,7 +18,7 @@ const MIGRATIONS: Migration[] = [
   // 0 -> 1: pre-release saves had no sessionStartVitals.
   (s) => ({ ...s, sessionStartVitals: s.sessionStartVitals ?? s.vitals }),
   // 1 -> 2: assessment mode arrived. Arc saves carry none of its fields and
-  // must not be given empty ones — `findings: undefined` is what marks a
+  // must not be given empty ones: `findings: undefined` is what marks a
   // save as an arc run.
   (s) => s,
 ];

@@ -6,7 +6,7 @@ import type { Choice, VitalsDelta } from '../types';
  *
  * The player types their own intervention instead of picking a line. The
  * classifier's only job is to map that text onto one of the moves the case
- * already authors — it never writes the patient's reply. That boundary is
+ * already authors: it never writes the patient's reply. That boundary is
  * deliberate: it keeps the reducer pure and testable, keeps the balance tools
  * working, and keeps a model from improvising a suicidal patient's words in
  * real time.
@@ -33,7 +33,7 @@ export type Classification = {
   /**
    * Set when the server refused on quota grounds rather than failing.
    *
-   * The turn still resolves — the offline classifier answered it — but this
+   * The turn still resolves (the offline classifier answered it), but this
    * says the answer is the cheap one for a reason the player can be told,
    * which a plain network failure is not. Absent on every normal result.
    */
@@ -62,7 +62,7 @@ export const CONFIDENCE_FLOOR = 0.25;
  * What the wording costs or buys, on top of the technique itself.
  *
  * This is the part buttons could never teach: with a fixed line, the phrasing
- * was chosen for you. Note that `direct` is never penalized — asking plainly
+ * was chosen for you. Note that `direct` is never penalized: asking plainly
  * is the thing the game exists to reward.
  */
 export function phrasingAdjustment(p: Phrasing): VitalsDelta {

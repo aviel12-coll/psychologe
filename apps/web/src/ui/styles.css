@@ -1,5 +1,5 @@
 /*
- * The same visual language as the phone app — see `apps/mobile/src/theme.ts`,
+ * The same visual language as the phone app: see `apps/mobile/src/theme.ts`,
  * which is where the reasoning lives. Every value below is the web spelling
  * of a token defined there, and the two are meant to be changed together.
  *
@@ -20,7 +20,7 @@
   --fg: #15130f;
   --fg-quiet: #4a453e;
   --muted: #6e675d;
-  --faint: #8a8278; /* decoration only — below AA, never a sentence */
+  --faint: #8a8278; /* decoration only: below AA, never a sentence */
 
   --line: #e2dcd4;
   --line-strong: #c9c1b6;
@@ -66,8 +66,8 @@
 }
 
 /*
- * Hebrew sets a solid band at full x-height — no ascenders, no descenders,
- * no case — so it needs roughly 1.6 where Latin wants 1.3, and it is never
+ * Hebrew sets a solid band at full x-height (no ascenders, no descenders,
+ * no case) so it needs roughly 1.6 where Latin wants 1.3, and it is never
  * letter-spaced or italicised. There is no italic Hebrew; the browser
  * answers `font-style: italic` with a synthetic slant that reads as a
  * rendering fault.
@@ -198,8 +198,8 @@ p {
 }
 
 /*
- * The player's own turn, marked by a rule down the start edge — the right,
- * in Hebrew. That rule is what makes the alternation readable at a glance
+ * The player's own turn, marked by a rule down the start edge (the right,
+ * in Hebrew). That rule is what makes the alternation readable at a glance
  * without turning a transcript into chat bubbles, and it is the one place
  * in the session the accent appears.
  */
@@ -219,7 +219,7 @@ p {
   padding-inline: var(--space-3);
 }
 
-/* Metadata about a turn. No border, no box — it is not a control. */
+/* Metadata about a turn. No border, no box: it is not a control. */
 .tag {
   font-size: 0.72rem;
   color: var(--muted);
@@ -261,7 +261,7 @@ p {
 }
 
 /* `:not([aria-disabled='true'])` and not just `:not(:disabled)`, because a
-   busy button is still enabled to the browser — it only looks inert. */
+   busy button is still enabled to the browser: it only looks inert. */
 .btn:hover:not(:disabled):not([aria-disabled='true']) {
   border-color: var(--fg);
 }
@@ -269,9 +269,9 @@ p {
 /*
  * The press itself.
  *
- * One pixel down and one step into the page. It is not a bounce — this is a
- * reading app and a button that springs is a button you look at instead of
- * through — but it is the difference between a control that answers you and
+ * One pixel down and one step into the page. It is not a bounce (this is a
+ * reading app, and a button that springs is a button you look at instead of
+ * through), but it is the difference between a control that answers you and
  * one you have to watch the rest of the screen to confirm you hit.
  */
 .btn:active:not(:disabled):not([aria-disabled='true']) {
@@ -289,7 +289,7 @@ p {
 /*
  * Two inert states that must not look alike.
  *
- * `:disabled` means not yet — there is nothing to say, no severity chosen.
+ * `:disabled` means not yet: there is nothing to say, no severity chosen.
  * `aria-busy` means already sent, waiting. Both go quiet, but the cursor
  * separates them, because the honest answer to "did my click land?" is
  * different in each case.
@@ -319,7 +319,7 @@ p {
 }
 
 /*
- * Stepping back out. No border, no box, flush with the text it sits under —
+ * Stepping back out. No border, no box, flush with the text it sits under:
  * it has to be reachable without ever reading as the thing to do next.
  */
 .btn-ghost {
@@ -374,7 +374,7 @@ header .btn {
 /*
  * Four ordered degrees read as four unrelated tags when they are four
  * identical pills. Side by side with no gap but a hairline between them,
- * they read as one track with a direction — which runs right to left here,
+ * they read as one track with a direction, which runs right to left here,
  * the way the sentence does.
  */
 .domains .pills {
@@ -407,7 +407,7 @@ header .btn {
 }
 
 /* Pressing an already-on pill turns it off, so it must not read as a
-   fresh selection while the finger is down — it steps down in place
+   fresh selection while the finger is down: it steps down in place
    instead of taking the base press state's sunken background. */
 .btn-toggle[aria-pressed='true']:active:not(:disabled) {
   background: var(--accent);
@@ -554,9 +554,9 @@ table.domains td:first-child {
  * Last in the file so it wins without `!important`.
  *
  * For some people motion is nausea, not polish, and this app asks them to
- * read for twenty minutes. Everything the transitions above communicate —
- * the press, the border lifting under the cursor, the line that is still
- * settling — is also communicated by the end state they animate to, so
+ * read for twenty minutes. Everything the transitions above communicate (the
+ * press, the border lifting under the cursor, the line that is still
+ * settling) is also communicated by the end state they animate to, so
  * removing the motion costs nothing but the motion.
  */
 @media (prefers-reduced-motion: reduce) {

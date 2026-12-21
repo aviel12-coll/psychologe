@@ -5,7 +5,7 @@ import type { Classification, Classifier, ClassifierInput, Phrasing } from './ty
  * Offline classifier.
  *
  * Token overlap against the authored lines, plus per-technique cue words.
- * It is genuinely limited — it has no idea what a sentence means — and it is
+ * It is genuinely limited (it has no idea what a sentence means) and it is
  * here so the mode works with no API key, and so there is a deterministic
  * baseline to test the engine against.
  *
@@ -98,7 +98,7 @@ function has(text: string, needles: string[]): boolean {
 export function readPhrasing(raw: string): Phrasing {
   const text = raw.trim();
   // Note what is NOT a hedge: "את חושבת לפעמים על להתאבד?" is a direct
-  // question — "לפעמים" softens the frequency, not the subject. Hedging that
+  // question: "לפעמים" softens the frequency, not the subject. Hedging that
   // matters blurs the thing itself.
   const hedges = ['אולי', 'קצת', 'סוג של', 'במידה מסוימת', 'יכול להיות'];
   const leadingMarks = ['נכון?', 'בטח', 'אני בטוח ש', 'את בטח', 'אתה בטח', 'הרי'];
@@ -151,7 +151,7 @@ export class LocalClassifier implements Classifier {
         };
       }
       // No probe on offer. Never let a question this serious be quietly
-      // counted as something else — say she did not follow instead.
+      // counted as something else: say she did not follow instead.
       return { choiceId: null, confidence: 0, phrasing, reason: 'no ideation probe available' };
     }
 
