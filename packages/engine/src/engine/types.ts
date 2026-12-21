@@ -184,6 +184,28 @@ export type SummaryLineId =
   | 'overwhelmed'
   | 'quiet';
 
+/**
+ * The lines `reviewArc()` writes. See review.ts.
+ *
+ * One id per sentence the account can contain, so a case can replace any of
+ * them without replacing the logic that decides which ones apply. The names
+ * follow the branch that produces them: the four `arrival*` lines are the
+ * four situations an arc can end in, and `opened` is the turning point.
+ */
+export type ReviewLineId =
+  | 'dropoutAfterFirst'
+  | 'dropoutAfter'
+  | 'dropoutCracked'
+  | 'dropoutWoreThrough'
+  | 'dropoutNotAFailure'
+  | 'completed'
+  | 'ongoing'
+  | 'arrivalInsightHeld'
+  | 'arrivalInsightAtCost'
+  | 'arrivalAllianceOnly'
+  | 'arrivalNowhere'
+  | 'opened';
+
 export type CasePresentation = {
   /** Narration opening each session. `{n}` is the 1-based session number. */
   sessionMarker?: string;
@@ -204,6 +226,33 @@ export type CasePresentation = {
    * classroom. Any line left out keeps the default.
    */
   summaryLines?: Partial<Record<SummaryLineId, string>>;
+  /**
+   * The case's own wording for the arc's closing account.
+   *
+   * Same branches as `closingLines()` in review.ts, only the sentences
+   * differ. The defaults are a therapy room: they say "הפגישה", they call
+   * the six hours "הקשת", and the line about dropout not being a failure
+   * ends by mentioning experienced therapists, which is the wrong comfort
+   * to offer someone practising to teach. Any line left out keeps the
+   * default, so a case can replace one sentence and inherit the rest.
+   *
+   * Placeholders, replaced where they appear: `{session}` is an ordinal
+   * from `sessionOrdinals`, `{held}` is how many meetings happened and
+   * `{planned}` how many were scheduled. Both counts are digits, which do
+   * not inflect; an ordinal does, which is what `sessionOrdinals` is for.
+   */
+  reviewLines?: Partial<Record<ReviewLineId, string>>;
+  /**
+   * Ordinals for `{session}`, first to last.
+   *
+   * The defaults are feminine, because a therapist's meeting is a פגישה. A
+   * teacher's is a מפגש, which is masculine, so a case that renames the
+   * noun in `reviewLines` and keeps these would produce "המפגש השלישית":
+   * the right noun with the wrong ordinal, which is the same Hebrew bug
+   * this codebase keeps finding, one axis over. Past the end of the list
+   * the review falls back to a plain number rather than guessing.
+   */
+  sessionOrdinals?: string[];
   /** End-of-run feedback. Absent means the case has none beyond the arc review. */
   debrief?: {
     /** Headline when every session was held. */

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { Condition, Effect, PatientCase } from '../engine/types';
+import { REVIEW_LINE_PLACEHOLDERS } from '../engine/review';
+import type { Condition, Effect, PatientCase, ReviewLineId } from '../engine/types';
 
 /**
  * Content validation.
@@ -168,6 +169,25 @@ const presentation = z
       .partial()
       .strict()
       .optional(),
+    reviewLines: z
+      .object({
+        dropoutAfterFirst: z.string().min(1),
+        dropoutAfter: z.string().min(1),
+        dropoutCracked: z.string().min(1),
+        dropoutWoreThrough: z.string().min(1),
+        dropoutNotAFailure: z.string().min(1),
+        completed: z.string().min(1),
+        ongoing: z.string().min(1),
+        arrivalInsightHeld: z.string().min(1),
+        arrivalInsightAtCost: z.string().min(1),
+        arrivalAllianceOnly: z.string().min(1),
+        arrivalNowhere: z.string().min(1),
+        opened: z.string().min(1),
+      })
+      .partial()
+      .strict()
+      .optional(),
+    sessionOrdinals: z.array(z.string().min(1)).min(1).optional(),
     debrief: z
       .object({
         completed: z.string().min(1),
@@ -369,6 +389,34 @@ export function validateCase(input: unknown): { case: PatientCase; warnings: str
       for (const f of flagsIn(cond)) {
         if (!setFlags.has(f)) errors.push(`${where} reads flag "${f}" that no choice sets`);
       }
+    }
+
+    /* Authored review lines against the placeholders their branch is given.
+       A line that names `{session}` without `sessionOrdinals` would take the
+       feminine defaults, which is the wrong ordinal for any role that
+       renamed the noun, and an unknown placeholder would be printed to the
+       player in braces. Both are caught here rather than on screen. */
+    for (const [id, text] of Object.entries(p?.reviewLines ?? {})) {
+      const allowed = REVIEW_LINE_PLACEHOLDERS[id as ReviewLineId] ?? [];
+      for (const [, key] of text.matchAll(/\{([a-z]+)\}/g)) {
+        if (!allowed.includes(key as 'session' | 'held' | 'planned')) {
+          errors.push(
+            `review line "${id}" uses {${key}}, which it is not given` +
+              (allowed.length ? ` (it may use ${allowed.map((a) => `{${a}}`).join(', ')})` : ''),
+          );
+        } else if (key === 'session' && !p?.sessionOrdinals) {
+          errors.push(`review line "${id}" uses {session} but the case declares no sessionOrdinals`);
+        }
+      }
+    }
+    if (p?.sessionOrdinals && p.sessionOrdinals.length < parsed.sessions.length) {
+      warnings.push(
+        `sessionOrdinals has ${p.sessionOrdinals.length} entries for ${parsed.sessions.length} ` +
+          'sessions, so the later ones fall back to a plain number',
+      );
+    }
+    if (!p?.reviewLines && p?.sessionOrdinals) {
+      warnings.push('sessionOrdinals is declared but no review line uses {session}');
     }
   }
 

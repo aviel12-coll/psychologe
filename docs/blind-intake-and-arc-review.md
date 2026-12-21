@@ -144,6 +144,17 @@ return (
 );
 ```
 
+For a case whose role is not the therapist's, the wording comes from the
+case. `reviewArc` reads `presentation.techniqueLabels` for the tally and
+`presentation.summaryLines` for the per-session notes, the same two the
+authored debrief already used, and `presentation.reviewLines` replaces any
+sentence in `closing`. A line may use `{session}`, `{held}` and `{planned}`,
+but only where the branch provides it, and `{session}` requires
+`presentation.sessionOrdinals`: Hebrew ordinals agree with the noun, so a
+case that renames a פגישה to a מפגש and keeps the default feminine ordinals
+would say "המפגש השלישית". `validateCase` refuses both mistakes, so neither
+can reach a screen.
+
 Three rules about it, all of them already asserted in `review.test.ts`:
 
 - `closing` is prose and its first line is the outcome and its cause. Render it
