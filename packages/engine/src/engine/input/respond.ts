@@ -18,9 +18,11 @@ export type Rephraser = (args: {
   playerLine: string;
   history: TranscriptEntry[];
   voice?: 'm' | 'f';
+  /** The case's role, as on `ClassifierInput`. */
+  role?: string;
 }) => Promise<string>;
 
-export const apiRephrase: Rephraser = async ({ authored, playerLine, history, voice }) => {
+export const apiRephrase: Rephraser = async ({ authored, playerLine, history, voice, role }) => {
   try {
     const res = await fetch(apiUrl('/api/respond'), {
       method: 'POST',
@@ -29,6 +31,7 @@ export const apiRephrase: Rephraser = async ({ authored, playerLine, history, vo
         authored,
         playerLine,
         voice,
+        role,
         history: history.slice(-6).map((e) => ({ who: e.who, text: e.text })),
       }),
     });

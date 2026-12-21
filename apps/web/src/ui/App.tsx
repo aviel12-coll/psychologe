@@ -370,6 +370,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
       playerLine: exchange.playerLine,
       history: state.transcript.slice(0, exchange.index),
       voice: patientCase.voice,
+      role: role.id,
     })
       .then((text) => {
         if (cancelled || text === exchange.authored) return;
@@ -402,7 +403,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
         <section className="card">
           {state.sessionNotes.length > 0 && (
             <>
-              <h2>אחרי הפגישה</h2>
+              <h2>{`אחרי ה${role.sessionNoun}`}</h2>
               <ul>
                 {state.sessionNotes.map((n, i) => (
                   <li key={i}>{n}</li>
@@ -461,6 +462,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
             choices={choices}
             voice={patientCase.voice ?? 'm'}
             lastPatientLine={lastPatientLine(state)}
+            role={role.id}
             onSay={(text, classification) => dispatch({ type: 'SAY', text, classification })}
             onEnd={assessment ? undefined : () => dispatch({ type: 'END_SESSION' })}
           />
@@ -568,6 +570,7 @@ function Composer({
   choices,
   voice,
   lastPatientLine,
+  role,
   onSay,
   onEnd,
 }: {
@@ -587,6 +590,8 @@ function Composer({
    */
   voice: Voice;
   lastPatientLine: string | undefined;
+  /** The case's role, sent with the line so the model knows who is talking. */
+  role: string;
   onSay: (text: string, classification: Classification) => void;
   onEnd?: () => void;
 }) {
@@ -598,7 +603,7 @@ function Composer({
     if (!said || busy) return;
     setBusy(true);
     try {
-      const classification = await classifier.classify({ text: said, choices, lastPatientLine });
+      const classification = await classifier.classify({ text: said, choices, lastPatientLine, role });
       setText('');
       onSay(said, classification);
     } finally {

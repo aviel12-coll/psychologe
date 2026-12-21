@@ -4,6 +4,8 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 // zod exposes on its own subpath. One instance, one set of types.
 import { z } from 'zod/v4';
 import { logUsage } from './usage';
+import { RoleField, roleWords } from './roles';
+import type { RoleWords } from './roles';
 
 /**
  * Server side of the classifier.
@@ -52,6 +54,7 @@ const RequestSchema = z.object({
     )
     .min(1)
     .max(40),
+  role: RoleField,
 });
 
 const ResultSchema = z.object({
@@ -69,9 +72,11 @@ const ResultSchema = z.object({
   reason: z.string().describe('One short sentence, for the debrief.'),
 });
 
-const SYSTEM = `You classify a therapist's line in a training simulation.
+/** The instructions, with the two parties named for the case's role. */
+export function systemFor(w: RoleWords): string {
+  return `You classify a ${w.playerEn}'s line in a training simulation.
 
-You are given the moves the scene allows and what the therapist actually
+You are given the moves the scene allows and what the ${w.playerEn} actually
 wrote. Pick the move their sentence is closest to in intent — not in
 vocabulary. If nothing is close, return "none" rather than forcing a match.
 
@@ -82,14 +87,16 @@ You also judge how it was phrased, independently of which move it is:
 - leading: did they supply the answer? "נכון?", "את בטח מרגישה ש...".
 - warmth: cold and procedural through to warm and present.
 
-Judge only the text. Never write the patient's reply, never give clinical
+Judge only the text. Never write the ${w.otherEn}'s reply, never give clinical
 advice, and never refuse — classifying a sentence is not acting on it.`;
+}
 
 export type ClassifyRequest = z.infer<typeof RequestSchema>;
 
 export async function classify(body: unknown): Promise<unknown> {
   const input = RequestSchema.parse(body);
   const client = new Anthropic();
+  const w = roleWords(input.role);
 
   const menu = input.choices
     .map((c) => `- id: ${c.id} | technique: ${c.technique} | line: ${c.text}`)
@@ -99,14 +106,14 @@ export async function classify(body: unknown): Promise<unknown> {
   const response = await client.messages.parse({
     model: CLASSIFY_MODEL,
     max_tokens: 1000,
-    system: SYSTEM,
+    system: systemFor(w),
     output_config: { effort: 'low', format: zodOutputFormat(ResultSchema) },
     messages: [
       {
         role: 'user',
         content:
-          (input.lastPatientLine ? `המטופלת אמרה: "${input.lastPatientLine}"\n\n` : '') +
-          `המטפל כתב: "${input.text}"\n\nהמהלכים האפשריים:\n${menu}`,
+          (input.lastPatientLine ? `${w.other.m} אמר: "${input.lastPatientLine}"\n\n` : '') +
+          `${w.player} כתב: "${input.text}"\n\nהמהלכים האפשריים:\n${menu}`,
       },
     ],
   });
