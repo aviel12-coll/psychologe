@@ -90,7 +90,7 @@ const opening: Record<string, DialogueNode> = {
   dn_direct: {
     id: 'dn_direct',
     speaker: 'patient',
-    text: '(מחווירה) למה את שואל את זה? אני אמא. אמהות לא חושבות דברים כאלה.',
+    text: '(מחווירה) למה אתה שואל את זה? אני אמא. אמהות לא חושבות דברים כאלה.',
     variants: [
       {
         when: atLeast({ of: 'vital', key: 'alliance' }, 60),
@@ -417,7 +417,7 @@ const extra = scenes('dn', HUB, [
     replies: [
       {
         key: 'distinguish',
-        text: 'זה לא אותו דבר, ואת מבדילה ביניהם נכון. תודה שעניתי לי בבירור.',
+        text: 'זה לא אותו דבר, ואת מבדילה ביניהם נכון. תודה שענית לי בבירור.',
         technique: 'validation',
         topic: 'baby',
       },

@@ -2,7 +2,10 @@ import type { PatientCase } from '../engine/types';
 import { avi } from './patients/avi';
 import { bracha } from './patients/bracha';
 import { dana } from './patients/dana';
+import { doron } from './patients/doron';
+import { hana } from './patients/hana';
 import { itay } from './patients/itay';
+import { lior } from './patients/lior';
 import { noa } from './patients/noa';
 import { ran } from './patients/ran';
 import { shira } from './patients/shira';
@@ -14,7 +17,10 @@ export const CASES: Record<string, PatientCase> = {
   avi,
   bracha,
   dana,
+  doron,
+  hana,
   itay,
+  lior,
   noa,
   ran,
   shira,
@@ -28,7 +34,21 @@ export function loadCase(id: string): PatientCase {
   return validateCase(found).case;
 }
 
-export { avi, bracha, dana, itay, noa, ran, shira, yigal, alon, validateCase };
+export {
+  avi,
+  bracha,
+  dana,
+  doron,
+  hana,
+  itay,
+  lior,
+  noa,
+  ran,
+  shira,
+  yigal,
+  alon,
+  validateCase,
+};
 export * from './crisis';
 export * from './picker';
 export * from './roles';
