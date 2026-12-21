@@ -6,6 +6,7 @@ import { HelpRow } from '../components/HelpButton';
 import { rtl, useTheme, spacing, typography } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { Presence } from '../components/Presence';
 
 /**
  * What happens when you come back.
@@ -56,17 +57,26 @@ export function Resume({
 
       <Text style={[s.title, rtl, { color: t.fg }]}>עצרת באמצע</Text>
 
-      <Card padding="lg">
-        <Text style={[s.name, rtl, { color: t.fg }]}>
-          {c ? `${c.name}, ${c.age}` : state.caseId}
-        </Text>
-        <Text style={[s.detail, rtl, { color: t.fgSecondary }]}>
-          {WHERE[state.phase]}
-          {spoken > 0 ? ` · ${spoken} שורות בתמלול` : ''}
-        </Text>
+      {/* The same mark as the case list and the session header. Coming back
+          to a saved game should be coming back to somebody, not to a row in
+          a save slot - and the mark is what makes the three screens read as
+          one person rather than three mentions of a name. */}
+      <Card padding="lg" gap={0}>
+        <View style={s.who}>
+          {c && <Presence name={c.name} size="sm" />}
+          <View style={s.whoText}>
+            <Text style={[s.name, rtl, { color: t.fg }]}>
+              {c ? `${c.name}, ${c.age}` : state.caseId}
+            </Text>
+            <Text style={[s.detail, rtl, { color: t.muted }]}>
+              {WHERE[state.phase]}
+              {spoken > 0 ? ` · ${spoken} שורות בתמלול` : ''}
+            </Text>
+          </View>
+        </View>
       </Card>
 
-      <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
+      <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
         אפשר להמשיך בדיוק מהמקום שבו עצרת. התחלה מחדש מוחקת את מה שנשמר, ואין
         דרך לשחזר אותו.
       </Text>
@@ -80,6 +90,15 @@ export function Resume({
 }
 
 const s = StyleSheet.create({
+  who: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  whoText: {
+    flex: 1,
+    minWidth: 0,
+  },
   page: {
     padding: spacing.lg,
     gap: spacing.base,
@@ -92,7 +111,7 @@ const s = StyleSheet.create({
     ...typography.headline,
   },
   detail: {
-    ...typography.subheadline,
+    ...typography.caption,
   },
   lead: {
     ...typography.body,

@@ -8,9 +8,10 @@ import {
 } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { CASES, initGame, loadCase, reducer, setApiBase, setDeviceId } from '@therapy-sim/engine';
-import type { Action, GameState } from '@therapy-sim/engine';
+import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
+import { Presence } from './src/components/Presence';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
 import { Resume } from './src/screens/Resume';
@@ -119,7 +120,7 @@ function Root() {
 
       {screen === 'loading' && (
         <View style={s.loading}>
-          <ActivityIndicator color={t.fgTertiary} />
+          <ActivityIndicator color={t.muted} />
         </View>
       )}
 
@@ -176,6 +177,48 @@ function Root() {
   );
 }
 
+/**
+ * The patient's first line, as they say it.
+ *
+ * This is the one thing that turns a description into a person, and the
+ * engine was already carrying it: the entry node of the first session is
+ * what the patient says before the player has done anything. Reading it
+ * here is content access, not game logic - no condition is evaluated and no
+ * variant is resolved, because `text` is the unconditional line and the
+ * variants under it are the ones gated on state the player has not touched
+ * yet. Nothing is spoiled either: this is the first line of the session the
+ * card opens.
+ *
+ * Returns null for a case whose first node is narration rather than speech,
+ * because a stage direction in quotation marks would be a lie about who
+ * said it. The card is designed to stand without the quote.
+ */
+function openingLine(c: PatientCase): string | null {
+  const node = c.nodes[c.sessions[0]?.entryNode ?? ''];
+  return node?.speaker === 'patient' ? node.text : null;
+}
+
+/**
+ * Who is waiting.
+ *
+ * The old card was a name, an age and a clause of symptoms in one breath -
+ * "נועה, 34 · פגישת הערכה · ירידה במצב רוח, קשיי שינה, ירידה בתפקוד" - which
+ * is a description, and it was the first thing anybody saw. Saying the
+ * symptoms in the same breath as the name makes the symptoms into who she
+ * is, and the reference case's own note says the opposite is the point: a
+ * person who happens to be anxious, not an anxiety disorder with a name
+ * attached.
+ *
+ * So the order is inverted, and the order is the whole argument. Name, then
+ * how they came to be sitting there, then what they actually said, and only
+ * then - below a hairline, in the quietest type on the card - the clinical
+ * clause. The referral line does more work here than it looks: "אשתו קבעה
+ * את התור" is a sentence about a marriage, and a symptom list is not.
+ *
+ * The heading changed with it. A list headed "מקרים" is a filing cabinet
+ * whatever the cards under it say, because the heading is what tells you
+ * which kind of thing you are looking at.
+ */
 function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -188,31 +231,62 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       ]}
     >
       <HelpRow onPress={onCrisis} />
-      <Text style={[s.title, rtl, { color: t.fg }]}>מקרים</Text>
-      {Object.values(CASES).map((c) => (
-        <Pressable
-          key={c.id}
-          accessibilityRole="button"
-          onPress={() => onPick(c.id)}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        >
-          <Card padding="lg">
-            <Text style={[s.caseName, rtl, { color: t.fg }]}>
-              {c.name}, {c.age}
-            </Text>
-            <Text style={[s.caseMeta, rtl, { color: t.fgSecondary }]}>
-              {c.mode === 'assessment'
-                ? 'פגישת הערכה'
-                : `קשת של ${c.sessions.length} פגישות`}
-              {' · '}
-              {c.presenting}
-            </Text>
-          </Card>
-        </Pressable>
-      ))}
+      <View style={s.pickerHead}>
+        <Text style={[s.title, rtl, { color: t.fg }]}>מי מחכה</Text>
+        <Text style={[s.titleNote, rtl, { color: t.muted }]}>
+          {CASE_COUNT_LINE[Object.keys(CASES).length] ?? 'אתה בוחר עם מי לשבת.'}
+        </Text>
+      </View>
+      {Object.values(CASES).map((c) => {
+        const opening = openingLine(c);
+        return (
+          <Pressable
+            key={c.id}
+            accessibilityRole="button"
+            // Without this the row is announced as four unrelated strings.
+            accessibilityLabel={`${c.name}, ${c.age}. ${c.referral}`}
+            onPress={() => onPick(c.id)}
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          >
+            <Card padding="lg" gap={0}>
+              <View style={s.caseHead}>
+                <Presence name={c.name} />
+                <View style={s.caseHeadText}>
+                  <Text style={[s.caseName, rtl, { color: t.fg }]}>
+                    {c.name}, {c.age}
+                  </Text>
+                  <Text style={[s.caseReferral, rtl, { color: t.muted }]}>{c.referral}</Text>
+                </View>
+              </View>
+
+              {opening && (
+                <Text style={[s.caseQuote, rtl, { color: t.fg }]}>{`״${opening}״`}</Text>
+              )}
+
+              <View style={[s.caseRule, { backgroundColor: t.line }]} />
+              <Text style={[s.caseClinical, rtl, { color: t.muted }]}>
+                {c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`}
+                {' · '}
+                {c.presenting}
+              </Text>
+            </Card>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }
+
+/**
+ * "Three people" has to agree with how many there are, and Hebrew numbers
+ * agree in gender, so it cannot be built by interpolating a digit.
+ */
+const CASE_COUNT_LINE: Record<number, string> = {
+  1: 'אדם אחד מחכה.',
+  2: 'שני אנשים. אתה בוחר עם מי לשבת.',
+  3: 'שלושה אנשים. אתה בוחר עם מי לשבת.',
+  4: 'ארבעה אנשים. אתה בוחר עם מי לשבת.',
+};
 
 function Play({
   caseId,
@@ -265,14 +339,46 @@ const s = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.base,
   },
+  pickerHead: {
+    marginBottom: spacing.xs,
+  },
   title: {
     ...typography.title1,
-    marginBottom: spacing.sm,
+  },
+  titleNote: {
+    ...typography.footnote,
+  },
+  /* The plate and the name sit on one line; the quote runs the full measure
+     of the card below them, which is what gives it the room to be read. */
+  caseHead: {
+    flexDirection: 'row-reverse',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  caseHeadText: {
+    flex: 1,
+    minWidth: 0,
   },
   caseName: {
     ...typography.headline,
   },
-  caseMeta: {
-    ...typography.subheadline,
+  caseReferral: {
+    ...typography.caption,
+  },
+  caseQuote: {
+    ...typography.headline,
+    fontWeight: '400',
+    lineHeight: 27,
+    marginTop: spacing.md,
+  },
+  caseRule: {
+    height: 1,
+    marginTop: spacing.md + 2,
+    marginBottom: spacing.sm + 2,
+  },
+  /* Last on the card, and the quietest thing on it. The clinical material
+     is a layer on a character, and here that ordering is literal. */
+  caseClinical: {
+    ...typography.micro,
   },
 });

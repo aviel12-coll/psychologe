@@ -75,8 +75,8 @@ function Pill({
       style={({ pressed }) => [
         s.pill,
         {
-          borderColor: on ? t.primary : t.border,
-          backgroundColor: on ? t.primary : t.bgElevated,
+          borderColor: on ? t.accent : t.line,
+          backgroundColor: on ? t.accent : t.surface,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
@@ -85,7 +85,9 @@ function Pill({
         style={[
           rtl,
           {
-            color: on ? '#FFFFFF' : t.fg,
+            // `onAccent`, not white: in dark mode the accent is a light
+            // teal and white on it is about 1.8:1.
+            color: on ? t.onAccent : t.fg,
             ...typography.body,
             fontWeight: on ? '600' : '400',
           },
@@ -107,7 +109,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
   return (
     <View style={s.section}>
       <Text style={[s.title, rtl, { color: t.fg }]}>ההערכה שלך</Text>
-      <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
+      <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
         לפני שתחליט מה לעשות — מה הקריאה שלך? אתה מתחייב עליה עכשיו, כדי שלא
         תוכל לגזור אותה לאחור מההחלטה.
       </Text>
@@ -124,12 +126,12 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
           nobody asked about should stay blank rather than be guessed. */}
       <View style={s.formSection}>
         <Text style={[s.heading, rtl, { color: t.fg }]}>כמה מהחיים זה לוקח</Text>
-        <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
+        <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
           תחום שלא שאלת עליו — השאר ריק.
         </Text>
         {FUNCTION_DOMAINS.map((d) => (
           <View key={d} style={s.domain}>
-            <Text style={[s.domainName, rtl, { color: t.fgSecondary }]}>{DOMAIN_LABEL[d]}</Text>
+            <Text style={[s.domainName, rtl, { color: t.fgQuiet }]}>{DOMAIN_LABEL[d]}</Text>
             {IMPAIRMENTS.map((level) => (
               <Pill
                 key={level}
@@ -180,7 +182,7 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
   return (
     <View style={s.section}>
       <Text style={[s.title, rtl, { color: t.fg }]}>מה אתה עושה</Text>
-      <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
+      <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
         החוק בישראל לא מחייב דיווח, ובמיוחד כשהסיכון אינו מיידי. ההחלטה שלך —
         והסלמת יתר נספרת כטעות בדיוק כמו הסלמת חסר.
       </Text>
@@ -208,8 +210,8 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
 function Row({ label, value }: { label: string; value: string }) {
   const t = useTheme();
   return (
-    <View style={[s.row, { borderColor: t.border }]}>
-      <Text style={[rtl, { color: t.fgTertiary, ...typography.caption, width: 92 }]}>{label}</Text>
+    <View style={[s.row, { borderColor: t.line }]}>
+      <Text style={[rtl, { color: t.muted, ...typography.caption, width: 92 }]}>{label}</Text>
       <Text style={[rtl, { color: t.fg, ...typography.subheadline, flex: 1 }]}>{value}</Text>
     </View>
   );

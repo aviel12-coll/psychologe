@@ -25,7 +25,7 @@ export function Crisis({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={[s.bar, { paddingTop: insets.top + spacing.sm, borderColor: t.border }]}>
+      <View style={[s.bar, { paddingTop: insets.top + spacing.sm, borderColor: t.line }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="חזרה"
@@ -33,33 +33,33 @@ export function Crisis({ onClose }: { onClose: () => void }) {
           hitSlop={spacing.sm}
           style={({ pressed }) => [
             s.barTap,
-            { backgroundColor: pressed ? t.ripple : 'transparent' },
+            { backgroundColor: pressed ? t.pressed : 'transparent' },
           ]}
         >
-          <Text style={[s.barText, rtl, { color: t.fgSecondary }]}>→ חזרה</Text>
+          <Text style={[s.barText, rtl, { color: t.fgQuiet }]}>→ חזרה</Text>
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
         <Text style={[s.title, rtl, { color: t.fg }]}>{CRISIS_TITLE}</Text>
-        <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
+        <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
           {CRISIS_LEAD}
         </Text>
 
         {CRISIS_RESOURCES.map((r) => (
           <Card key={r.name} padding="lg">
             <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
-            <Text style={[s.detail, rtl, { color: t.fgSecondary }]}>{r.detail}</Text>
+            <Text style={[s.detail, rtl, { color: t.fgQuiet }]}>{r.detail}</Text>
             {r.action && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void Linking.openURL(r.action!.url)}
                 style={({ pressed }) => [
                   s.action,
-                  { borderColor: t.primary, opacity: pressed ? 0.8 : 1 },
+                  { borderColor: t.danger, opacity: pressed ? 0.8 : 1 },
                 ]}
               >
-                <Text style={[s.actionText, rtlCenter, { color: t.primary }]}>{r.action.label}</Text>
+                <Text style={[s.actionText, rtlCenter, { color: t.danger }]}>{r.action.label}</Text>
               </Pressable>
             )}
           </Card>
