@@ -27,4 +27,23 @@ say "pre-commit: typecheck (mobile)"
 say "pre-commit: tests"
 npx vitest run || fail "Tests failed. Commit refused."
 
+# The C++ port, when there is a toolchain to build it with.
+#
+# It is skipped rather than failed when CMake is missing or the build tree has
+# not been configured, because not every checkout of this repository has a C++
+# compiler and the TypeScript side must stay committable on a machine that
+# does not. `cmake --preset msvc` once is what turns this on.
+#
+# Skipping it silently would be worse than not having it, so it says which
+# branch it took either way.
+if [ -d packages/engine-cpp/build ] && command -v cmake >/dev/null 2>&1; then
+  say "pre-commit: C++ (build and ctest)"
+  cmake --build packages/engine-cpp/build --config Debug >/dev/null \
+    || fail "C++ build failed. Commit refused."
+  ctest --test-dir packages/engine-cpp/build -C Debug --output-on-failure \
+    || fail "C++ tests failed. Commit refused."
+else
+  say "pre-commit: C++ skipped (no configured build tree)"
+fi
+
 printf '\n\033[32m%s\033[0m\n' "pre-commit: all green"

@@ -7,7 +7,7 @@
 // Reference vectors emitted by the TypeScript implementation itself
 // (packages/engine/src/engine/rng.ts), not retyped from reading it. The
 // generator ran the real module under vitest and printed every value with
-// toPrecision(17), which round-trips a double exactly — so the literals
+// toPrecision(17), which round-trips a double exactly â€” so the literals
 // below are the same bit patterns JavaScript produced.
 //
 // There were no RNG tests on the TypeScript side at all. These vectors are
@@ -130,8 +130,8 @@ int main() {
     }
 
     // Below the bound in rng.hpp, JavaScript and exact 32-bit arithmetic
-    // agree, so these two vectors were produced twice over � once by running
-    // the TypeScript, once by integer arithmetic in Python � and came out
+    // agree, so these two vectors were produced twice over — once by running
+    // the TypeScript, once by integer arithmetic in Python — and came out
     // identical. That is the strongest form the vectors take.
     std::printf("\njust below the double-precision bound, the two agree\n");
     checkValue(draw(42, 3393263).value, 0.52342151524499059, "cursor 3,393,263");

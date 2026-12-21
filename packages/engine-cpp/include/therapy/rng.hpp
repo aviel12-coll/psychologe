@@ -7,7 +7,7 @@
 // Seeded RNG, ported from packages/engine/src/engine/rng.ts.
 //
 // Why this piece second. A save stores { seed, cursor } and nothing else, so
-// a run replays exactly — that is what makes a bug report reproducible and a
+// a run replays exactly â€” that is what makes a bug report reproducible and a
 // balance regression detectable. It also means the two implementations have
 // to agree *bit for bit*: if they drift by one bit on one draw, every draw
 // after it differs, and a save written by one replays as a different game in
@@ -22,7 +22,7 @@
 //     x ^ y   x | y    ToInt32 on both, result is signed 32-bit
 //     Math.imul(a, b)  32-bit multiply, keeping the low half
 //
-// `uint32_t` has those semantics natively — unsigned overflow is *defined*
+// `uint32_t` has those semantics natively â€” unsigned overflow is *defined*
 // to wrap modulo 2^32, unlike signed overflow, which is undefined behaviour
 // and would make this a lottery. So the port is a plain transcription, and
 // the one place it is not is marked below.
@@ -59,7 +59,7 @@ struct Draw {
  * of what you would guess.
  *
  * The original computes `cursor * 0x9e3779b1` in double arithmetic. A double
- * holds integers exactly only to 2^53, and 2^53 / 0x9e3779b1 is 3,393,263 �
+ * holds integers exactly only to 2^53, and 2^53 / 0x9e3779b1 is 3,393,263 —
  * so from cursor 3,393,265 on, that product starts losing its low bit. The
  * low bit is exactly what mulberry32 goes on to mix, so a lost bit there
  * comes out as a completely different number.
@@ -71,7 +71,7 @@ struct Draw {
  * engines would replay the same save as two different games, and neither
  * could tell which.
  *
- * Nothing real is near the bound � a session draws on the order of a hundred
+ * Nothing real is near the bound — a session draws on the order of a hundred
  * times, and reaching 3.4 million would take tens of thousands of years of
  * play. rng_test.cpp pins both sides of it anyway: below, the two agree and
  * the vectors are dual-verified; above, the vectors come from exact integer
@@ -88,7 +88,7 @@ struct Pick {
 /**
  * Weighted pick. Returns the chosen index and the advanced cursor.
  *
- * On a total of zero or less it returns index 0 and the cursor *unchanged* —
+ * On a total of zero or less it returns index 0 and the cursor *unchanged* â€”
  * no draw happened, so nothing was consumed. That asymmetry is deliberate in
  * the original and is load-bearing: advancing the cursor on a no-op draw
  * would shift every later draw in the run.

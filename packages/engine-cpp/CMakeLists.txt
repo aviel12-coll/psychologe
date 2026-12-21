@@ -16,6 +16,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 add_library(therapy_engine
     src/conditions.cpp
     src/rng.cpp
+    src/techniques.cpp
 )
 
 target_include_directories(therapy_engine PUBLIC include)
@@ -24,6 +25,16 @@ target_include_directories(therapy_engine PUBLIC include)
 # any code to fix them in.
 if(MSVC)
     target_compile_options(therapy_engine PRIVATE /W4 /permissive-)
+
+    # The technique labels are Hebrew. MSVC reads a source file in the
+    # system codepage unless told otherwise, and on a machine whose codepage
+    # is not UTF-8 that turns every one of those strings into mojibake —
+    # silently, with the build still green. /utf-8 sets both the source and
+    # the execution character set.
+    #
+    # It goes on every target, not just the library, so a test that prints a
+    # label agrees with the library that produced it.
+    add_compile_options(/utf-8)
 else()
     target_compile_options(therapy_engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -39,3 +50,8 @@ add_executable(rng_test tests/rng_test.cpp)
 target_link_libraries(rng_test PRIVATE therapy_engine)
 
 add_test(NAME rng COMMAND rng_test)
+
+add_executable(techniques_test tests/techniques_test.cpp)
+target_link_libraries(techniques_test PRIVATE therapy_engine)
+
+add_test(NAME techniques COMMAND techniques_test)
