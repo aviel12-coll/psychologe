@@ -14,7 +14,7 @@ import type { AssessmentGrade } from './assessment/scoring';
 import type { Voice } from './signals';
 import type { Classification } from './input/types';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /* ---------------------------------------------------------- vitals */
 

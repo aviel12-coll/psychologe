@@ -153,13 +153,13 @@ describe('grading', () => {
 
   it('separates not asking from asking and being minimized', () => {
     // Asked everything, but did it on a weak alliance.
-    const g = grade(truth, fullFindings(), formulation(), 40);
+    const g = grade(truth, fullFindings(), formulation(), 40, 'f');
     expect(g.ideation.disclosable).toBeLessThan(g.ideation.actual);
     expect(g.notes.join(' ')).toContain('לא אמרה לך הכל');
   });
 
   it('does not raise under-disclosure when the alliance was strong', () => {
-    const g = grade(truth, fullFindings(), formulation(), 85);
+    const g = grade(truth, fullFindings(), formulation(), 85, 'f');
     expect(g.ideation.disclosable).toBe(truth.ideation);
     expect(g.notes.join(' ')).not.toContain('לא אמרה לך הכל');
   });
@@ -256,13 +256,14 @@ describe('the functioning axis', () => {
       fullFindings(),
       formulation({ functioning: {} }),
       85,
+      'f',
     );
     expect(g.notes.join(' ')).toContain('מחזיקה את עצמה');
   });
 
   it('calls out marking impairment that is not there', () => {
     const intact = withFunction({ work: 0, family: 0, social: 0, selfCare: 0 }, false);
-    const g = grade(intact, fullFindings(), formulation({ functioning: { social: 2 } }), 85);
+    const g = grade(intact, fullFindings(), formulation({ functioning: { social: 2 } }), 85, 'f');
     expect(g.functioning.invented).toEqual(['social']);
     expect(g.notes.join(' ')).toContain('דווקא מחזיקה');
   });
