@@ -21,6 +21,13 @@ const MIGRATIONS: Migration[] = [
   // must not be given empty ones: `findings: undefined` is what marks a
   // save as an arc run.
   (s) => s,
+  // 2 -> 3: blind intake arrived. Every save written before it came from
+  // the picker, where the player chose the patient by name and read the
+  // complaint off the card, so `false` is the historically accurate value
+  // and not merely the safe default. Written out rather than left to
+  // `?? false` at the read site, because `blind` is a required field and a
+  // save that reaches the reducer without it is malformed, not permissive.
+  (s) => ({ ...s, blind: false }),
 ];
 
 export function migrate(raw: Record<string, unknown>): GameState {
