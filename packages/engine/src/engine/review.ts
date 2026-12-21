@@ -1,6 +1,14 @@
+import { techniqueLabelFor } from './presentation';
 import { summarize } from './signals';
-import { techniqueLabel } from './techniques';
-import type { GameState, Outcome, PatientCase, SessionRecord, TechniqueId, Vitals } from './types';
+import type {
+  GameState,
+  Outcome,
+  PatientCase,
+  ReviewLineId,
+  SessionRecord,
+  TechniqueId,
+  Vitals,
+} from './types';
 import type { Voice } from './signals';
 
 /**
@@ -152,16 +160,63 @@ const deltaOf = (r: SessionRecord): Vitals => ({
   defenses: r.vitalsAfter.defenses - r.vitalsBefore.defenses,
 });
 
-const say = (voice: Voice, m: string, f: string): string => (voice === 'f' ? f : m);
-
 /**
  * Hebrew ordinals, written out, for the same reason `caseCountLine` in the
  * content picker spells its numbers: "פגישה 3" is a spreadsheet and
  * "הפגישה השלישית" is a sentence. Indexed 0-based to match `SessionRecord`.
+ *
+ * Feminine, because a therapist's meeting is a פגישה. A case whose role
+ * calls it something else overrides both these and the sentences that use
+ * them: see `sessionOrdinals` in types.ts for why one without the other is
+ * worse than neither.
  */
 const ORDINAL = ['הראשונה', 'השנייה', 'השלישית', 'הרביעית', 'החמישית', 'השישית'];
 
-const ordinal = (index: number): string => ORDINAL[index] ?? `מספר ${index + 1}`;
+const ordinalFor = (c: PatientCase, index: number): string =>
+  (c.presentation?.sessionOrdinals ?? ORDINAL)[index] ?? `מספר ${index + 1}`;
+
+/** Which placeholders each line is given, and therefore may use. */
+const PLACEHOLDERS: Record<ReviewLineId, readonly ('session' | 'held' | 'planned')[]> = {
+  dropoutAfterFirst: [],
+  dropoutAfter: ['session'],
+  dropoutCracked: ['session'],
+  dropoutWoreThrough: [],
+  dropoutNotAFailure: [],
+  completed: ['planned'],
+  ongoing: ['held', 'planned'],
+  arrivalInsightHeld: [],
+  arrivalInsightAtCost: [],
+  arrivalAllianceOnly: [],
+  arrivalNowhere: [],
+  opened: ['session'],
+};
+
+export const REVIEW_LINE_PLACEHOLDERS: Readonly<typeof PLACEHOLDERS> = PLACEHOLDERS;
+
+/**
+ * One line of the account: the case's own wording if it has any, otherwise
+ * the default in the patient's gender.
+ *
+ * An authored line is one string rather than a pair, like `summaryLines`
+ * next door: whoever writes a case knows which gender that case is, and
+ * asking for both would mean asking for one of them to be dead text.
+ */
+function lineOf(
+  c: PatientCase,
+  id: ReviewLineId,
+  voice: Voice,
+  m: string,
+  f: string,
+  fill: Partial<Record<'session' | 'held' | 'planned', number>> = {},
+): string {
+  const authored = c.presentation?.reviewLines?.[id];
+  const template = authored ?? (voice === 'f' ? f : m);
+  return template.replace(/\{(session|held|planned)\}/g, (token, key: string) => {
+    const value = fill[key as 'session' | 'held' | 'planned'];
+    if (value === undefined) return token;
+    return key === 'session' ? ordinalFor(c, value) : String(value);
+  });
+}
 
 /* --------------------------------------------------- the account */
 
@@ -177,50 +232,80 @@ function closingLines(
   planned: number,
   arrival: ArcArrival,
   turningPoints: { opened: number | null; cost: number | null },
-  voice: Voice,
+  c: PatientCase,
 ): string[] {
+  const voice: Voice = c.voice ?? 'm';
+  const line = (
+    id: ReviewLineId,
+    m: string,
+    f: string,
+    fill?: Partial<Record<'session' | 'held' | 'planned', number>>,
+  ) => lineOf(c, id, voice, m, f, fill);
   const lines: string[] = [];
 
   switch (outcome) {
     case 'dropout':
       lines.push(
         held === 1
-          ? say(
-              voice,
+          ? line(
+              'dropoutAfterFirst',
               'הוא לא חזר אחרי הפגישה הראשונה.',
               'היא לא חזרה אחרי הפגישה הראשונה.',
             )
-          : say(
-              voice,
-              `הוא הפסיק להגיע אחרי הפגישה ${ordinal(held - 1)}.`,
-              `היא הפסיקה להגיע אחרי הפגישה ${ordinal(held - 1)}.`,
+          : line(
+              'dropoutAfter',
+              'הוא הפסיק להגיע אחרי הפגישה {session}.',
+              'היא הפסיקה להגיע אחרי הפגישה {session}.',
+              { session: held - 1 },
             ),
       );
       lines.push(
         turningPoints.cost !== null
-          ? `הקשר נסדק בפגישה ${ordinal(turningPoints.cost)}, ומשם הוא לא התאושש.`
-          : 'הקשר לא נשבר בבת אחת. הוא נשחק לאורך כל הדרך.',
+          ? line(
+              'dropoutCracked',
+              'הקשר נסדק בפגישה {session}, ומשם הוא לא התאושש.',
+              'הקשר נסדק בפגישה {session}, ומשם הוא לא התאושש.',
+              { session: turningPoints.cost },
+            )
+          : line(
+              'dropoutWoreThrough',
+              'הקשר לא נשבר בבת אחת. הוא נשחק לאורך כל הדרך.',
+              'הקשר לא נשבר בבת אחת. הוא נשחק לאורך כל הדרך.',
+            ),
       );
-      // The point of the whole feature, said plainly.
+      // The point of the whole feature, said plainly. A case for another
+      // role overrides this one if it overrides nothing else: the comfort
+      // on offer here is a therapist's, and it says so.
       lines.push(
-        'עזיבה היא תוצאה, לא כישלון. היא אומרת משהו נכון על השעות האלה — ' +
-          'וגם מטפלים מנוסים פוגשים אותה.',
+        line(
+          'dropoutNotAFailure',
+          'עזיבה היא תוצאה, לא כישלון. היא אומרת משהו נכון על השעות האלה — ' +
+            'וגם מטפלים מנוסים פוגשים אותה.',
+          'עזיבה היא תוצאה, לא כישלון. היא אומרת משהו נכון על השעות האלה — ' +
+            'וגם מטפלים מנוסים פוגשים אותה.',
+        ),
       );
       break;
 
     case 'completed':
       lines.push(
-        say(
-          voice,
-          `הוא הגיע לכל ${planned} הפגישות, ויצא מהאחרונה בדלת ולא בבריחה.`,
-          `היא הגיעה לכל ${planned} הפגישות, ויצאה מהאחרונה בדלת ולא בבריחה.`,
+        line(
+          'completed',
+          'הוא הגיע לכל {planned} הפגישות, ויצא מהאחרונה בדלת ולא בבריחה.',
+          'היא הגיעה לכל {planned} הפגישות, ויצאה מהאחרונה בדלת ולא בבריחה.',
+          { planned },
         ),
       );
       break;
 
     case 'ongoing':
       lines.push(
-        `הקשת נעצרה באמצע: ${held} מתוך ${planned} פגישות. התיק נשאר פתוח.`,
+        line(
+          'ongoing',
+          'הקשת נעצרה באמצע: {held} מתוך {planned} פגישות. התיק נשאר פתוח.',
+          'הקשת נעצרה באמצע: {held} מתוך {planned} פגישות. התיק נשאר פתוח.',
+          { held, planned },
+        ),
       );
       break;
   }
@@ -228,8 +313,8 @@ function closingLines(
   switch (arrival) {
     case 'insightHeld':
       lines.push(
-        say(
-          voice,
+        line(
+          'arrivalInsightHeld',
           'הוא ראה את הדפוס שלו, והקשר החזיק גם אחרי שראה. זה הדבר הקשה.',
           'היא ראתה את הדפוס שלה, והקשר החזיק גם אחרי שראתה. זה הדבר הקשה.',
         ),
@@ -237,8 +322,8 @@ function closingLines(
       break;
     case 'insightAtCost':
       lines.push(
-        say(
-          voice,
+        line(
+          'arrivalInsightAtCost',
           'הוא הבין משהו, אבל הקשר שילם על זה. תובנה בלי ברית שתחזיק אותה ' +
             'לא נשארת הרבה זמן.',
           'היא הבינה משהו, אבל הקשר שילם על זה. תובנה בלי ברית שתחזיק אותה ' +
@@ -248,24 +333,31 @@ function closingLines(
       break;
     case 'allianceOnly':
       lines.push(
-        say(
-          voice,
+        line(
+          'arrivalAllianceOnly',
           'בנית קשר טוב ולא עשית בו שימוש. הוא סמך עליך, ולא הסתכל על כלום.',
           'בנית קשר טוב ולא עשית בו שימוש. היא סמכה עליך, ולא הסתכלה על כלום.',
         ),
       );
       break;
     case 'nowhere':
-      lines.push('לאורך כל הקשת לא זז כמעט כלום. לא בקשר ולא בהבנה.');
+      lines.push(
+        line(
+          'arrivalNowhere',
+          'לאורך כל הקשת לא זז כמעט כלום. לא בקשר ולא בהבנה.',
+          'לאורך כל הקשת לא זז כמעט כלום. לא בקשר ולא בהבנה.',
+        ),
+      );
       break;
   }
 
   if (turningPoints.opened !== null) {
     lines.push(
-      say(
-        voice,
-        `הפגישה ${ordinal(turningPoints.opened)} היא זו שבה הוא נפתח.`,
-        `הפגישה ${ordinal(turningPoints.opened)} היא זו שבה היא נפתחה.`,
+      line(
+        'opened',
+        'הפגישה {session} היא זו שבה הוא נפתח.',
+        'הפגישה {session} היא זו שבה היא נפתחה.',
+        { session: turningPoints.opened },
       ),
     );
   }
@@ -292,7 +384,7 @@ export function reviewArc(state: GameState, c: PatientCase): ArcReview | null {
     const delta = deltaOf(r);
     return {
       index: r.index,
-      notes: summarize(r.vitalsBefore, r.vitalsAfter, voice),
+      notes: summarize(r.vitalsBefore, r.vitalsAfter, voice, c.presentation?.summaryLines),
       turnsUsed: r.turnsUsed,
       techniquesUsed: [...r.techniquesUsed],
       delta,
@@ -355,7 +447,7 @@ export function reviewArc(state: GameState, c: PatientCase): ArcReview | null {
     for (const t of s.techniquesUsed) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   const tally: TechniqueTally[] = [...counts.entries()]
-    .map(([id, count]) => ({ id, label: techniqueLabel(id), count }))
+    .map(([id, count]) => ({ id, label: techniqueLabelFor(id, c), count }))
     // Most used first, ties by id so the order is stable rather than
     // dependent on which technique happened to be seen first.
     .sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1));
@@ -369,13 +461,9 @@ export function reviewArc(state: GameState, c: PatientCase): ArcReview | null {
     arrival,
     tally,
     turnsSpent: sessions.reduce((sum, s) => sum + s.turnsUsed, 0),
-    closing: closingLines(
-      state.outcome,
-      sessions.length,
-      c.sessions.length,
-      arrival,
-      { opened, cost },
-      voice,
-    ),
+    closing: closingLines(state.outcome, sessions.length, c.sessions.length, arrival, {
+      opened,
+      cost,
+    }, c),
   };
 }

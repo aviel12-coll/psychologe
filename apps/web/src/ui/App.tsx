@@ -12,9 +12,11 @@ import {
   FUNCTION_DOMAINS,
   IMPAIRMENT_LABEL,
   DISPOSITION_LABEL,
+  disclosableNote,
   dispositionLabel,
   IDEATION_LABEL,
   MECHANIC_NOTE,
+  reviewArc,
   PHQ9_ITEMS,
   ROLES,
   BACK_TO_ROLES,
@@ -57,7 +59,10 @@ import type {
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
+import { clear, load, save } from '../app/save';
+import { ArcEnding } from './ArcEnding';
 import { Button } from './Button';
+import { Resume } from './Resume';
 import { Figure } from './Figure';
 import { Presence } from './Presence';
 
@@ -69,12 +74,57 @@ import { Presence } from './Presence';
 export default function App() {
   const [roleId, setRoleId] = useState<RoleId | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
+  /**
+   * The save, read once before anything is drawn.
+   *
+   * A case the build no longer has is treated as no save at all, the same
+   * guard the phone applies: `loadCase` throws on an unknown id, and a save
+   * written by an older build is exactly where one comes from. `load()`
+   * already returns null for a save that will not parse or migrate.
+   */
+  const [saved, setSaved] = useState<GameState | null>(() => {
+    const state = load();
+    return state && CASES[state.caseId] ? state : null;
+  });
+  /** The state a running game was resumed from; null for a fresh game. */
+  const [resuming, setResuming] = useState<GameState | null>(null);
 
   if (caseId) {
     // Leaving a run clears only the case. The role stays chosen, so the way
     // out of a scene is the list of people in that same room, which is where
     // somebody who wants to try another student is going anyway.
-    return <Session key={caseId} caseId={caseId} onExit={() => setCaseId(null)} />;
+    return (
+      <Session
+        // A resumed run is a different mount: the reducer's initial state is
+        // computed once, so reusing the key would keep the fresh game that
+        // was already built for this case.
+        key={resuming ? `${caseId}:resumed` : caseId}
+        caseId={caseId}
+        initial={resuming}
+        onExit={() => {
+          // The save is deliberately left alone: walking back to the list is
+          // not a decision to throw the session away.
+          setResuming(null);
+          setCaseId(null);
+        }}
+      />
+    );
+  }
+  if (saved) {
+    return (
+      <Resume
+        state={saved}
+        onContinue={() => {
+          setResuming(saved);
+          setCaseId(saved.caseId);
+          setSaved(null);
+        }}
+        onFresh={() => {
+          clear();
+          setSaved(null);
+        }}
+      />
+    );
   }
   if (roleId) {
     return <Picker role={getRole(roleId)} onPick={setCaseId} onBack={() => setRoleId(null)} />;
@@ -380,7 +430,16 @@ function Reveal({ state, patientCase }: { state: GameState; patientCase: Patient
   );
 }
 
-function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
+function Session({
+  caseId,
+  initial,
+  onExit,
+}: {
+  caseId: string;
+  /** A resumed save, which replaces the fresh game outright. */
+  initial: GameState | null;
+  onExit: () => void;
+}) {
   const patientCase = useMemo(() => loadCase(caseId), [caseId]);
   const drawn = characterFor(caseId);
   const [state, dispatch] = useReducer(
@@ -395,15 +454,44 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
     // formulation in a therapy case, but in a teacher's case it is the
     // classroom: which lesson, who sits where. Withholding that would not
     // hide a diagnosis, only the room.
+    //
+    // A resumed save replaces all of that: the engine carries the seed and
+    // the rng cursor, so play continues identically, and `blind` comes back
+    // with it rather than being decided again here.
     (c) =>
+      initial ??
       initGame(c, Math.floor(Math.random() * 1e9), {
         blind: roleForCase(c).id === THERAPIST_ROLE,
       }),
   );
 
+  // Every turn, because a browser tab is closed by accident. The engine's
+  // state is the whole of a run, so this is the only persistence there is.
+  useEffect(() => {
+    save(state);
+  }, [state]);
+
   const choices = availableChoices(state, patientCase);
   const role = roleForCase(patientCase);
   const assessment = isAssessment(patientCase);
+  /*
+    The arc's own account of the run, for a case that has no authored
+    feedback of its own. `caseDebrief` returns something exactly for the
+    cases that do, and its docstring is explicit that they "must not be
+    handed a second ending beside those", so the two are mutually exclusive
+    here rather than stacked. Itay is the case this is for: before it, his
+    ending was the last hour's notes and nothing else.
+  */
+  const arcEnding =
+    state.phase === 'case_closed' && !caseDebrief(state, patientCase)
+      ? reviewArc(state, patientCase)
+      : null;
+  /* About the patient, so it is the role's pair indexed by their gender and
+     not a sentence written here. */
+  const closedHeading =
+    state.outcome === 'dropout'
+      ? role.dropoutTitle[patientCase.voice ?? 'm']
+      : role.completedTitle;
   const briefing = briefingFor(state, patientCase);
 
   /**
@@ -563,16 +651,18 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
       {state.phase === 'case_closed' && (
         <>
-          <section className="card">
-            <h2>{state.outcome === 'dropout'
-                ? role.dropoutTitle[patientCase.voice ?? 'm']
-                : role.completedTitle}</h2>
-            <ul>
-              {state.sessionNotes.map((n, i) => (
-                <li key={i}>{n}</li>
-              ))}
-            </ul>
-          </section>
+          {arcEnding ? (
+            <ArcEnding review={arcEnding} role={role} heading={closedHeading} />
+          ) : (
+            <section className="card">
+              <h2>{closedHeading}</h2>
+              <ul>
+                {state.sessionNotes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <CaseFeedback state={state} patientCase={patientCase} />
         </>
       )}
@@ -884,12 +974,12 @@ function Debrief({ state, voice }: { state: GameState; voice: Voice }) {
               <td>אובדנות</td>
               <td>
                 העריכת {g.ideation.called} · בפועל {g.ideation.actual}
-                {g.ideation.disclosable < g.ideation.actual && (
-                  <>
-                    {' '}
-                    · היא הייתה מוכנה לומר לך {g.ideation.disclosable} בברית שבנית
-                  </>
-                )}
+                {/*
+                  The engine's sentence, not this screen's. Both apps used to
+                  write it themselves, both in the feminine, so a player doing
+                  Yigal, 58, was told היא הייתה מוכנה לומר לך.
+                */}
+                {disclosableNote(g, voice) && <> · {disclosableNote(g, voice)}</>}
               </td>
             </tr>
             <tr>

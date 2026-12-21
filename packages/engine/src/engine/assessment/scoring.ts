@@ -350,3 +350,33 @@ export function grade(
     notes,
   };
 }
+
+/**
+ * What the patient would have told you, if you had built the alliance for it.
+ *
+ * The one sentence in the debrief that compares the truth against what was
+ * sayable rather than against what the player called, and the one that makes
+ * the whole disclosure mechanic legible: a miss is not always a miss. The
+ * number beside it is the C-SSRS level the patient was willing to reach at
+ * the alliance there was, and `disclosure.ts` is where it comes from.
+ *
+ * Null when nothing was held back, which is the common case and reads
+ * better as nothing than as a sentence saying nothing happened.
+ *
+ * It lives here rather than in either app because it is a sentence about the
+ * patient, and Hebrew has no neutral third person. Both apps had written it
+ * themselves, both in the feminine, and both had been telling a player doing
+ * Yigal, 58, that היא הייתה מוכנה לומר. That is the eighth instance of this
+ * bug in this codebase and the second to default feminine, and it is the
+ * reason the rule is that prose about the patient belongs to the engine: two
+ * renderers writing the same sentence will eventually write it two ways, and
+ * at least one of them will be wrong.
+ */
+export function disclosableNote(g: AssessmentGrade, voice: Voice = 'm'): string | null {
+  if (g.ideation.disclosable >= g.ideation.actual) return null;
+  return say(
+    voice,
+    `הוא היה מוכן לומר לך ${g.ideation.disclosable} בברית שבנית`,
+    `היא הייתה מוכנה לומר לך ${g.ideation.disclosable} בברית שבנית`,
+  );
+}

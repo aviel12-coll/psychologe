@@ -103,6 +103,74 @@ wore through. It gets the same structure and the same amount of text as an arc
 that finished. Nothing in it calls the player a failure, and the UI should not
 add a frame that does.
 
+## Rendering the arc ending
+
+As of `9ac7c4d` neither app calls `reviewArc`. The arc ending is built,
+tested and exported, and nothing shows it: `apps/web/src/ui/App.tsx` renders
+the last session's notes at `case_closed` and `apps/mobile` renders the same.
+Whoever picks that up should know there is no design work left in it.
+`ArcReview` is already the view model. Every string on it is finished Hebrew
+in the patient's own gender, every count carries its own label, and the file
+that builds it is the only place allowed to decide what an ending says.
+
+The whole of it:
+
+```tsx
+const review = reviewArc(state, patientCase);
+if (!review) return null; // an assessment case, or an arc still running
+
+return (
+  <section>
+    {review.closing.map((line, i) => (
+      <p key={i}>{line}</p>
+    ))}
+
+    {review.sessions.map((s) => (
+      <article key={s.index}>
+        <h3>{`פגישה ${s.index + 1}`}</h3>
+        {s.notes.map((n, i) => (
+          <p key={i}>{n}</p>
+        ))}
+      </article>
+    ))}
+
+    <ul>
+      {review.tally.map((t) => (
+        <li key={t.id}>{`${t.label}: ${t.count}`}</li>
+      ))}
+    </ul>
+    <small>{MECHANIC_NOTE}</small>
+  </section>
+);
+```
+
+For a case whose role is not the therapist's, the wording comes from the
+case. `reviewArc` reads `presentation.techniqueLabels` for the tally and
+`presentation.summaryLines` for the per-session notes, the same two the
+authored debrief already used, and `presentation.reviewLines` replaces any
+sentence in `closing`. A line may use `{session}`, `{held}` and `{planned}`,
+but only where the branch provides it, and `{session}` requires
+`presentation.sessionOrdinals`: Hebrew ordinals agree with the noun, so a
+case that renames a פגישה to a מפגש and keeps the default feminine ordinals
+would say "המפגש השלישית". `validateCase` refuses both mistakes, so neither
+can reach a screen.
+
+Three rules about it, all of them already asserted in `review.test.ts`:
+
+- `closing` is prose and its first line is the outcome and its cause. Render it
+  as sentences, in order, and do not reorder or summarize it. On a dropout it
+  already says which session the patient stopped after, correctly gendered, so
+  a UI that writes its own dropout line is writing a second, worse one. The
+  hardcoded `'הוא הפסיק להגיע'` at `App.tsx:450` is exactly that, and it is
+  masculine for every patient.
+- `delta` on each session is there so a UI can draw the *shape* of the six
+  hours. It is the hidden model and it is never a figure on screen. Draw it as
+  a line or draw nothing.
+- `arrival` is four named situations, not four rungs. `insightHeld` is the
+  hardest to reach, but `allianceOnly` and `insightAtCost` are not ranked
+  against each other and a UI that sorts or scores them is inventing a
+  judgement the engine refused to make.
+
 ## Roles
 
 The engine has no concept of a role. `pickCase` and `startBlindRun` take the

@@ -9,7 +9,7 @@ import type {
   TechniqueId,
   Vitals,
 } from '../src/engine/types';
-import { itay, noa, yigal } from '../src/content';
+import { itay, noa, validateCase, yigal } from '../src/content';
 
 /* ------------------------------------------------------- scaffolding */
 
@@ -391,9 +391,199 @@ describe('on a run the reducer actually produced', () => {
     expect(r.closing.join(' ')).toContain('עזיבה היא תוצאה, לא כישלון');
   });
 
+  it('always has something to say about an hour, so no renderer needs an empty state', () => {
+    // Both apps render `sessions[i].notes` straight into a list, with no
+    // fallback, on the strength of this. `summarize` reports the quiet hour
+    // as a quiet hour rather than as nothing, which is the right place for
+    // that sentence: a renderer writing its own would be a second sentence
+    // for the same situation, and the two would drift.
+    const flat = review([moved(0), moved(0), moved(0), moved(0), moved(0), moved(0)]);
+    for (const hour of flat.sessions) expect(hour.notes.length).toBeGreaterThan(0);
+
+    const mixed = review([moved(20), moved(-20), moved(0)]);
+    for (const hour of mixed.sessions) expect(hour.notes.length).toBeGreaterThan(0);
+  });
+
   it('is a pure function of a state that was already being saved', () => {
     const closed = play(7);
     expect(reviewArc(closed, itay)).toEqual(reviewArc({ ...closed }, itay));
     expect(closed).not.toHaveProperty('review');
+  });
+});
+
+/* --------------------------------------------- another role's words */
+
+/**
+ * The review was written when a therapist was the only thing to be.
+ *
+ * Roles landed afterwards, and `reviewArc` was not part of that change, so
+ * everything it says is a therapy room: the meeting is a פגישה, the six
+ * hours are הקשת, the moves are named in `techniques.ts`, and the line
+ * about dropout not being a failure ends by mentioning experienced
+ * therapists. All of it is right for the therapist and none of it is right
+ * for the teacher whose case landed in the same merge.
+ *
+ * Three of those were plain bugs and are fixed rather than configured: the
+ * tally now reads the case's own names for the moves, and the per-session
+ * notes read its own summary lines, both of which the authored debrief next
+ * door was already doing. The prose needs the case to say what it wants
+ * instead, which is what `reviewLines` is.
+ *
+ * The ordinals are the subtle one, and they are the reason this is two
+ * fields rather than one. Hebrew ordinals agree with the noun: a פגישה is
+ * feminine and takes השלישית, a מפגש is masculine and takes השלישי. A case
+ * that renamed the noun and inherited the ordinals would read
+ * "המפגש השלישית", which is the same mistake this codebase has now made
+ * seven times in a row with a person's gender, one axis over.
+ */
+describe('a case written for another role', () => {
+  const withPresentation = (presentation: PatientCase['presentation']): PatientCase => ({
+    ...structuredClone(itay),
+    presentation,
+  });
+
+  const TEACHER_ORDINALS = ['הראשון', 'השני', 'השלישי'];
+
+  it('uses its own closing lines, with the ordinal it declared', () => {
+    const patientCase = withPresentation({
+      sessionOrdinals: TEACHER_ORDINALS,
+      reviewLines: {
+        dropoutAfter: 'הוא הפסיק לדבר איתך אחרי המפגש {session}.',
+        dropoutNotAFailure: 'תלמיד שנסגר הוא תוצאה, לא ציון.',
+      },
+    });
+    const r = review([moved(0), moved(-20)], { outcome: 'dropout', patientCase });
+
+    expect(r.closing[0]).toBe('הוא הפסיק לדבר איתך אחרי המפגש השני.');
+    expect(r.closing.join(' ')).toContain('תלמיד שנסגר הוא תוצאה, לא ציון');
+    // The sentence it did not override is still the default.
+    expect(r.closing.join(' ')).toContain('הקשר');
+  });
+
+  it('fills {held} and {planned} with digits, which do not inflect', () => {
+    const patientCase = withPresentation({
+      reviewLines: { ongoing: 'התרחיש נעצר: {held} מתוך {planned} מפגשים.' },
+    });
+    const r = review([moved(0)], { outcome: 'ongoing', patientCase });
+    expect(r.closing[0]).toBe(`התרחיש נעצר: 1 מתוך ${itay.sessions.length} מפגשים.`);
+  });
+
+  it('falls back to a plain number past the end of its ordinals', () => {
+    // Rather than reaching into the feminine defaults, which would be the
+    // wrong gender, or printing "{session}", which would be worse.
+    const patientCase = withPresentation({
+      sessionOrdinals: ['הראשון'],
+      reviewLines: { opened: 'במפגש {session} הוא נפתח.' },
+    });
+    const r = review([moved(0), moved(0), moved(30)], { patientCase });
+    expect(r.closing.join(' ')).toContain('במפגש מספר 3 הוא נפתח.');
+  });
+
+  it('leaves an unfilled placeholder visible rather than blanking it', () => {
+    // Unreachable through `validateCase`, which refuses this at authoring
+    // time, so the behaviour is only observable here: a case built in a
+    // test, or one that reached the engine without being validated.
+    //
+    // It is still worth a test, because the two ways to handle it are not
+    // equally bad. A visible "{planned}" on an ending screen is obviously
+    // broken and gets reported. Substituting nothing would produce a
+    // grammatical Hebrew sentence that is quietly missing a word, which
+    // nobody reports and which the player reads as the truth.
+    const patientCase = withPresentation({
+      reviewLines: { arrivalNowhere: 'לא זז כלום ב{planned} מפגשים.' },
+    });
+    const r = review([moved(0)], { patientCase });
+    expect(r.closing.join(' ')).toContain('לא זז כלום ב{planned} מפגשים.');
+  });
+
+  it('names the moves the way the case names them', () => {
+    const patientCase = withPresentation({
+      techniqueLabels: { validation: 'להכיר במה שקרה' },
+    });
+    const r = review([{ techniques: ['validation', 'openQuestion'] }], { patientCase });
+    const labels = Object.fromEntries(r.tally.map((t) => [t.id, t.label]));
+    expect(labels.validation).toBe('להכיר במה שקרה');
+    // Untouched moves keep the engine's name, so a case overrides one word
+    // without having to restate all eight.
+    expect(labels.openQuestion).toBeTruthy();
+    expect(labels.openQuestion).not.toBe('להכיר במה שקרה');
+  });
+
+  it('describes each hour in the summary lines the case wrote', () => {
+    const patientCase = withPresentation({
+      summaryLines: { opened: 'הוא דיבר איתך יותר מהרגיל.' },
+    });
+    const r = review([moved(20)], { patientCase });
+    expect(r.sessions[0]!.notes).toContain('הוא דיבר איתך יותר מהרגיל.');
+  });
+
+  it('leaves a case with no presentation exactly as it was', () => {
+    // The regression that matters most: every therapy case carries none of
+    // this, and none of their endings may have moved a character.
+    const plain = review([moved(0), moved(-20)], { outcome: 'dropout' });
+    const same = review([moved(0), moved(-20)], {
+      outcome: 'dropout',
+      patientCase: withPresentation(undefined),
+    });
+    expect(same).toEqual(plain);
+    expect(plain.closing[0]).toContain('הפגישה השנייה');
+  });
+});
+
+/* ------------------------------------- what the validator refuses */
+
+/**
+ * The two ways an authored review line goes wrong, both caught before a
+ * player sees them.
+ *
+ * `validateCase` runs over every shipped case in `content.test.ts`, so a
+ * mistake in either of these fails the build rather than printing braces
+ * on an ending screen or reaching for the wrong ordinal.
+ */
+describe('authoring a review line', () => {
+  const caseWith = (presentation: PatientCase['presentation']): PatientCase => ({
+    ...structuredClone(itay),
+    presentation,
+  });
+
+  it('is refused when it uses a placeholder its branch is not given', () => {
+    expect(() =>
+      validateCase(caseWith({ reviewLines: { dropoutNotAFailure: 'אחרי {session}.' } })),
+    ).toThrow(/uses \{session\}, which it is not given/);
+    expect(() =>
+      validateCase(caseWith({ reviewLines: { arrivalNowhere: 'כלום, ב{planned} מפגשים.' } })),
+    ).toThrow(/uses \{planned\}/);
+  });
+
+  it('is refused when it names a placeholder that does not exist', () => {
+    expect(() =>
+      validateCase(caseWith({ reviewLines: { arrivalNowhere: 'כלום, {alliance}.' } })),
+    ).toThrow(/uses \{alliance\}/);
+  });
+
+  it('is refused when it asks for an ordinal the case never declared', () => {
+    expect(() =>
+      validateCase(caseWith({ reviewLines: { opened: 'במפגש {session}.' } })),
+    ).toThrow(/declares no sessionOrdinals/);
+  });
+
+  it('is accepted when the ordinals are there, and says so about a short list', () => {
+    const ok = caseWith({
+      sessionOrdinals: ['הראשון', 'השני'],
+      reviewLines: { opened: 'במפגש {session} הוא נפתח.' },
+    });
+    const { warnings } = validateCase(ok);
+    expect(warnings.join(' ')).toMatch(/2 entries for 6 sessions/);
+  });
+
+  it('says so when ordinals are declared and nothing uses them', () => {
+    const { warnings } = validateCase(caseWith({ sessionOrdinals: ['הראשון'] }));
+    expect(warnings.join(' ')).toMatch(/no review line uses/);
+  });
+
+  it('is refused when the id is not a line the review has', () => {
+    const bogus = caseWith({ reviewLines: {} });
+    (bogus.presentation!.reviewLines as Record<string, string>).arrivalSomewhere = 'משהו.';
+    expect(() => validateCase(bogus)).toThrow();
   });
 });
