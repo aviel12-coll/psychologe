@@ -416,3 +416,51 @@ table.domains td:first-child {
 .composer-row button {
   flex: 0 0 auto;
 }
+
+/* ------------------------------------------------------------- crisis */
+
+/*
+ * Real help at the foot of the picker.
+ *
+ * Set apart by a rule and the danger token rather than by a box. A bordered
+ * red panel reads as a warning about the software; this is not a warning, it
+ * is a set of numbers that work, and it should look like the quietest
+ * trustworthy thing on the page.
+ */
+.crisis {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.crisis h2 {
+  color: var(--danger);
+}
+
+.crisis > p {
+  color: var(--fg-quiet);
+}
+
+.crisis ul {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.crisis li {
+  margin-bottom: var(--space-3);
+  font-size: 0.95rem;
+}
+
+/* The name and the detail on separate lines: a number you are looking for
+   under pressure should not have to be found inside a sentence. */
+.crisis li .muted {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.crisis a {
+  color: var(--danger);
+  font-weight: 600;
+  white-space: nowrap;
+}

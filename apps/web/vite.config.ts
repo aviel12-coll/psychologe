@@ -110,6 +110,12 @@ function apiEndpoints(): Plugin {
 }
 
 export default defineConfig({
+  // GitHub Pages serves a project site from /<repo>/, not from the root, so
+  // every asset URL needs that prefix. It comes from the environment rather
+  // than being hard-coded: locally the variable is unset and the app stays at
+  // '/', which keeps `vite dev` and `vite preview` working at the address you
+  // would expect. The workflow sets it.
+  base: process.env.PAGES_BASE ?? '/',
   plugins: [react(), apiEndpoints()],
   resolve: {
     alias: {

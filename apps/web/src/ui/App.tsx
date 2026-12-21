@@ -2,6 +2,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
   BAND_LABEL,
   CASES,
+  CRISIS_LEAD,
+  CRISIS_RESOURCES,
+  CRISIS_TITLE,
   DOMAIN_LABEL,
   FUNCTION_DOMAINS,
   IMPAIRMENT_LABEL,
@@ -64,7 +67,43 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
           </button>
         ))}
       </section>
+      <CrisisNote />
     </main>
+  );
+}
+
+/**
+ * Real help, on the first screen.
+ *
+ * On the phone this is a screen of its own, one tap from anywhere. Here it is
+ * at the foot of the picker, because the web build is a development tool with
+ * one route and no chrome to hang a button on — but it is on the page before
+ * anyone opens a case, not behind anything.
+ *
+ * The list comes from the engine so the two builds cannot disagree about a
+ * phone number. Plain anchors, so `tel:` works on a phone browser and a
+ * long-press can copy the number on a desktop one.
+ */
+function CrisisNote() {
+  return (
+    <section className="crisis">
+      <h2>{CRISIS_TITLE}</h2>
+      <p>{CRISIS_LEAD}</p>
+      <ul>
+        {CRISIS_RESOURCES.map((r) => (
+          <li key={r.name}>
+            <strong>{r.name}</strong>
+            {r.action && (
+              <>
+                {' '}
+                <a href={r.action.url}>{r.action.label}</a>
+              </>
+            )}
+            <span className="muted">{r.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -3,6 +3,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HIT, rtl, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+// The list itself lives in the engine, so the phone and the web build
+// cannot drift apart on a phone number. See content/crisis.ts.
+import { CRISIS_LEAD, CRISIS_RESOURCES, CRISIS_TITLE } from '@therapy-sim/engine';
 
 /**
  * Real help, one tap from anywhere in the app.
@@ -15,35 +18,6 @@ import { Card } from '../components/Card';
  * So it is reachable from every screen, never behind a menu, and the numbers
  * are live links.
  */
-
-type Resource = {
-  name: string;
-  detail: string;
-  action?: { label: string; url: string };
-};
-
-const RESOURCES: Resource[] = [
-  {
-    name: 'מד"א — 101',
-    detail: 'בסכנה מיידית לחיים. חירום רפואי, מסביב לשעון.',
-    action: { label: 'חיוג 101', url: 'tel:101' },
-  },
-  {
-    name: 'ער"ן — 1201',
-    detail: 'עזרה ראשונה נפשית בטלפון, בהתנדבות, מסביב לשעון וללא תשלום.',
-    action: { label: 'חיוג 1201', url: 'tel:1201' },
-  },
-  {
-    name: 'סה"ר — סיוע והקשבה ברשת',
-    detail: 'שיחה בכתב עם מתנדב, בלי לדבר בטלפון.',
-    action: { label: 'פתיחת האתר', url: 'https://sahar.org.il' },
-  },
-  {
-    name: 'נט"ל — 1-800-363-363',
-    detail: 'תמיכה בנפגעי טראומה על רקע לאומי ומלחמה.',
-    action: { label: 'חיוג', url: 'tel:1800363363' },
-  },
-];
 
 export function Crisis({ onClose }: { onClose: () => void }) {
   const t = useTheme();
@@ -67,12 +41,12 @@ export function Crisis({ onClose }: { onClose: () => void }) {
       </View>
 
       <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
-        <Text style={[s.title, rtl, { color: t.fg }]}>אם קשה לך עכשיו</Text>
+        <Text style={[s.title, rtl, { color: t.fg }]}>{CRISIS_TITLE}</Text>
         <Text style={[s.lead, rtl, { color: t.fgSecondary }]}>
-          המשחק הזה הוא בדיה. השורות האלה לא.
+          {CRISIS_LEAD}
         </Text>
 
-        {RESOURCES.map((r) => (
+        {CRISIS_RESOURCES.map((r) => (
           <Card key={r.name} padding="lg">
             <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
             <Text style={[s.detail, rtl, { color: t.fgSecondary }]}>{r.detail}</Text>

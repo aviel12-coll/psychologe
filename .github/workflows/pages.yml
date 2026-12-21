@@ -1,0 +1,67 @@
+# Publishes the web build to GitHub Pages on every push to main.
+#
+# The web app is the development build of the game: one route, no server. It
+# plays without the API, falling back to the offline classifier, which is
+# weaker at reading a sentence but never blocks a turn. That is the trade this
+# deploy makes, and it is the reason the page is worth having before the
+# Worker exists.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: read the code, write a Pages deployment, and nothing else.
+# id-token is what lets deploy-pages prove it is this workflow.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# A queued deploy should supersede an older one rather than race it, but the
+# in-flight one is allowed to finish: cancelling mid-deploy can leave Pages
+# serving a half-uploaded artifact.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # The same gate the pre-commit hook runs locally. A push that bypassed
+      # the hook, or a merge that nobody ran it on, still gets caught here —
+      # and a broken engine must not reach a public URL.
+      - name: Typecheck and test
+        run: |
+          npx tsc --noEmit
+          npx vitest run
+
+      - name: Build
+        run: npm run build --workspace @therapy-sim/web
+        env:
+          PAGES_BASE: /psychologe/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
