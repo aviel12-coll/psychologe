@@ -219,10 +219,17 @@ p {
   font-weight: var(--weight-body);
 }
 
+/*
+ * Figure above name, centred. Side by side was right when the name had a
+ * referral line under it and the pair formed a text block; with the name
+ * alone the figure was a bullet point in front of it.
+ */
 .case-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  text-align: center;
 }
 
 .case-who {
@@ -231,37 +238,54 @@ p {
   min-width: 0;
 }
 
-.case-who .muted {
-  font-size: 0.9rem;
+/*
+ * The card carries a figure and a name now, so the name is the only type on
+ * it and can be the size a name should be. The muted rule under it went
+ * with the referral line it was written for.
+ */
+.case-who strong {
+  font-size: 1.05rem;
 }
 
 /*
- * What they actually said, in their own words.
+ * The end-of-run reveal: what the card held back.
  *
- * The largest thing on the card, and the only part of it that is a person
- * talking rather than somebody writing about them. It is set as a quote
- * because it is one.
+ * Marked off from the debrief above it by a heavier top rule rather than by
+ * a colour, because it is the same kind of surface and only a different
+ * moment. The accent is the player's own trace everywhere else in this
+ * interface and is not spent here.
  */
-.case-quote {
-  display: block;
-  margin-top: var(--space-4);
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: var(--fg);
+.reveal {
+  border-top-width: 3px;
 }
 
 /*
- * Last on the card, and the quietest thing on it. The clinical material is
- * a layer on a character, and here that ordering is literal: below a
- * hairline, after the person has spoken.
+ * The doorway, on the way in to a blind run.
+ *
+ * Centred on the figure, because the figure is the content: this screen
+ * exists to show you who is sitting there before you speak to them.
  */
-.case-clinical {
-  display: block;
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  font-size: 0.78rem;
-  color: var(--muted);
+.doorway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-4);
+}
+
+/* On the doorway card the button belongs under the figure, not off in a
+   corner: there is one thing to do here and it is centred on the person. */
+.card-doorway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.doorway-referral {
+  max-inline-size: 36ch;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }
 
 /* ------------------------------------------------------------ surfaces */
@@ -504,10 +528,21 @@ header .btn {
   margin-top: var(--space-4);
 }
 
+/*
+ * A grid rather than a stack.
+ *
+ * The card used to be a block of mixed type, so a column was right: you
+ * read one, then the next. A card is now a figure and a name, and a column
+ * of those is a column of mostly empty cards. Laid out across, they read as
+ * a row of people waiting, which is what the screen is of.
+ *
+ * `auto-fill` rather than a fixed count, so the phone gets one column and a
+ * desktop gets as many as fit without this file naming a breakpoint.
+ */
 .choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-3);
   margin-top: var(--space-5);
 }
 
