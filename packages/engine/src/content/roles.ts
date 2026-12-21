@@ -1,4 +1,5 @@
 import type { PatientCase, RoleId } from '../engine/types';
+import { caseCountLine } from './picker';
 
 /**
  * Who the player is practising to be.
@@ -41,6 +42,14 @@ export type RoleDefinition = {
   dropoutTitle: string;
   /** Heading on the closing screen when every meeting was held. */
   completedTitle: string;
+  /**
+   * The line under the list heading, by how many cases there are. Absent
+   * means the therapist's waiting-room sentences (`caseCountLine`), which
+   * say "אנשים מחכים" and are wrong in a classroom. Absent counts fall back
+   * to `other`, which must not mention a number: Hebrew numbers agree in
+   * gender, so a count cannot be interpolated.
+   */
+  countLines?: { byCount: Record<number, string>; other: string };
 };
 
 export const THERAPIST_ROLE: RoleId = 'therapist';
@@ -72,6 +81,10 @@ export const ROLES: readonly RoleDefinition[] = [
     observeTitle: 'מה אתה רואה',
     dropoutTitle: 'הוא נסגר',
     completedTitle: 'סוף התרחיש',
+    countLines: {
+      byCount: { 1: 'תלמיד אחד. השיעור מתחיל בעוד דקה.' },
+      other: 'בחר עם מי להתחיל.',
+    },
   },
   {
     id: 'coach',
@@ -129,4 +142,10 @@ export function casesForRole(cases: Record<string, PatientCase>, role: RoleId): 
 /** Whether a role has anything to play yet. */
 export function roleReady(cases: Record<string, PatientCase>, role: RoleId): boolean {
   return casesForRole(cases, role).length > 0;
+}
+
+/** The sentence under a role's list heading. */
+export function roleCountLine(role: RoleDefinition, count: number): string {
+  if (!role.countLines) return caseCountLine(count);
+  return role.countLines.byCount[count] ?? role.countLines.other;
 }

@@ -7,8 +7,10 @@ import {
   getRole,
   roleForCase,
   roleOf,
+  roleCountLine,
   roleReady,
 } from '../src/content/roles';
+import { caseCountLine } from '../src/content/picker';
 import { hasFlag } from '../src/engine/conditions';
 import {
   caseDebrief,
@@ -282,5 +284,13 @@ describe('summary lines', () => {
     const done = play(c, ['a_kind', 'b_end']);
     const all = caseDebrief(done, c)!.sessions.flat();
     expect(all.some((l) => l.includes('פגישה'))).toBe(false);
+  });
+});
+
+describe('roleCountLine', () => {
+  it('keeps the therapist sentences and gives the teacher its own', () => {
+    expect(roleCountLine(getRole('therapist'), 3)).toBe(caseCountLine(3));
+    expect(roleCountLine(getRole('teacher'), 1)).not.toContain('מחכה');
+    expect(roleCountLine(getRole('teacher'), 7)).not.toMatch(/\d/);
   });
 });

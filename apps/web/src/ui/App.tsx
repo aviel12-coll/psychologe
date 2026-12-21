@@ -21,7 +21,7 @@ import {
   TIER_LABEL,
   apiRephrase,
   availableChoices,
-  caseCountLine,
+  roleCountLine,
   caseDebrief,
   casesForRole,
   createClassifier,
@@ -169,7 +169,7 @@ function Picker({
     <main>
       <header>
         <h1>{role.pickerTitle}</h1>
-        <p className="muted">{caseCountLine(cases.length)}</p>
+        <p className="muted">{roleCountLine(role, cases.length)}</p>
         {/* Said again here, not only on the role screen: this is the screen
             with people on it, and it stays above the first card rather than
             beside the title where it read as a tagline. */}
