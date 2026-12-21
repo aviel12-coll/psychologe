@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { rtl, useTheme, spacing, typography, duration } from '../theme';
+import { rtl, useTheme, spacing, duration } from '../theme';
 import { useReduceMotion } from '../motion';
 
 type TurnProps = {
@@ -52,7 +52,7 @@ export function Turn({ who, children, tag, settling = false }: TurnProps) {
     // the separating instead.
     return (
       <View style={s.narration}>
-        <Text style={[s.narrationText, rtl, { color: t.muted }]}>{children}</Text>
+        <Text style={[t.type.callout, rtl, { color: t.muted }]}>{children}</Text>
       </View>
     );
   }
@@ -65,8 +65,8 @@ export function Turn({ who, children, tag, settling = false }: TurnProps) {
             side a Hebrew line starts on, on both platforms. */}
         <View style={[s.therapistRule, { backgroundColor: t.accent }]} />
         <View style={s.therapistBody}>
-          <Text style={[s.therapistText, rtl, { color: t.fgQuiet }]}>{children}</Text>
-          {tag && <Text style={[s.tag, rtl, { color: t.muted }]}>{tag}</Text>}
+          <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>{children}</Text>
+          {tag && <Text style={[t.type.micro, s.tag, rtl, { color: t.muted }]}>{tag}</Text>}
         </View>
       </View>
     );
@@ -74,7 +74,9 @@ export function Turn({ who, children, tag, settling = false }: TurnProps) {
 
   return (
     <Settling settling={settling}>
-      <Text style={[s.patientText, rtl, { color: t.fg }]}>{children}</Text>
+      {/* The hero: `read` is the only role set at this size, and it is the
+          only place in the app that uses it. */}
+      <Text style={[t.type.read, rtl, { color: t.fg }]}>{children}</Text>
     </Settling>
   );
 }
@@ -117,13 +119,11 @@ function Settling({ settling, children }: { settling: boolean; children: ReactNo
 }
 
 const s = StyleSheet.create({
-  /**
-   * The patient's line. No container style at all beyond the text: a
+  /*
+   * There is no style for the patient's line, and that is the design: a
    * background, a border or a radius here would be the bubble coming back.
+   * It is the theme's `read` role and the colour `fg`, and nothing else.
    */
-  patientText: {
-    ...typography.read,
-  },
   therapist: {
     flexDirection: 'row-reverse',
     alignItems: 'stretch',
@@ -136,18 +136,11 @@ const s = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  therapistText: {
-    ...typography.callout,
-  },
   tag: {
-    ...typography.micro,
     marginTop: spacing.xs / 2,
   },
   narration: {
     /* Symmetric, so it needs no direction of its own. */
     paddingHorizontal: spacing.md,
-  },
-  narrationText: {
-    ...typography.callout,
   },
 });

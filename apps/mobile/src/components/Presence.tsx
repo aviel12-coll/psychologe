@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { rtlCenter, useTheme, radius, typography } from '../theme';
+import { rtlCenter, useTheme } from '../theme';
 
 /**
  * A mark for a patient, and a deliberately plain one.
@@ -39,13 +39,20 @@ export function Presence({ name, size = 'lg' }: { name: string; size?: 'lg' | 's
         {
           width: box,
           height: box,
-          borderRadius: size === 'lg' ? radius.plate : radius.plate - 3,
+          borderRadius: size === 'lg' ? t.radius.plate : t.radius.plate - 3,
           backgroundColor: t.sunken,
           borderColor: t.line,
         },
       ]}
     >
-      <Text style={[size === 'lg' ? s.letterLg : s.letterSm, rtlCenter, { color: t.muted }]}>
+      <Text
+        style={[
+          size === 'lg' ? t.type.title3 : t.type.headline,
+          s.letter,
+          rtlCenter,
+          { color: t.muted },
+        ]}
+      >
         {initialOf(name)}
       </Text>
     </View>
@@ -68,12 +75,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  letterLg: {
-    ...typography.title3,
-    fontWeight: '400',
-  },
-  letterSm: {
-    ...typography.headline,
+  // The scale's heading weights are for headings. A single letter on a
+  // plate is not one, and at 600 it starts to look like a badge.
+  letter: {
     fontWeight: '400',
   },
 });

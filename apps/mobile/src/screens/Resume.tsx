@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CASES } from '@therapy-sim/engine';
 import type { GameState, Phase } from '@therapy-sim/engine';
 import { HelpRow } from '../components/HelpButton';
-import { rtl, useTheme, spacing, typography } from '../theme';
+import { rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Presence } from '../components/Presence';
@@ -55,7 +55,7 @@ export function Resume({
     >
       <HelpRow onPress={onCrisis} />
 
-      <Text style={[s.title, rtl, { color: t.fg }]}>עצרת באמצע</Text>
+      <Text style={[t.type.title1, s.title, rtl, { color: t.fg }]}>עצרת באמצע</Text>
 
       {/* The same mark as the case list and the session header. Coming back
           to a saved game should be coming back to somebody, not to a row in
@@ -65,10 +65,10 @@ export function Resume({
         <View style={s.who}>
           {c && <Presence name={c.name} size="sm" />}
           <View style={s.whoText}>
-            <Text style={[s.name, rtl, { color: t.fg }]}>
+            <Text style={[t.type.headline, rtl, { color: t.fg }]}>
               {c ? `${c.name}, ${c.age}` : state.caseId}
             </Text>
-            <Text style={[s.detail, rtl, { color: t.muted }]}>
+            <Text style={[t.type.caption, rtl, { color: t.muted }]}>
               {WHERE[state.phase]}
               {spoken > 0 ? ` · ${spoken} שורות בתמלול` : ''}
             </Text>
@@ -76,7 +76,7 @@ export function Resume({
         </View>
       </Card>
 
-      <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
+      <Text style={[t.type.body, s.lead, rtl, { color: t.fgQuiet }]}>
         אפשר להמשיך בדיוק מהמקום שבו עצרת. התחלה מחדש מוחקת את מה שנשמר, ואין
         דרך לשחזר אותו.
       </Text>
@@ -104,17 +104,9 @@ const s = StyleSheet.create({
     gap: spacing.base,
   },
   title: {
-    ...typography.title1,
     marginBottom: spacing.sm,
   },
-  name: {
-    ...typography.headline,
-  },
-  detail: {
-    ...typography.caption,
-  },
   lead: {
-    ...typography.body,
     marginTop: spacing.sm,
   },
   buttonGroup: {

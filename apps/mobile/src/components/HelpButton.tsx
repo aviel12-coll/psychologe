@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { HIT, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
+import { HIT, rtlCenter, useTheme, spacing } from '../theme';
 
 /**
  * The way out, on every screen.
@@ -19,11 +19,12 @@ export function HelpButton({ onPress }: { onPress: () => void }) {
       style={({ pressed }) => [
         s.button,
         {
+          borderRadius: t.radius.sm,
           backgroundColor: pressed ? t.danger + '15' : 'transparent',
         },
       ]}
     >
-      <Text style={[s.text, rtlCenter, { color: t.danger }]}>עזרה</Text>
+      <Text style={[t.type.callout, s.text, rtlCenter, { color: t.danger }]}>עזרה</Text>
     </Pressable>
   );
 }
@@ -48,10 +49,11 @@ const s = StyleSheet.create({
     minWidth: HIT,
     alignItems: 'flex-start',
     justifyContent: 'center',
-    borderRadius: radius.sm,
   },
+  // Weight only: the size comes from the theme's `callout`, and the bold is
+  // this one control's own, because it is the one somebody reaches for
+  // while upset.
   text: {
-    ...typography.callout,
     fontWeight: '700',
   },
 });

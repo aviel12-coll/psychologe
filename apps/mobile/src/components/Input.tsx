@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TextInput, StyleSheet } from 'react-native';
 import type { TextInputProps } from 'react-native';
-import { rtl, useTheme, spacing, radius, typography } from '../theme';
+import { rtl, useTheme, spacing } from '../theme';
 
 type InputProps = TextInputProps & {
   value: string;
@@ -31,8 +31,10 @@ export function Input({ value, onChangeText, style, ...props }: InputProps) {
       onBlur={() => setFocused(false)}
       style={[
         s.input,
+        t.type.body,
         rtl,
         {
+          borderRadius: t.radius.md,
           color: t.fg,
           backgroundColor: t.surface,
           borderColor: focused ? t.accent : t.line,
@@ -48,10 +50,8 @@ export function Input({ value, onChangeText, style, ...props }: InputProps) {
 const s = StyleSheet.create({
   input: {
     borderWidth: 1,
-    borderRadius: radius.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.base,
-    ...typography.body,
     minHeight: 88,
     maxHeight: 160,
   },
