@@ -25,8 +25,11 @@ review reports what happened and why instead of scoring it.
 pickCase(cases: PatientCase[], seed: number, cursor?: number)
   : { patientCase: PatientCase; cursor: number }
 
-startBlindRun(cases: PatientCase[], seed: number)
-  : { state: GameState; patientCase: PatientCase }
+startBlindRun(
+  cases: PatientCase[],
+  seed: number,
+  options?: { blind?: (c: PatientCase) => boolean },  // default: always blind
+): { state: GameState; patientCase: PatientCase }
 
 // What the briefing screen may show on a blind run.
 blindIntake(c: PatientCase): BlindIntake
@@ -186,6 +189,26 @@ whatever it is handed, so a seed is only reproducible against the same roster.
 Filtering changes which seed maps to which person. That is harmless for saves,
 which store `caseId` and are reloaded by name rather than re-drawn.
 
+Drawing and withholding are separate decisions, and only the first is right in
+every room. The withheld first briefing is a clinician's formulation in a
+therapy case; in a teacher's case the same paragraph is the classroom, which
+lesson and who sits where, and hiding it hides the room rather than a
+diagnosis. So `blind` is a predicate over the case that was drawn, which is
+the only shape that works: the rule lives in `content/roles.ts`, which the
+engine must not import, and the caller cannot know which case it drew until
+after the draw.
+
+```ts
+startBlindRun(casesForRole(CASES, role.id), seed, {
+  blind: () => role.id === THERAPIST_ROLE,
+})
+```
+
+Both apps ship this behind one button. `roleDrawLabel(role)` is its label and
+`role.drawNote` is the sentence under it: who is in the room differs per role,
+so the wording is in the role registry with everything else the player reads
+that is not dialogue.
+
 Adding fields to `PatientCase` is safe by construction: `blindIntake` builds a
 fresh object from named fields, so a new field is withheld from a blind card
 by default. If one ever belongs on the card, adding it to `BlindIntake` is a
@@ -213,6 +236,10 @@ The engine's own guards are in `packages/engine/tests/intake.test.ts` and
    panel, no "null", no "undefined".
 4. A blind run restored from a save still withholds both. This is the one that
    matters most, and the reason `blind` is in state rather than in the view.
+5. The draw button opens the run the engine drew, not a fresh game built from
+   the same case: assert the saved `seed` and `rngCursor`, not just the name on
+   the screen. A rebuilt run would look identical and would replay the draw as
+   the session's first weighted branch. `apps/web/tests/draw.test.tsx`.
 5. A run started from the picker is unchanged: the briefing and the complaint
    both render as before.
 6. The reveal appears at `case_closed` after a completed arc AND after a

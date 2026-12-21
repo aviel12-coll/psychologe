@@ -102,6 +102,38 @@ describe('starting a run blind', () => {
     expect(chosen.nodeId).toBe('s1_rupture');
   });
 
+  /**
+   * Drawing somebody and withholding their formulation are two different
+   * things, and the rule that decides the second one lives in `content`
+   * beside the roles, which the engine must not import. Hence a predicate
+   * over the case that was drawn: the caller cannot know which case that is
+   * until the draw has happened.
+   */
+  describe('the blind predicate', () => {
+    it('asks about the case it drew, and follows the answer', () => {
+      const seen: string[] = [];
+      const { state, patientCase } = startBlindRun(ROSTER, SEED_ITAY, {
+        blind: (c) => {
+          seen.push(c.id);
+          return false;
+        },
+      });
+      expect(seen).toEqual([patientCase.id]);
+      expect(state.blind).toBe(false);
+    });
+
+    it('still starts after the draw, blind or not', () => {
+      const sighted = startBlindRun(ROSTER, SEED_ITAY, { blind: () => false });
+      const blind = startBlindRun(ROSTER, SEED_ITAY);
+      expect(sighted.patientCase.id).toBe(blind.patientCase.id);
+      expect(sighted.state.rngCursor).toBe(blind.state.rngCursor);
+    });
+
+    it('is a blind run when nobody says otherwise, which is what the name says', () => {
+      expect(startBlindRun(ROSTER, SEED_ITAY, {}).state.blind).toBe(true);
+    });
+  });
+
   it('replays identically from the seed alone', () => {
     const a = startBlindRun(ROSTER, 9);
     const b = startBlindRun(ROSTER, 9);

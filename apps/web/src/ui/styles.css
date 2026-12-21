@@ -539,6 +539,39 @@ header .btn {
  * `auto-fill` rather than a fixed count, so the phone gets one column and a
  * desktop gets as many as fit without this file naming a breakpoint.
  */
+/*
+ * The draw, and the line that says what it does.
+ *
+ * Air under the header and more under itself than between the button and
+ * its own sentence, so the two read as one offer rather than as a button
+ * and an unrelated remark. The button is full width at the narrow end,
+ * where a short action floating at the start of a line looks like a tag.
+ */
+.draw {
+  margin-top: var(--space-5);
+}
+
+.draw .btn {
+  width: 100%;
+}
+
+.draw p {
+  margin: var(--space-2) 0 0;
+}
+
+/*
+ * The hinge between the two ways in. Enough space above it that it belongs
+ * to the roster rather than to the draw, and none of the air the grid
+ * already puts under it.
+ */
+.or-choose {
+  margin: var(--space-5) 0 0;
+}
+
+.or-choose + .choices {
+  margin-top: var(--space-2);
+}
+
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));

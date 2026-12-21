@@ -40,8 +40,10 @@ import {
   postureFor,
   readCaseSignals,
   reducer,
+  roleDrawLabel,
   roleForCase,
   roleReady,
+  startBlindRun,
   techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type {
@@ -86,8 +88,42 @@ export default function App() {
     const state = load();
     return state && CASES[state.caseId] ? state : null;
   });
-  /** The state a running game was resumed from; null for a fresh game. */
-  const [resuming, setResuming] = useState<GameState | null>(null);
+  /**
+   * A run that already exists when the scene mounts, and why it does.
+   *
+   * Two arrive this way and the state alone cannot tell them apart: a save
+   * the player chose to continue, and a run the draw opened before the
+   * player knew who they were meeting. Both replace the fresh game
+   * `Session` would otherwise build, and both have to force a remount, so
+   * they share one slot rather than being two pieces of state that must
+   * never both be set.
+   */
+  const [entry, setEntry] = useState<{ state: GameState; why: 'resumed' | 'drawn' } | null>(null);
+
+  /**
+   * Press the button, meet whoever is next.
+   *
+   * The draw is the engine's, through `startBlindRun`, for the reason its
+   * docstring gives: the patient is the run's first random draw, so the
+   * game has to start at the cursor after it or the same number would be
+   * read twice. Scoped to the role the player chose, because drawing a
+   * student into a therapy hour is not a surprise, it is a bug.
+   *
+   * Blind only in the therapist's room. Not knowing who walks in is the
+   * whole of the button; withholding the first briefing on top of it is a
+   * clinical formulation in a therapy case and the lesson plan in a
+   * classroom, which is why the engine takes it as a predicate rather than
+   * deciding for everybody.
+   */
+  const drawFor = (role: RoleDefinition) => {
+    const { state, patientCase } = startBlindRun(
+      casesForRole(CASES, role.id),
+      Math.floor(Math.random() * 1e9),
+      { blind: () => role.id === THERAPIST_ROLE },
+    );
+    setEntry({ state, why: 'drawn' });
+    setCaseId(patientCase.id);
+  };
 
   if (caseId) {
     // Leaving a run clears only the case. The role stays chosen, so the way
@@ -95,16 +131,16 @@ export default function App() {
     // somebody who wants to try another student is going anyway.
     return (
       <Session
-        // A resumed run is a different mount: the reducer's initial state is
-        // computed once, so reusing the key would keep the fresh game that
-        // was already built for this case.
-        key={resuming ? `${caseId}:resumed` : caseId}
+        // A resumed or drawn run is a different mount: the reducer's initial
+        // state is computed once, so reusing the key would keep the fresh
+        // game that was already built for this case.
+        key={`${caseId}:${entry?.why ?? 'fresh'}`}
         caseId={caseId}
-        initial={resuming}
+        initial={entry?.state ?? null}
         onExit={() => {
           // The save is deliberately left alone: walking back to the list is
           // not a decision to throw the session away.
-          setResuming(null);
+          setEntry(null);
           setCaseId(null);
         }}
       />
@@ -115,7 +151,7 @@ export default function App() {
       <Resume
         state={saved}
         onContinue={() => {
-          setResuming(saved);
+          setEntry({ state: saved, why: 'resumed' });
           setCaseId(saved.caseId);
           setSaved(null);
         }}
@@ -127,7 +163,20 @@ export default function App() {
     );
   }
   if (roleId) {
-    return <Picker role={getRole(roleId)} onPick={setCaseId} onBack={() => setRoleId(null)} />;
+    const role = getRole(roleId);
+    return (
+      <Picker
+        role={role}
+        onPick={(id) => {
+          // A chosen case builds its own fresh game, so nothing may be left
+          // over from a draw or a resume the player backed out of.
+          setEntry(null);
+          setCaseId(id);
+        }}
+        onDraw={() => drawFor(role)}
+        onBack={() => setRoleId(null)}
+      />
+    );
   }
   return <RolePicker onPick={setRoleId} />;
 }
@@ -200,19 +249,27 @@ function RolePicker({ onPick }: { onPick: (id: RoleId) => void }) {
  * talking to them. That is also the only version of this screen that reads
  * as a game rather than as courseware, which is the brief.
  *
- * Choosing is still the player's. The engine's `startBlindRun` draws a
- * patient for you, and that is a different product: `initGame` takes
- * `{ blind: true }` on a case the player picked, which is the half of blind
- * intake this screen wants. The complaint comes back at the end, through
- * `intakeReveal`, for every run including one that ended in dropout.
+ * Both ways in are on the screen, and the order is the argument. The draw
+ * is first and it is the plain action, because a player who does not know
+ * the roster cannot choose from it in any meaningful sense: picking a name
+ * off a list of strangers is a draw the player performed by hand, with the
+ * added cost of pretending it was a decision. Under it the roster stays,
+ * because the people are the product and a list of them is worth reading,
+ * and because coming back to sit with somebody again is a real intention
+ * and not a worse version of the first button.
+ *
+ * Either way the complaint comes back at the end, through `intakeReveal`,
+ * for every run including one that ended in dropout.
  */
 function Picker({
   role,
   onPick,
+  onDraw,
   onBack,
 }: {
   role: RoleDefinition;
   onPick: (id: string) => void;
+  onDraw: () => void;
   onBack: () => void;
 }) {
   const cases = casesForRole(CASES, role.id);
@@ -229,6 +286,16 @@ function Picker({
           {BACK_TO_ROLES}
         </Button>
       </header>
+      <section className="draw">
+        <Button variant="action" onClick={onDraw}>
+          {roleDrawLabel(role)}
+        </Button>
+        <p className="muted">{role.drawNote}</p>
+      </section>
+      {/* Not a heading: the roster below is the same screen, offered the
+          other way round, and a heading over it would read as a second
+          section of the app. */}
+      <p className="muted or-choose">או שב עם מישהו מסוים:</p>
       <section className="choices">
         {cases.map((c) => {
           const drawn = characterFor(c.id);
@@ -436,7 +503,7 @@ function Session({
   onExit,
 }: {
   caseId: string;
-  /** A resumed save, which replaces the fresh game outright. */
+  /** A run that already exists, resumed or drawn, replacing the fresh game. */
   initial: GameState | null;
   onExit: () => void;
 }) {

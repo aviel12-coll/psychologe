@@ -47,6 +47,16 @@ export type RoleDefinition = {
   /** Heading on the closing screen when every meeting was held. */
   completedTitle: string;
   /**
+   * The line under the draw button: what pressing it gets you.
+   *
+   * The draw is the same in every room, and who is in the room is not:
+   * "מטופל אקראי" in a classroom is wrong, and so is a group called a
+   * person. It also has to say the second half out loud, that you will not
+   * know who it is until you are in front of them, because that is the
+   * point of the button rather than a side effect of it.
+   */
+  drawNote: string;
+  /**
    * The line under the list heading, by how many cases there are. Absent
    * means the therapist's waiting-room sentences (`caseCountLine`), which
    * say "אנשים מחכים" and are wrong in a classroom. Absent counts fall back
@@ -73,6 +83,7 @@ export const ROLES: readonly RoleDefinition[] = [
     observeTitle: 'מה אתה רואה',
     dropoutTitle: { m: 'הוא הפסיק להגיע', f: 'היא הפסיקה להגיע' },
     completedTitle: 'סוף הקשת',
+    drawNote: 'אדם אקראי מהרשימה. מי זה, תדע כשתשב מולו.',
   },
   {
     id: 'teacher',
@@ -85,6 +96,7 @@ export const ROLES: readonly RoleDefinition[] = [
     observeTitle: 'מה אתה רואה',
     dropoutTitle: { m: 'הוא נסגר', f: 'היא נסגרה' },
     completedTitle: 'סוף התרחיש',
+    drawNote: 'תלמיד אקראי מהכיתה. מי זה, תדע כשהשיעור מתחיל.',
     countLines: {
       byCount: { 1: 'תלמיד אחד. השיעור מתחיל בעוד דקה.' },
       other: 'בחר עם מי להתחיל.',
@@ -101,6 +113,7 @@ export const ROLES: readonly RoleDefinition[] = [
     observeTitle: 'מה אתה רואה',
     dropoutTitle: { m: 'הוא הפסיק להגיע', f: 'היא הפסיקה להגיע' },
     completedTitle: 'סוף התהליך',
+    drawNote: 'מתאמן אקראי. מי זה, תדע כשהוא נכנס.',
   },
   {
     id: 'facilitator',
@@ -113,6 +126,7 @@ export const ROLES: readonly RoleDefinition[] = [
     observeTitle: 'מה אתה רואה בחדר',
     dropoutTitle: { m: 'הקבוצה התפרקה', f: 'הקבוצה התפרקה' },
     completedTitle: 'סוף התהליך',
+    drawNote: 'קבוצה אקראית. מה יש בה, תדע בחדר.',
   },
 ];
 
@@ -146,6 +160,19 @@ export function casesForRole(cases: Record<string, PatientCase>, role: RoleId): 
 /** Whether a role has anything to play yet. */
 export function roleReady(cases: Record<string, PatientCase>, role: RoleId): boolean {
   return casesForRole(cases, role).length > 0;
+}
+
+/**
+ * The draw button's label, in the role's word for a meeting.
+ *
+ * Derived rather than a fifth string in every entry, because this one is
+ * derivable without a Hebrew trap: the infinitive does not agree with the
+ * noun that follows it, so "להתחיל" + the role's singular is correct for
+ * פגישה and for מפגש alike. The sentence under the button is not derivable,
+ * which is why `drawNote` is written out per role.
+ */
+export function roleDrawLabel(role: RoleDefinition): string {
+  return `להתחיל ${role.sessionNoun}`;
 }
 
 /** The sentence under a role's list heading. */

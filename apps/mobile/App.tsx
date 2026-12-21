@@ -13,15 +13,19 @@ import {
   THERAPIST_ROLE,
   caseCountLine,
   casesForRole,
+  getRole,
   initGame,
   loadCase,
   postureFor,
   reducer,
+  roleDrawLabel,
   setApiBase,
   setDeviceId,
+  startBlindRun,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
+import { Button } from './src/components/Button';
 import { Card } from './src/components/Card';
 import { Figure } from './src/components/Figure';
 import { Presence } from './src/components/Presence';
@@ -88,8 +92,16 @@ function Root() {
   const [caseId, setCaseId] = useState<string | null>(null);
   /** A save found at launch, if its case still exists in this build. */
   const [saved, setSaved] = useState<GameState | null>(null);
-  /** The state a running game was resumed from; null for a fresh game. */
-  const [resuming, setResuming] = useState<GameState | null>(null);
+  /**
+   * A run that already exists when the scene mounts, and why it does.
+   *
+   * Two arrive this way and the state alone cannot tell them apart: a save
+   * the player chose to continue, and a run the draw opened before they
+   * knew who they were meeting. Both replace the fresh game `Play` would
+   * otherwise build, and both have to force a remount, so they share one
+   * slot rather than being two pieces of state that must never both be set.
+   */
+  const [entry, setEntry] = useState<{ state: GameState; why: 'resumed' | 'drawn' } | null>(null);
   const t = useTheme();
 
   // Read the save once, before deciding what the first screen is. A save for
@@ -167,7 +179,7 @@ function Root() {
         <Resume
           state={saved}
           onContinue={() => {
-            setResuming(saved);
+            setEntry({ state: saved, why: 'resumed' });
             setCaseId(saved.caseId);
             setScreen('playing');
           }}
@@ -183,8 +195,25 @@ function Root() {
       {screen === 'picker' && (
         <Picker
           onPick={(id) => {
-            setResuming(null);
+            // A chosen case builds its own fresh game, so nothing may be
+            // left over from a draw the player backed out of.
+            setEntry(null);
             setCaseId(id);
+            setScreen('playing');
+          }}
+          /*
+           * The draw is the engine's, through `startBlindRun`: the patient
+           * is the run's first random draw, so the game has to start at the
+           * cursor after it or the same number would be read twice. Blind
+           * by default, which is this build's only room.
+           */
+          onDraw={() => {
+            const { state, patientCase } = startBlindRun(
+              THERAPY_CASES,
+              Math.floor(Math.random() * 1e9),
+            );
+            setEntry({ state, why: 'drawn' });
+            setCaseId(patientCase.id);
             setScreen('playing');
           }}
           onCrisis={() => setCrisis(true)}
@@ -193,14 +222,14 @@ function Root() {
 
       {screen === 'playing' && caseId && (
         <Play
-          key={resuming ? `${caseId}:resumed` : caseId}
+          key={`${caseId}:${entry?.why ?? 'fresh'}`}
           caseId={caseId}
-          initial={resuming}
+          initial={entry?.state ?? null}
           onCrisis={() => setCrisis(true)}
           onExit={() => {
             // The save is deliberately left alone: walking back to the case
             // list is not a decision to throw the session away.
-            setResuming(null);
+            setEntry(null);
             setScreen('picker');
           }}
         />
@@ -243,7 +272,18 @@ function Root() {
  */
 const THERAPY_CASES = casesForRole(CASES, THERAPIST_ROLE);
 
-function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
+/** The one role this build offers, and the words it reads in. */
+const THERAPIST = getRole(THERAPIST_ROLE);
+
+function Picker({
+  onPick,
+  onDraw,
+  onCrisis,
+}: {
+  onPick: (id: string) => void;
+  onDraw: () => void;
+  onCrisis: () => void;
+}) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -261,6 +301,21 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
           {caseCountLine(THERAPY_CASES.length)}
         </Text>
       </View>
+      {/*
+        Press it and meet whoever is next.
+
+        First, and the plain action, because choosing from a list of
+        strangers is a draw the player performs by hand while being told it
+        was a decision. The roster stays under it: the people are the
+        product, and coming back to sit with somebody again is a real
+        intention rather than a worse version of this button. Same offer in
+        the same order as the web, and the two screens have to agree.
+      */}
+      <Button label={roleDrawLabel(THERAPIST)} onPress={onDraw} fullWidth />
+      <Text style={[t.type.footnote, rtl, { color: t.muted }]}>{THERAPIST.drawNote}</Text>
+      <Text style={[t.type.footnote, rtl, { color: t.muted, marginTop: spacing.base }]}>
+        או שב עם מישהו מסוים:
+      </Text>
       {THERAPY_CASES.map((c) => {
         const drawn = characterFor(c.id);
         return (

@@ -115,15 +115,39 @@ export function pickCase(
  * and one `Math.random()` at that boundary is what the web build already
  * does to seed a chosen run. Everything downstream of the seed, the
  * patient included, is deterministic.
+ *
+ * ## Why `blind` is a predicate and not a flag
+ *
+ * Drawing somebody and withholding their formulation are two different
+ * things, and only one of them is always right. The withheld first
+ * briefing is a clinician's formulation in a therapy case; in a teacher's
+ * case the same paragraph is the classroom, which lesson and who sits
+ * where, and hiding that hides the room rather than a diagnosis. Both apps
+ * already make that call per case through `roleForCase`.
+ *
+ * The rule therefore cannot live here: roles are content, content imports
+ * the engine, and the engine reaching back is the cycle that keeps the
+ * reducer portable. It cannot be a boolean argument either, because the
+ * caller does not know which case the draw will land on until after the
+ * draw. A predicate over the drawn case is what is left, and it keeps the
+ * one invariant worth encapsulating, that the game starts at the cursor
+ * after the draw, in one place.
+ *
+ * The default is still a fully blind run, which is what the phone asks for
+ * and what the name says.
  */
 export function startBlindRun(
   cases: PatientCase[],
   seed: number,
+  options: { blind?: (c: PatientCase) => boolean } = {},
 ): { state: GameState; patientCase: PatientCase } {
   const { patientCase, cursor } = pickCase(cases, seed);
   return {
     patientCase,
-    state: initGame(patientCase, seed, { blind: true, rngCursor: cursor }),
+    state: initGame(patientCase, seed, {
+      blind: options.blind ? options.blind(patientCase) : true,
+      rngCursor: cursor,
+    }),
   };
 }
 

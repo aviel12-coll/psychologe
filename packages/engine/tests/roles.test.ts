@@ -5,6 +5,7 @@ import {
   THERAPIST_ROLE,
   casesForRole,
   getRole,
+  roleDrawLabel,
   roleForCase,
   roleOf,
   roleCountLine,
@@ -114,6 +115,21 @@ describe('roles registry', () => {
     for (const r of ROLES) {
       for (const [k, v] of Object.entries(r)) expect(v, `${r.id}.${k}`).toBeTruthy();
     }
+  });
+
+  /**
+   * The draw button's label is derived and its sentence is not, which is the
+   * whole of the split: an infinitive does not agree with the noun after
+   * it, so "להתחיל" + the role's singular is correct in every room, while
+   * who is in the room has to be written out.
+   */
+  it('names the draw in each role\'s own words', () => {
+    for (const r of ROLES) {
+      expect(roleDrawLabel(r)).toBe(`להתחיל ${r.sessionNoun}`);
+      expect(r.drawNote.length, `${r.id}.drawNote`).toBeGreaterThan(10);
+    }
+    expect(roleDrawLabel(getRole(THERAPIST_ROLE))).toBe('להתחיל פגישה');
+    expect(roleDrawLabel(getRole('teacher'))).toBe('להתחיל מפגש');
   });
 
   it('a case with no role is a therapist case, so every existing case stays where it was', () => {
