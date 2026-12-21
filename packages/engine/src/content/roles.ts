@@ -38,8 +38,12 @@ export type RoleDefinition = {
   backToList: string;
   /** Heading over the observation panel during a scene. */
   observeTitle: string;
-  /** Heading on the closing screen when the other person walked away. */
-  dropoutTitle: string;
+  /**
+   * Heading on the closing screen when the other person walked away. About
+   * them, so written in both genders: a masculine-only line here was correct
+   * only while the one arc case was a man.
+   */
+  dropoutTitle: { m: string; f: string };
   /** Heading on the closing screen when every meeting was held. */
   completedTitle: string;
   /**
@@ -67,7 +71,7 @@ export const ROLES: readonly RoleDefinition[] = [
     sessionNounPlural: 'פגישות',
     backToList: '← לרשימת המקרים',
     observeTitle: 'מה אתה רואה',
-    dropoutTitle: 'הוא הפסיק להגיע',
+    dropoutTitle: { m: 'הוא הפסיק להגיע', f: 'היא הפסיקה להגיע' },
     completedTitle: 'סוף הקשת',
   },
   {
@@ -79,7 +83,7 @@ export const ROLES: readonly RoleDefinition[] = [
     sessionNounPlural: 'מפגשים',
     backToList: '← לרשימת התלמידים',
     observeTitle: 'מה אתה רואה',
-    dropoutTitle: 'הוא נסגר',
+    dropoutTitle: { m: 'הוא נסגר', f: 'היא נסגרה' },
     completedTitle: 'סוף התרחיש',
     countLines: {
       byCount: { 1: 'תלמיד אחד. השיעור מתחיל בעוד דקה.' },
@@ -95,7 +99,7 @@ export const ROLES: readonly RoleDefinition[] = [
     sessionNounPlural: 'מפגשים',
     backToList: '← לרשימת המתאמנים',
     observeTitle: 'מה אתה רואה',
-    dropoutTitle: 'הוא הפסיק להגיע',
+    dropoutTitle: { m: 'הוא הפסיק להגיע', f: 'היא הפסיקה להגיע' },
     completedTitle: 'סוף התהליך',
   },
   {
@@ -107,7 +111,7 @@ export const ROLES: readonly RoleDefinition[] = [
     sessionNounPlural: 'מפגשים',
     backToList: '← לרשימת הקבוצות',
     observeTitle: 'מה אתה רואה בחדר',
-    dropoutTitle: 'הקבוצה התפרקה',
+    dropoutTitle: { m: 'הקבוצה התפרקה', f: 'הקבוצה התפרקה' },
     completedTitle: 'סוף התהליך',
   },
 ];

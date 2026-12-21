@@ -31,9 +31,9 @@ function roleCard(label: string): HTMLButtonElement {
   return screen.getByRole('button', { name: new RegExp(`^${label}[.,]`) }) as HTMLButtonElement;
 }
 
-/** A case card, by the "name, age." its accessible name starts with. */
+/** A case card, by its accessible name, which is exactly "name, age". */
 function caseCard(name: string, age: number): HTMLElement {
-  return screen.getByRole('button', { name: new RegExp(`^${name}, ${age}\\.`) });
+  return screen.getByRole('button', { name: `${name}, ${age}` });
 }
 
 const READY = ROLES.filter((r) => roleReady(CASES, r.id));
@@ -69,7 +69,7 @@ describe('role selection', () => {
     }
   });
 
-  it('choosing the therapist shows exactly the therapist cases, worded as before', async () => {
+  it('choosing the therapist shows exactly the therapist cases', async () => {
     const user = userEvent.setup();
     render(<App />);
     const therapist = getRole(THERAPIST_ROLE);
@@ -78,11 +78,9 @@ describe('role selection', () => {
     expect(screen.getByRole('heading', { level: 1, name: therapist.pickerTitle })).toBeTruthy();
     const mine = casesForRole(CASES, THERAPIST_ROLE);
     expect(mine.length).toBeGreaterThan(0);
-    for (const c of mine) {
-      const card = caseCard(c.name, c.age);
-      const line = c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`;
-      expect(card.textContent).toContain(line);
-    }
+    // The card is a person and nothing else (see blind.test.tsx); the
+    // appointment wording moved to the doorway screen.
+    for (const c of mine) expect(caseCard(c.name, c.age)).toBeTruthy();
     for (const c of Object.values(CASES).filter((c) => !mine.includes(c))) {
       expect(screen.queryByText(`${c.name}, ${c.age}`)).toBeNull();
     }
@@ -140,5 +138,16 @@ describe('role selection', () => {
     expect(arc).toBeTruthy();
     await user.click(caseCard(arc!.name, arc!.age));
     expect(screen.getByRole('button', { name: 'התחל פגישה 1' })).toBeTruthy();
+  });
+
+  it('a teacher run is not blind: its first briefing is the classroom, not a diagnosis', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(roleCard(getRole('teacher').label));
+    const student = casesForRole(CASES, 'teacher')[0]!;
+    await user.click(caseCard(student.name, student.age));
+    const first = student.sessions[0]!.briefing.split('\n')[0]!;
+    expect(document.body.textContent).toContain(first);
+    expect(screen.getByRole('button', { name: 'התחל מפגש 1' })).toBeTruthy();
   });
 });
