@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach } from 'vitest';
 import {
   CASES,
+  ROLES,
+  THERAPIST_ROLE,
   blindIntake,
+  casesForRole,
+  roleReady,
   briefingFor,
   initGame,
   intakeRevealed,
@@ -25,6 +31,24 @@ import App from '../src/ui/App';
  * them.
  */
 
+afterEach(cleanup);
+
+/**
+ * The picker is the second screen now: the first is the choice of role.
+ * Each ready role's picker is opened in turn, so every case is checked on
+ * the screen that actually lists it.
+ */
+async function openPicker(label: string) {
+  const user = userEvent.setup();
+  const view = render(<App />);
+  await user.click(screen.getByRole('button', { name: new RegExp(`^${label}[.,]`) }));
+  return view;
+}
+const READY = ROLES.filter((r) => roleReady(CASES, r.id));
+
+/** Blind runs are a therapist's; see Session in App.tsx. */
+const THERAPY = casesForRole(CASES, THERAPIST_ROLE);
+
 /** Every clinical string the blind screens are not allowed to render. */
 function secrets() {
   const out: string[] = [];
@@ -36,37 +60,40 @@ function secrets() {
 }
 
 describe('the picker gives nothing away', () => {
-  it('renders no case presenting clause', () => {
-    render(<App />);
+  it.each(READY.map((r) => [r.id, r] as const))('%s: renders no presenting clause', async (_, role) => {
+    await openPicker(role.label);
     const body = document.body.textContent ?? '';
     for (const c of Object.values(CASES)) {
       expect(body, `${c.id} complaint is on the picker`).not.toContain(c.presenting);
     }
   });
 
-  it('renders no referral and no opening line', () => {
-    render(<App />);
+  it.each(READY.map((r) => [r.id, r] as const))('%s: renders no referral', async (_, role) => {
+    await openPicker(role.label);
     const body = document.body.textContent ?? '';
     for (const c of Object.values(CASES)) {
       expect(body, `${c.id} referral is on the picker`).not.toContain(c.referral);
     }
   });
 
-  it('still names every patient, because a blank card is the wrong blind', () => {
-    render(<App />);
-    for (const c of Object.values(CASES)) {
-      // getAllBy, not getBy: the card's own text and the button wrapping it
-      // both match, which is not a duplicate name on screen.
-      expect(screen.getAllByText(`${c.name}, ${c.age}`).length).toBeGreaterThan(0);
-    }
-  });
+  it.each(READY.map((r) => [r.id, r] as const))(
+    '%s: still names every one of its people, because a blank card is the wrong blind',
+    async (_, role) => {
+      await openPicker(role.label);
+      for (const c of casesForRole(CASES, role.id)) {
+        // getAllBy, not getBy: the card's own text and the button wrapping it
+        // both match, which is not a duplicate name on screen.
+        expect(screen.getAllByText(`${c.name}, ${c.age}`).length).toBeGreaterThan(0);
+      }
+    },
+  );
 
-  it('has one pressable per patient', () => {
-    const { container } = render(<App />);
+  it.each(READY.map((r) => [r.id, r] as const))('%s: has one pressable per person', async (_, role) => {
+    const { container } = await openPicker(role.label);
     const choices = container.querySelector('.choices');
     expect(choices).toBeTruthy();
     expect(within(choices as HTMLElement).getAllByRole('button')).toHaveLength(
-      Object.keys(CASES).length,
+      casesForRole(CASES, role.id).length,
     );
   });
 });
@@ -80,7 +107,7 @@ describe('a run started from the picker is blind', () => {
   const blind = (id: string): GameState => initGame(loadCase(id), 1, { blind: true });
 
   it('withholds the first briefing entirely', () => {
-    for (const id of Object.keys(CASES)) {
+    for (const id of THERAPY.map((c) => c.id)) {
       expect(briefingFor(blind(id), loadCase(id)), `${id} briefing leaked`).toBeNull();
     }
   });

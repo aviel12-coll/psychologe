@@ -46,6 +46,11 @@ export type ClassifierInput = {
   choices: Choice[];
   /** The patient's last line, for context. */
   lastPatientLine?: string;
+  /**
+   * The case's role ('therapist', 'teacher', ...), so the model is told who
+   * is speaking to whom. Absent reads as the therapist's on the server.
+   */
+  role?: string;
 };
 
 export interface Classifier {

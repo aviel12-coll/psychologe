@@ -21,8 +21,8 @@ import {
   blindIntake,
   briefingFor,
   postureFor,
-  readSignals,
-  techniqueLabel,
+  readCaseSignals,
+  techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
@@ -183,7 +183,7 @@ export function Session({
     );
   }
 
-  const signals = orderByChannel(readSignals(state, patientCase.voice));
+  const signals = orderByChannel(readCaseSignals(state, patientCase));
   const drawn = characterFor(patientCase.id);
 
   return (
@@ -240,7 +240,7 @@ export function Session({
             who={entry.who}
             tag={
               entry.who === 'therapist' && entry.technique !== null
-                ? techniqueLabel(entry.technique)
+                ? techniqueLabelFor(entry.technique, patientCase)
                 : undefined
             }
             settling={i === settling}

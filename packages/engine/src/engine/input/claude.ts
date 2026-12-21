@@ -32,6 +32,7 @@ export class ApiClassifier implements Classifier {
         body: JSON.stringify({
           text: input.text,
           lastPatientLine: input.lastPatientLine,
+          role: input.role,
           choices: input.choices.map((c) => ({
             id: c.id,
             text: c.text,
