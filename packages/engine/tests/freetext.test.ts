@@ -157,6 +157,33 @@ describe('SAY', () => {
     expect(next.transcript.at(-1)?.text).toContain('לא בטוחה שהבנתי');
   });
 
+  it('names no technique on a turn that matched nothing', () => {
+    // It used to say 'openQuestion' here, which put the label שאלה פתוחה
+    // directly above a patient saying she did not understand the question.
+    // The transcript should not assert a technique in the one case whose
+    // entire meaning is that nobody could name one.
+    const s = atHub();
+    const next = step(s, { type: 'SAY', text: 'היי', classification: said() });
+
+    const mine = next.transcript.at(-2);
+    expect(mine?.who).toBe('therapist');
+    expect(mine?.who === 'therapist' && mine.technique).toBeNull();
+  });
+
+  it('still names the technique on a turn that did match', () => {
+    const s = atHub();
+    const choice = availableChoices(s, noa)[0];
+    if (!choice) throw new Error('the hub offers nothing to match against');
+    const next = step(s, {
+      type: 'SAY',
+      text: 'משהו שמתאים',
+      classification: said({ choiceId: choice.id, confidence: 0.99 }),
+    });
+
+    const mine = next.transcript.find((e) => e.who === 'therapist' && e.text === 'משהו שמתאים');
+    expect(mine?.who === 'therapist' && mine.technique).toBe(choice.technique);
+  });
+
   it('treats a confident match on a move that is not on offer as no match', () => {
     const s = atHub();
     const next = step(s, {

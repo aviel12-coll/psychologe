@@ -313,7 +313,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
                   entry.who + (fitting && i === state.transcript.length - 1 ? ' settling' : '')
                 }
               >
-                {entry.who === 'therapist' && (
+                {entry.who === 'therapist' && entry.technique !== null && (
                   <span className="tag">{techniqueLabel(entry.technique)}</span>
                 )}
                 {entry.text}

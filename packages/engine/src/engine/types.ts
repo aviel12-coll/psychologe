@@ -158,7 +158,16 @@ export type PatientCase = {
 
 export type TranscriptEntry =
   | { who: 'patient' | 'narration'; text: string }
-  | { who: 'therapist'; text: string; technique: TechniqueId };
+  /**
+   * `technique` is null when the turn matched nothing the case authors wrote.
+   *
+   * Null rather than optional, so that both renderers have to say what they
+   * do about it. The reducer used to label these 'openQuestion', which meant
+   * the transcript asserted a technique in the one case where the whole point
+   * is that nobody could name one: the patient says she did not understand
+   * the question, and directly above it the game calls it an open question.
+   */
+  | { who: 'therapist'; text: string; technique: TechniqueId | null };
 
 export type DelayedEffect = { fireAtSession: number; effects: Effect[]; note?: string };
 

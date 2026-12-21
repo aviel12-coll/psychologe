@@ -193,7 +193,8 @@ function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameSta
     ...state,
     transcript: [
       ...state.transcript,
-      { who: 'therapist' as const, text: spoken, technique: 'openQuestion' },
+      // No technique: nothing matched, so there is nothing to name.
+      { who: 'therapist' as const, text: spoken, technique: null },
       { who: 'patient' as const, text: puzzled },
     ],
     vitals: applyDelta(state.vitals, { defenses: 2 }),

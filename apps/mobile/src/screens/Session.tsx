@@ -187,7 +187,11 @@ export function Session({
           <Turn
             key={i}
             who={entry.who}
-            tag={entry.who === 'therapist' ? techniqueLabel(entry.technique) : undefined}
+            tag={
+              entry.who === 'therapist' && entry.technique !== null
+                ? techniqueLabel(entry.technique)
+                : undefined
+            }
             settling={i === settling}
           >
             {entry.text}
