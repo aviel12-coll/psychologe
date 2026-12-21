@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, ActivityIndicator } from 'react-native';
 import type { ViewStyle, TextStyle } from 'react-native';
-import { HIT, rtlCenter, useTheme, spacing, radius, typography, duration } from '../theme';
+import { HIT, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -42,28 +42,40 @@ export function Button({
     fontWeight: '600',
   };
 
+  /*
+   * Buttons are ink, not accent.
+   *
+   * A button is a control, not a trace of anything the player did, and the
+   * accent in this design means exactly one thing: the player's own mark on
+   * the session. Colouring every button with it empties it of that meaning,
+   * which is how an accent stops being readable as one.
+   *
+   * `danger` is the exception and stays reserved: it is on the way to real
+   * help and nowhere else.
+   */
   let bgColor = 'transparent';
   let textColor = t.fg;
   let borderColor = 'transparent';
 
   switch (variant) {
     case 'primary':
-      bgColor = t.primary;
-      textColor = '#FFFFFF';
+      bgColor = t.fg;
+      textColor = t.bg;
+      borderColor = t.fg;
       break;
     case 'secondary':
-      bgColor = t.bgElevated;
+      bgColor = t.surface;
       textColor = t.fg;
-      borderColor = t.border;
+      borderColor = t.line;
       break;
     case 'outline':
       bgColor = 'transparent';
-      textColor = t.primary;
-      borderColor = t.primary;
+      textColor = t.fg;
+      borderColor = t.lineStrong;
       break;
     case 'ghost':
       bgColor = 'transparent';
-      textColor = t.fgSecondary;
+      textColor = t.muted;
       break;
     case 'danger':
       bgColor = 'transparent';
@@ -72,7 +84,21 @@ export function Button({
       break;
   }
 
-  const opacity = disabled || loading ? 0.5 : 1;
+  /*
+   * A disabled ink button cannot just be the ink button at half opacity:
+   * that is a mid-grey slab, which reads as a button someone chose to make
+   * grey rather than as one that is off. Off is a sunken surface with a
+   * hairline, which is what an empty, inactive thing looks like everywhere
+   * else here. Loading keeps the ink, because the button is still working.
+   */
+  const off = disabled && !loading;
+  if (off && variant === 'primary') {
+    bgColor = t.sunken;
+    textColor = t.faint;
+    borderColor = t.line;
+  }
+
+  const opacity = off && variant !== 'primary' ? 0.5 : 1;
 
   return (
     <Pressable

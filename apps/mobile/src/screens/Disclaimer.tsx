@@ -36,7 +36,7 @@ export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCri
 
       <View style={s.section}>
         <Text style={[s.heading, rtl, { color: t.fg }]}>מה זה לא</Text>
-        <Text style={[s.body, rtl, { color: t.fgSecondary }]}>
+        <Text style={[s.body, rtl, { color: t.fgQuiet }]}>
           לא כלי הדרכה קליני, לא תחליף להכשרה או להדרכה, ולא כלי סינון. אין
           להשתמש בו כדי להעריך אדם אמיתי — לא אחר, ולא את עצמך.
         </Text>
@@ -44,7 +44,7 @@ export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCri
 
       <View style={s.section}>
         <Text style={[s.heading, rtl, { color: t.fg }]}>על המספרים</Text>
-        <Text style={[s.body, rtl, { color: t.fgSecondary }]}>
+        <Text style={[s.body, rtl, { color: t.fgQuiet }]}>
           המשחק מציג מצבים קליניים במונחים מדויקים, וזה עלול להיראות סמכותי
           יותר ממה שהוא. חלק מהמושגים מבוססים על כלים אמיתיים ומתועדים — PHQ-9,
           סולם קולומביה. כל המספרים שמניעים את המשחק עצמו הומצאו לצורך עיצוב
@@ -54,7 +54,7 @@ export function Disclaimer({ onAccept, onCrisis }: { onAccept: () => void; onCri
 
       <View style={s.section}>
         <Text style={[s.heading, rtl, { color: t.fg }]}>תוכן</Text>
-        <Text style={[s.body, rtl, { color: t.fgSecondary }]}>
+        <Text style={[s.body, rtl, { color: t.fgQuiet }]}>
           המשחק עוסק בדיכאון ובמחשבות אובדניות. אם הנושא קרוב אליך עכשיו, יש כאן
           מספרים של עזרה אמיתית — והם זמינים מכל מסך.
         </Text>
