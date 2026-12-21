@@ -33,6 +33,7 @@ import type {
   GameState,
   IdeationLevel,
   SeverityBand,
+  Voice,
 } from '@therapy-sim/engine';
 
 /**
@@ -220,6 +221,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
           <Composer
             choices={choices}
+            voice={patientCase.voice ?? 'm'}
             lastPatientLine={lastPatientLine(state)}
             onSay={(text, classification) => dispatch({ type: 'SAY', text, classification })}
             onEnd={assessment ? undefined : () => dispatch({ type: 'END_SESSION' })}
@@ -268,11 +270,26 @@ const classifier = createClassifier({
  */
 function Composer({
   choices,
+  voice,
   lastPatientLine,
   onSay,
   onEnd,
 }: {
   choices: Choice[];
+  /**
+   * The patient's grammatical gender.
+   *
+   * Hebrew inflects the second person, so the prompt in this box cannot be
+   * written once. It said "מה אתה אומר לה?" for every case, which is wrong
+   * for two of the three and was the first thing on screen in Itay's
+   * session. The engine already carries `voice` and the signals panel
+   * already uses it; only this string was missed.
+   *
+   * The phone app sidesteps it with a genderless phrasing. Inflecting is
+   * better: addressing a patient by the right gender is the kind of detail
+   * that decides whether the scene reads as a conversation.
+   */
+  voice: Voice;
   lastPatientLine: string | undefined;
   onSay: (text: string, classification: Classification) => void;
   onEnd?: () => void;
@@ -299,7 +316,7 @@ function Composer({
         value={text}
         rows={3}
         autoFocus
-        placeholder="מה אתה אומר לה?"
+        placeholder={voice === 'f' ? 'מה אתה אומר לה?' : 'מה אתה אומר לו?'}
         disabled={busy}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
