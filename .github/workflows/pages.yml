@@ -69,6 +69,26 @@ jobs:
           # silently serve a site with every asset 404ing.
           PAGES_BASE: ${{ steps.pages.outputs.base_path }}/
 
+          # Where the deployed page looks for /api/classify and /api/respond.
+          #
+          # A repository *variable*, not a secret, and deliberately: this URL
+          # is readable in the network tab of the deployed site, so a secret
+          # would protect nothing. Worse, GitHub masks secrets in logs, which
+          # would turn a wrong value from a one-line diagnosis into a guess.
+          # The API key is the secret here, and it never leaves Cloudflare.
+          #
+          # Unset, this expands to the empty string, which `main.tsx` reads as
+          # "same origin as the page". On Pages that means no API and the
+          # offline classifier: today's behaviour, deliberately kept as the
+          # default so that deploying the Worker is what changes the site, and
+          # not deploying it changes nothing.
+          #
+          # Set it once the Worker is live:
+          #   Settings > Secrets and variables > Actions > Variables
+          #   API_BASE = https://therapy-sim-api.<subdomain>.workers.dev
+          # See docs/deploy.md.
+          VITE_API_BASE: ${{ vars.API_BASE }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
