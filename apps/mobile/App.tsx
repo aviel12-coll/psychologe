@@ -9,7 +9,9 @@ import {
 import Constants from 'expo-constants';
 import {
   CASES,
+  THERAPIST_ROLE,
   caseCountLine,
+  casesForRole,
   initGame,
   loadCase,
   openingLine,
@@ -227,6 +229,18 @@ function Root() {
  * whatever the cards under it say, because the heading is what tells you
  * which kind of thing you are looking at.
  */
+/**
+ * The phone lists the therapist's cases only.
+ *
+ * Other roles (a teacher's student, and the coach and facilitator still in
+ * preparation) are on the web build, which has the role screen. The phone
+ * does not get one yet because nobody can run it from here to check it, and
+ * an untested first screen on the build headed for the App Store is worse
+ * than a missing one. Filtering keeps a student from appearing in a list
+ * headed "מי מחכה" in the meantime.
+ */
+const THERAPY_CASES = casesForRole(CASES, THERAPIST_ROLE);
+
 function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -242,10 +256,10 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       <View style={s.pickerHead}>
         <Text style={[t.type.title1, rtl, { color: t.fg }]}>מי מחכה</Text>
         <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
-          {caseCountLine(Object.keys(CASES).length)}
+          {caseCountLine(THERAPY_CASES.length)}
         </Text>
       </View>
-      {Object.values(CASES).map((c) => {
+      {THERAPY_CASES.map((c) => {
         const opening = openingLine(c);
         return (
           <Pressable

@@ -17,8 +17,8 @@ import {
   createClassifier,
   isAssessment,
   lastExchange,
-  readSignals,
-  techniqueLabel,
+  readCaseSignals,
+  techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
@@ -147,7 +147,7 @@ export function Session({
     );
   }
 
-  const signals = orderByChannel(readSignals(state, patientCase.voice));
+  const signals = orderByChannel(readCaseSignals(state, patientCase));
 
   return (
     // The view starts at the top of the window, so the keyboard's overlap is
@@ -189,7 +189,7 @@ export function Session({
             who={entry.who}
             tag={
               entry.who === 'therapist' && entry.technique !== null
-                ? techniqueLabel(entry.technique)
+                ? techniqueLabelFor(entry.technique, patientCase)
                 : undefined
             }
             settling={i === settling}

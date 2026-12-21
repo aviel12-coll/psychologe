@@ -13,20 +13,29 @@ import {
   IMPAIRMENT_LABEL,
   DISPOSITION_LABEL,
   IDEATION_LABEL,
+  MECHANIC_NOTE,
   PHQ9_ITEMS,
+  ROLES,
+  BACK_TO_ROLES,
+  THERAPIST_ROLE,
   TIER_LABEL,
   apiRephrase,
   availableChoices,
   caseCountLine,
+  caseDebrief,
+  casesForRole,
   createClassifier,
+  getRole,
   initGame,
   isAssessment,
   lastExchange,
   loadCase,
   openingLine,
-  readSignals,
+  readCaseSignals,
   reducer,
-  techniqueLabel,
+  roleForCase,
+  roleReady,
+  techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type {
   Action,
@@ -37,6 +46,9 @@ import type {
   Impairment,
   GameState,
   IdeationLevel,
+  PatientCase,
+  RoleDefinition,
+  RoleId,
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
@@ -49,9 +61,73 @@ import { Presence } from './Presence';
  * a component cannot be tested.
  */
 export default function App() {
+  const [roleId, setRoleId] = useState<RoleId | null>(null);
   const [caseId, setCaseId] = useState<string | null>(null);
-  if (!caseId) return <Picker onPick={setCaseId} />;
-  return <Session key={caseId} caseId={caseId} onExit={() => setCaseId(null)} />;
+
+  if (caseId) {
+    // Leaving a run clears only the case. The role stays chosen, so the way
+    // out of a scene is the list of people in that same room, which is where
+    // somebody who wants to try another student is going anyway.
+    return <Session key={caseId} caseId={caseId} onExit={() => setCaseId(null)} />;
+  }
+  if (roleId) {
+    return <Picker role={getRole(roleId)} onPick={setCaseId} onBack={() => setRoleId(null)} />;
+  }
+  return <RolePicker onPick={setRoleId} />;
+}
+
+/**
+ * Who the player is practising to be, before who they are practising with.
+ *
+ * The first screen, and so it inherits the two things the case list used to
+ * carry for being first: the fiction disclaimer and the crisis note. The
+ * crisis note in particular has to be on the page before anybody opens a
+ * case, whichever role they are about to pick.
+ *
+ * Every role in the registry is shown, including the ones with nothing to
+ * play yet. Those are disabled rather than hidden: a list that grows a new
+ * button one day reads as a surprise, a button that was always there and
+ * stops saying "בהכנה" reads as the product keeping a promise. Whether a role
+ * is ready is the engine's answer, not this component's.
+ */
+function RolePicker({ onPick }: { onPick: (id: RoleId) => void }) {
+  return (
+    <main>
+      <header>
+        <h1>באיזה תפקיד להתאמן</h1>
+        <p className="muted">
+          כל תפקיד הוא חדר אחר ואנשים אחרים. מה שנבדק בכולם דומה: קשב, תזמון, ומה עושים עם
+          מה ששומעים.
+        </p>
+        <p className="fiction">בדיה. לא כלי הדרכה קליני.</p>
+      </header>
+      <section className="choices">
+        {ROLES.map((role) => {
+          const ready = roleReady(CASES, role.id);
+          return (
+            <Button
+              key={role.id}
+              variant="case"
+              disabled={!ready}
+              onClick={() => onPick(role.id)}
+              // One sentence for a screen reader, including the reason a
+              // disabled card cannot be pressed, which otherwise is only
+              // said by its colour and a small word at its foot.
+              aria-label={ready ? `${role.label}. ${role.blurb}` : `${role.label}, בהכנה. ${role.blurb}`}
+            >
+              <span className="role-head">
+                <strong>{role.label}</strong>
+                {!ready && <span className="role-soon">בהכנה</span>}
+              </span>
+              <span className="role-blurb">{role.blurb}</span>
+            </Button>
+          );
+        })}
+      </section>
+      <CrisisNote />
+      <Appearance />
+    </main>
+  );
 }
 
 /**
@@ -77,19 +153,31 @@ export default function App() {
  * sentence and the letter on the mark, come from the engine rather than
  * from a second copy of the phone's versions.
  */
-function Picker({ onPick }: { onPick: (id: string) => void }) {
+function Picker({
+  role,
+  onPick,
+  onBack,
+}: {
+  role: RoleDefinition;
+  onPick: (id: string) => void;
+  onBack: () => void;
+}) {
+  const cases = casesForRole(CASES, role.id);
   return (
     <main>
       <header>
-        <h1>מי מחכה</h1>
-        <p className="muted">{caseCountLine(Object.keys(CASES).length)}</p>
-        {/* The web has no disclaimer screen to carry this, so the picker
-            does, and it stays above the first card rather than beside the
-            title where it read as a tagline. */}
+        <h1>{role.pickerTitle}</h1>
+        <p className="muted">{caseCountLine(cases.length)}</p>
+        {/* Said again here, not only on the role screen: this is the screen
+            with people on it, and it stays above the first card rather than
+            beside the title where it read as a tagline. */}
         <p className="fiction">בדיה. לא כלי הדרכה קליני.</p>
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          {BACK_TO_ROLES}
+        </Button>
       </header>
       <section className="choices">
-        {Object.values(CASES).map((c) => {
+        {cases.map((c) => {
           const opening = openingLine(c);
           return (
             <Button
@@ -113,9 +201,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
               {opening && <span className="case-quote">{`״${opening}״`}</span>}
 
               <span className="case-clinical">
-                {c.mode === 'assessment'
-                  ? 'פגישת הערכה'
-                  : `קשת של ${c.sessions.length} פגישות`}
+                {appointmentLine(c, role)}
                 {' · '}
                 {c.presenting}
               </span>
@@ -127,6 +213,23 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
       <Appearance />
     </main>
   );
+}
+
+/**
+ * How many meetings a case is, in its role's word for a meeting.
+ *
+ * The therapist's wording is kept verbatim, because that is what the three
+ * existing cases have always said. Other roles get a digit and the role's
+ * plural noun: a digit sidesteps the number agreeing in gender with the
+ * noun, which is where a generated Hebrew count goes wrong.
+ */
+function appointmentLine(c: PatientCase, role: RoleDefinition): string {
+  if (role.id === THERAPIST_ROLE) {
+    return c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`;
+  }
+  const n = c.sessions.length;
+  if (n === 1) return role.sessionNoun;
+  return `${n} ${role.sessionNounPlural}`;
 }
 
 /**
@@ -219,6 +322,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
   );
 
   const choices = availableChoices(state, patientCase);
+  const role = roleForCase(patientCase);
   const plan = patientCase.sessions[state.sessionIndex];
   const assessment = isAssessment(patientCase);
 
@@ -269,7 +373,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
         </h1>
         <p className="muted">{patientCase.presenting}</p>
         <Button variant="ghost" size="sm" onClick={onExit}>
-          ← לרשימת המקרים
+          {role.backToList}
         </Button>
       </header>
 
@@ -288,7 +392,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
           <h2>תדרוך</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{plan?.briefing}</p>
           <Button onClick={() => dispatch({ type: 'START_SESSION' })}>
-            {assessment ? 'להתחיל' : `התחל פגישה ${state.sessionIndex + 1}`}
+            {assessment ? 'להתחיל' : `התחל ${role.sessionNoun} ${state.sessionIndex + 1}`}
           </Button>
         </section>
       )}
@@ -296,9 +400,9 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
       {state.phase === 'in_session' && (
         <>
           <section className="card signals">
-            <h2>מה אתה רואה</h2>
+            <h2>{role.observeTitle}</h2>
             <ul>
-              {readSignals(state, patientCase.voice).map((s, i) => (
+              {readCaseSignals(state, patientCase).map((s, i) => (
                 <li key={i}>{s.text}</li>
               ))}
             </ul>
@@ -314,7 +418,7 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
                 }
               >
                 {entry.who === 'therapist' && entry.technique !== null && (
-                  <span className="tag">{techniqueLabel(entry.technique)}</span>
+                  <span className="tag">{techniqueLabelFor(entry.technique, patientCase)}</span>
                 )}
                 {entry.text}
               </p>
@@ -336,16 +440,74 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
       {state.phase === 'debrief' && <Debrief state={state} />}
 
       {state.phase === 'case_closed' && (
-        <section className="card">
-          <h2>{state.outcome === 'dropout' ? 'הוא הפסיק להגיע' : 'סוף הקשת'}</h2>
-          <ul>
-            {state.sessionNotes.map((n, i) => (
-              <li key={i}>{n}</li>
-            ))}
-          </ul>
-        </section>
+        <>
+          <section className="card">
+            <h2>{state.outcome === 'dropout' ? role.dropoutTitle : role.completedTitle}</h2>
+            <ul>
+              {state.sessionNotes.map((n, i) => (
+                <li key={i}>{n}</li>
+              ))}
+            </ul>
+          </section>
+          <CaseFeedback state={state} patientCase={patientCase} />
+        </>
       )}
     </main>
+  );
+}
+
+/**
+ * The end of a run, for a case that wrote its own feedback.
+ *
+ * Every line is the engine's: `caseDebrief` decides what was strong, what to
+ * try differently and what was going on underneath, and this only lays it
+ * out. It returns null for the therapy cases, which already end on their own
+ * screens, so for them this renders nothing and their ending is unchanged.
+ *
+ * The move tally is counts of what the player did, and says so beside it:
+ * a number on an ending screen reads as a score unless something stops it.
+ */
+function CaseFeedback({ state, patientCase }: { state: GameState; patientCase: PatientCase }) {
+  const debrief = caseDebrief(state, patientCase);
+  if (!debrief) return null;
+
+  const lists: [string, string[]][] = [
+    ['מה עבד', debrief.strengths],
+    ['מה אפשר לנסות אחרת', debrief.growth],
+    ['מה היה שם', debrief.insights],
+  ];
+
+  return (
+    <section className="card feedback" aria-label="משוב">
+      <p className="feedback-headline">{debrief.headline}</p>
+      {lists.map(
+        ([title, items]) =>
+          items.length > 0 && (
+            <div key={title}>
+              <h2>{title}</h2>
+              <ul>
+                {items.map((t, i) => (
+                  <li key={i}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          ),
+      )}
+      {debrief.tally.length > 0 && (
+        <div>
+          <h2>מה עשית</h2>
+          <ul className="tally">
+            {debrief.tally.map((t) => (
+              <li key={t.id}>
+                <span>{t.label}</span>
+                <span className="muted">{t.count}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="muted">{MECHANIC_NOTE}</p>
+        </div>
+      )}
+    </section>
   );
 }
 
