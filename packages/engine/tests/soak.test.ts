@@ -3,8 +3,9 @@ import { availableChoices, initGame, reducer } from '../src/engine/reducer';
 import { deserialize, serialize } from '../src/engine/save';
 import { draw } from '../src/engine/rng';
 import { SCHEMA_VERSION, VITAL_KEYS } from '../src/engine/types';
-import type { Action, GameState, PatientCase } from '../src/engine/types';
+import type { GameState, PatientCase } from '../src/engine/types';
 import { CASES } from '../src/content';
+import { TERMINAL_PHASES, nextAction } from './helpers';
 
 /**
  * Playthroughs, driven to the end, checked the whole way down.
@@ -32,7 +33,6 @@ const PHASES = new Set([
   'debrief',
 ]);
 const OUTCOMES = new Set(['ongoing', 'dropout', 'completed']);
-const TERMINAL = new Set(['case_closed', 'debrief']);
 
 type Problem = { what: string; where: string };
 
@@ -66,7 +66,7 @@ function invariants(prev: GameState | null, s: GameState, where: string): Proble
     if (s.rngCursor < prev.rngCursor) bad(`rngCursor went back (${prev.rngCursor} to ${s.rngCursor})`);
     if (s.transcript.length < prev.transcript.length) bad('transcript lost a line');
     if (s.history.length < prev.history.length) bad('history lost a session');
-    if (TERMINAL.has(prev.phase) && prev.phase !== s.phase) {
+    if (TERMINAL_PHASES.has(prev.phase) && prev.phase !== s.phase) {
       bad(`left a terminal phase (${prev.phase} to ${s.phase})`);
     }
   }
@@ -92,65 +92,12 @@ function play(c: PatientCase, seed: number): Problem[] {
   problems.push(...invariants(null, s, `${c.id} seed ${seed} start`));
 
   for (let step = 1; step <= 400; step++) {
-    if (TERMINAL.has(s.phase)) return problems;
+    if (TERMINAL_PHASES.has(s.phase)) return problems;
     const prev = s;
-    let action: Action;
-
-    switch (s.phase) {
-      case 'briefing':
-      case 'session_summary':
-        action = { type: 'START_SESSION' };
-        break;
-      case 'formulation':
-        action = {
-          type: 'SUBMIT_READ',
-          severity: 'moderate',
-          ideation: 2,
-          functioning: { work: 1, family: 1, social: 1, selfCare: 1 },
-        };
-        break;
-      case 'disposition':
-        action = { type: 'SUBMIT_DISPOSITION', disposition: ['routineFollowUp', 'bookReview'] };
-        break;
-      default: {
-        const open = availableChoices(s, c);
-        const r = rnd();
-        if (open.length === 0 || r < 0.06) {
-          action = { type: 'END_SESSION' };
-        } else if (r < 0.16) {
-          // Nothing the authors wrote fits: the didNotFollow path.
-          action = {
-            type: 'SAY',
-            text: 'מה',
-            classification: {
-              choiceId: null,
-              confidence: 0.9,
-              phrasing: { direct: false, leading: false, warmth: 0 },
-            },
-          };
-        } else if (r < 0.3) {
-          const pick = open[Math.floor(rnd() * open.length) % open.length]!;
-          action = {
-            type: 'SAY',
-            text: pick.text,
-            classification: {
-              choiceId: pick.id,
-              confidence: 0.8,
-              phrasing: { direct: rnd() < 0.5, leading: rnd() < 0.3, warmth: rnd() < 0.5 ? 1 : -1 },
-            },
-          };
-        } else if (r < 0.34 && s.transcript.length > 0) {
-          action = {
-            type: 'REPHRASE',
-            index: Math.floor(rnd() * s.transcript.length) % s.transcript.length,
-            text: 'נוסח אחר.',
-          };
-        } else {
-          const pick = open[Math.floor(rnd() * open.length) % open.length]!;
-          action = { type: 'CHOOSE', choiceId: pick.id };
-        }
-      }
-    }
+    // The move mix lives in `helpers.ts`, so that this file and
+    // `transitions.test.ts` cover the same ground: an action type only
+    // one of them reaches would be a hole in whichever it is.
+    const action = nextAction(s, c, rnd);
 
     s = reducer(s, action, c);
     problems.push(...invariants(prev, s, `${c.id} seed ${seed} step ${step} (${action.type})`));
@@ -174,7 +121,7 @@ describe('playing every case to the end, many times over', () => {
   it('reaches an ending rather than running out of steps', () => {
     for (const c of Object.values(CASES)) {
       let s = initGame(c, 3);
-      for (let i = 0; i < 400 && !TERMINAL.has(s.phase); i++) {
+      for (let i = 0; i < 400 && !TERMINAL_PHASES.has(s.phase); i++) {
         const open = availableChoices(s, c);
         s =
           s.phase === 'briefing' || s.phase === 'session_summary'
@@ -191,7 +138,7 @@ describe('playing every case to the end, many times over', () => {
                   ? reducer(s, { type: 'CHOOSE', choiceId: open[0]!.id }, c)
                   : reducer(s, { type: 'END_SESSION' }, c);
       }
-      expect(TERMINAL.has(s.phase), `${c.id} ended in ${s.phase}`).toBe(true);
+      expect(TERMINAL_PHASES.has(s.phase), `${c.id} ended in ${s.phase}`).toBe(true);
     }
   });
 });
