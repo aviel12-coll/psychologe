@@ -10,7 +10,7 @@ import { Card } from '../components/Card';
  * Two reasons, and the second is the one that actually matters. App Review
  * will look hard at an app that simulates suicide-risk assessment, and this
  * is what tells them what it is. But a precise numeric system reads as
- * authoritative whether or not it has earned it — that is the same concern
+ * authoritative whether or not it has earned it: that is the same concern
  * SOURCES.md exists for, and on a phone, with no repository to read, this
  * screen is the only place it can be said.
  */

@@ -6,7 +6,7 @@ import type { IdeationLevel, ItemScore } from './types';
  * This is the hinge between the two modes. Asking is necessary but not
  * sufficient: a patient who does not trust you yet minimizes, and minimizes
  * most on the things that cost most to say. So the supportive work from the
- * therapy arc is not a warm-up before the real assessment — it *is* what
+ * therapy arc is not a warm-up before the real assessment: it *is* what
  * determines whether the assessment is accurate.
  *
  * Clinically this direction is uncontroversial. The curve itself is
@@ -29,12 +29,12 @@ export function opennessOf(alliance: number): number {
  * thing in the room.
  */
 export const SENSITIVITY = {
-  /** Sleep, appetite, energy — easy to report, nobody is ashamed of them. */
+  /** Sleep, appetite, energy: easy to report, nobody is ashamed of them. */
   somatic: 0.15,
-  /** Mood and interest — ordinary, but still a disclosure. */
+  /** Mood and interest: ordinary, but still a disclosure. */
   mood: 0.3,
   /**
-   * Not coping. Harder to say than bad sleep, easier than worthlessness —
+   * Not coping. Harder to say than bad sleep, easier than worthlessness,
    * and the people most likely to understate it are the ones holding
    * everything together at a cost, which is exactly who it matters for.
    */

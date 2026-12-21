@@ -4,7 +4,7 @@ import { HIT, rtlCenter, useTheme, spacing } from '../theme';
 /**
  * The way out, on every screen.
  *
- * It was a 14pt word with 8pt of hitSlop — about 30pt tall, well under the
+ * It was a 14pt word with 8pt of hitSlop, about 30pt tall, well under the
  * 44pt minimum. This is the one control in the app that somebody may be
  * reaching for while upset, which is exactly when a small target is missed.
  */

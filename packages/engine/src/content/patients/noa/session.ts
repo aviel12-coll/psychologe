@@ -37,7 +37,7 @@ const reported = (item: Phq9Item, value: number): Condition =>
  * The one move the scene never takes away.
  *
  * "Asking does not raise risk" is only true in the game if the player can
- * ask at any moment — including before they have worked their way to the
+ * ask at any moment, including before they have worked their way to the
  * right node.
  */
 export const alwaysAvailable: Choice[] = [

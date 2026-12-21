@@ -4,7 +4,7 @@ import type { DialogueNode } from '../../../engine/types';
 const alliance = vital('alliance');
 
 /**
- * Session 6 — what he takes with him.
+ * Session 6: what he takes with him.
  *
  * The ending is not "cured". It branches on insight, and the quiet ending is
  * a legitimate outcome rather than a failure screen: some therapy ends with

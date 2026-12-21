@@ -10,8 +10,8 @@ import { Button } from '../src/ui/Button';
  * Neither of the two tidier routes works here. `import.meta.url` is an http
  * URL under the jsdom environment, so there is no file path to resolve
  * against, and `?raw` comes back empty because vitest stubs stylesheet
- * imports out by default. Both failures are silent — an empty string passes a
- * "contains no physical properties" assertion perfectly — so the length check
+ * imports out by default. Both failures are silent (an empty string passes a
+ * "contains no physical properties" assertion perfectly), so the length check
  * below is load-bearing, not defensive noise.
  */
 const STYLESHEET = resolve(process.cwd(), 'apps/web/src/ui/styles.css');
@@ -31,7 +31,7 @@ const CSS = readFileSync(STYLESHEET, 'utf8');
  * stores `padding-inline-start` verbatim and never resolves it onto
  * `padding-left` or `padding-right`, so the computed physical sides come back
  * `0` whatever the direction is, and a rule written with `padding-left` would
- * look identical to one written correctly. Verified, not assumed — a probe in
+ * look identical to one written correctly. Verified, not assumed: a probe in
  * jsdom 29 returns `padding-inline-start: "12px"` with `padding-left: "0"`.
  *
  * So the assertion moves up a level, to the contract that makes the computed
@@ -86,7 +86,7 @@ describe('right-to-left', () => {
   it('writes the button edges logically', () => {
     const rules = declarations(CSS);
 
-    // Not just "no physical properties" — the button rules really do set an
+    // Not just "no physical properties": the button rules really do set an
     // edge, so the absence above is a choice and not an empty ruleset. If
     // these ever stop appearing, the test above has nothing left to guard.
     expect(rules).toMatch(/\.btn-ghost\s*\{[^}]*padding-inline\s*:/);

@@ -39,7 +39,7 @@ import { Button } from './Button';
 
 /**
  * Deliberately plain. The engine is the product; this exists so the model can
- * be played and felt, and nothing here holds game logic — a rule that lives in
+ * be played and felt, and nothing here holds game logic: a rule that lives in
  * a component cannot be tested.
  */
 export default function App() {
@@ -79,7 +79,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
  *
  * On the phone this is a screen of its own, one tap from anywhere. Here it is
  * at the foot of the picker, because the web build is a development tool with
- * one route and no chrome to hang a button on — but it is on the page before
+ * one route and no chrome to hang a button on, but it is on the page before
  * anyone opens a case, not behind anything.
  *
  * The list comes from the engine so the two builds cannot disagree about a
@@ -266,7 +266,7 @@ const classifier = createClassifier({
  * The player writes their own line.
  *
  * Classification happens here, outside the reducer, because it is async and
- * may call the network. The reducer receives the verdict as data — which is
+ * may call the network. The reducer receives the verdict as data, which is
  * what lets the whole game stay testable without a model in the loop.
  */
 function Composer({

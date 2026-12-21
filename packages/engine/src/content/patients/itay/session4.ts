@@ -4,7 +4,7 @@ import type { DialogueNode } from '../../../engine/types';
 const alliance = vital('alliance');
 
 /**
- * Session 4 — the father, as a person rather than as a slogan.
+ * Session 4: the father, as a person rather than as a slogan.
  *
  * The emotional centre of the arc. Two routes through: the anger route and
  * the excuse route, which converge on the same quieter truth. Which one a

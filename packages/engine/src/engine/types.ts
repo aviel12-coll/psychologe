@@ -1,4 +1,4 @@
-/** Core domain types. Pure data — everything here must be JSON-serializable. */
+/** Core domain types. Pure data: everything here must be JSON-serializable. */
 
 import type {
   ClinicalTruth,
@@ -20,7 +20,7 @@ export const SCHEMA_VERSION = 2;
 
 /** The hidden model of the patient. The player never sees these numbers. */
 export type Vitals = {
-  /** Therapeutic alliance. The central resource — most things gate on it. */
+  /** Therapeutic alliance. The central resource: most things gate on it. */
   alliance: number;
   /** How activated the patient is right now. */
   distress: number;
@@ -146,7 +146,7 @@ export type PatientCase = {
    * Moves offered at every node, on top of whatever the scene allows.
    *
    * This exists for one move in particular: the direct question about
-   * suicide. "Never gated" has to mean never — gating it behind reaching the
+   * suicide. "Never gated" has to mean never: gating it behind reaching the
    * right node is still gating, and it let a player ask the most important
    * question in the simulation and have it silently counted as something
    * else.
@@ -209,7 +209,7 @@ export type GameState = {
 
   /* Assessment mode. Undefined in an arc case. */
   findings?: Findings;
-  /** The alliance when the session ended — what the patient was willing to say. */
+  /** The alliance when the session ended: what the patient was willing to say. */
   allianceAtAssessment?: number;
   /** The player's committed read, before they choose what to do. */
   read?: {

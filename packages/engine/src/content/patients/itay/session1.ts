@@ -3,7 +3,7 @@ import type { DialogueNode } from '../../../engine/types';
 
 const alliance = vital('alliance');
 
-/** Session 1 — why he is here, and the sentence his father left him with. */
+/** Session 1: why he is here, and the sentence his father left him with. */
 export const session1: Record<string, DialogueNode> = {
   s1_open: {
     id: 's1_open',
@@ -135,7 +135,7 @@ export const session1: Record<string, DialogueNode> = {
         text: 'אתה מדבר על זה כאילו עשית משהו רע. לא עשית.',
         technique: 'confrontation',
         topic: 'shame',
-        // A confrontation this early is mostly a rupture — but not always.
+        // A confrontation this early is mostly a rupture, but not always.
         // Weighted, so the player cannot memorize the outcome.
         next: {
           kind: 'weighted',

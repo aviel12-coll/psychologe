@@ -33,7 +33,7 @@ function addOnce(list: string[], id: string): string[] {
 /**
  * Assessment probes.
  *
- * A probe never writes the truth into the findings — it writes what the
+ * A probe never writes the truth into the findings: it writes what the
  * patient was willing to say at this alliance. That gap is the mode.
  */
 function applyProbe(state: GameState, effect: Effect, truth: ClinicalTruth): GameState {
@@ -157,7 +157,7 @@ export function applyEffects(
 
 /**
  * Apply every delayed effect whose time has come, and surface its note.
- * Called once at the start of a session — this is the mechanism behind
+ * Called once at the start of a session: this is the mechanism behind
  * delayed feedback: you learn what last week's move cost you this week.
  */
 export function fireDueEffects(state: GameState): GameState {

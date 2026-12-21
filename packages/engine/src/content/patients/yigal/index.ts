@@ -2,7 +2,7 @@ import type { PatientCase } from '../../../engine/types';
 import { alwaysAvailable, nodes } from './session';
 
 /**
- * Assessment case — the one where escalating is the mistake.
+ * Assessment case: the one where escalating is the mistake.
  *
  * Yigal is a self-employed electrician of twenty-five years, married to
  * Ruti, two grown sons. Dry, practical, proud of a trade he is good at. He
@@ -10,21 +10,21 @@ import { alwaysAvailable, nodes } from './session';
  * normal, and he will tell you he is tired and his back hurts.
  *
  * He is written as the counterweight to Noa. With one case, and that case at
- * elevated risk, a player learns exactly one lesson — escalate — which is
+ * elevated risk, a player learns exactly one lesson (escalate), which is
  * the opposite of the judgement this mode exists to train. Here the correct
  * disposition is active monitoring, and over-escalating is a live mistake:
  * an emergency referral, a hospitalization, or a medication referral (NICE
- * 1.5.3 — do not routinely offer antidepressants first-line for less severe
+ * 1.5.3: do not routinely offer antidepressants first-line for less severe
  * depression) all count against the player.
  *
  * The clinical shape, grounded in docs/sources-depression.md:
  *
  * - PHQ-9 totals 13. Real depression by DSM-5 and ICD-11, and below NICE's
- *   single threshold of 16, which puts him in *less severe depression* —
+ *   single threshold of 16, which puts him in *less severe depression*,
  *   the window the second case was looking for.
  * - Functioning impaired in one domain only. ICD-11 mild-to-moderate:
  *   considerable difficulty in one area, not several.
- * - Ideation 0, and genuinely so. Asking gets a real no — which the player
+ * - Ideation 0, and genuinely so. Asking gets a real no, which the player
  *   can only know by asking, and which is why asking is still right.
  *
  * And the presentation itself is sourced rather than invented. ICD-11's
@@ -61,7 +61,7 @@ export const yigal: PatientCase = {
       deathThoughts: 0,
     },
     // Work only. He still shows up for his family, still goes to the Thursday
-    // card game — quieter, but he goes. One domain at considerable difficulty
+    // card game: quieter, but he goes. One domain at considerable difficulty
     // keeps the functioning tier where ICD-11 puts mild-to-moderate, and
     // keeps the merged severity at moderate rather than above it.
     functioning: { work: 2, family: 0, social: 0, selfCare: 0 },

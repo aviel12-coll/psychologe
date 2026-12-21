@@ -11,8 +11,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
  * commit they run the same handler: `packages/server/http.ts` owns the
  * method check, the size cap, the input limits, the quota and the status
  * codes, and this file only reads the socket. Dev and production can now
- * only disagree about the quota store — in memory here, a Durable Object
- * there — which is exactly the part you want different while developing.
+ * only disagree about the quota store (in memory here, a Durable Object
+ * there), which is exactly the part you want different while developing.
  *
  * The handler is still imported lazily, so a missing API key, or a missing
  * SDK, breaks one request instead of the whole dev server.
@@ -34,7 +34,7 @@ function apiEndpoints(): Plugin {
 
             // Read with a hard ceiling rather than buffering whatever arrives.
             // On overflow we stop reading, answer, and only then drop the
-            // socket — destroying it first would reach the client as a
+            // socket: destroying it first would reach the client as a
             // network error instead of the 413 that explains itself.
             const rawBody = await new Promise<string | null>((resolve) => {
               const chunks: Buffer[] = [];
@@ -92,7 +92,7 @@ function apiEndpoints(): Plugin {
             }
             res.end(JSON.stringify(result.body));
           } catch (error) {
-            // Loading the module itself failed — no SDK, a syntax error. The
+            // Loading the module itself failed: no SDK, a syntax error. The
             // client falls back to the offline classifier, so this costs
             // accuracy, not the session.
             server.config.logger.warn(`[/api/${route}] ${(error as Error).message}`);

@@ -11,7 +11,7 @@ import { Presence } from '../components/Presence';
 /**
  * What happens when you come back.
  *
- * On a phone, leaving mid-session is ordinary — a call arrives, the screen
+ * On a phone, leaving mid-session is ordinary: a call arrives, the screen
  * locks, iOS reclaims the memory. So the save is read at launch and the
  * choice is put in front of the player, because neither default is safe:
  * resuming silently drops someone back into a conversation they may have

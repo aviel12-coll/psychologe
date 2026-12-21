@@ -8,7 +8,7 @@ import type { Choice, Condition, DialogueNode } from '../../../engine/types';
  * should not change between patients, only the person inside it.
  *
  * What is different is where the resistance sits. Noa is ashamed of the
- * thought. Yigal is not ashamed of anything — he simply does not believe
+ * thought. Yigal is not ashamed of anything: he simply does not believe
  * the category applies to him. He answers questions about his body readily
  * and questions about his mood by correcting the premise. The under-
  * reporting here is not reluctance, it is translation.

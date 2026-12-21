@@ -6,7 +6,7 @@ namespace {
 // Math.imul: the low 32 bits of the product. JavaScript hands those bits back
 // as a signed int32; C++ keeps them unsigned. The bit pattern is identical,
 // and every later use here is a shift or an xor, which read bits rather than
-// magnitude — so the difference never surfaces.
+// magnitude, so the difference never surfaces.
 inline std::uint32_t imul(std::uint32_t a, std::uint32_t b) {
     return a * b;
 }

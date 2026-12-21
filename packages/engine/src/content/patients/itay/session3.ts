@@ -4,7 +4,7 @@ import type { DialogueNode } from '../../../engine/types';
 const alliance = vital('alliance');
 
 /**
- * Session 3 — the pattern gets a name.
+ * Session 3: the pattern gets a name.
  *
  * This is where the locked tools are supposed to open. If a player has built
  * an alliance over two sessions, interpretation and confrontation become

@@ -39,7 +39,7 @@ struct Vitals {
  * The difference is unobservable. The only consumer is applyDelta, which
  * skips a missing key and otherwise writes clamp100(current + change). For a
  * change of zero that is clamp100(current), and every vital is already the
- * output of clamp100 — rounded to two places and inside [0, 100] — so it is
+ * output of clamp100 (rounded to two places and inside [0, 100]), so it is
  * the identity. Missing and zero therefore do the same thing.
  *
  * That rests on vitals always being normalised, which is a real precondition
@@ -78,7 +78,7 @@ enum class TechniqueId {
 };
 
 // What the player has learned by asking. Absent means never asked, which is
-// not the same as asked and told nothing — see readStat's -1.
+// not the same as asked and told nothing: see readStat's -1.
 struct Findings {
     std::map<std::string, int> phq9;
     int ideation = 0;

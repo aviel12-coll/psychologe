@@ -7,13 +7,13 @@ import { session5 } from './session5';
 import { session6 } from './session6';
 
 /**
- * Reference case — a full six-session arc.
+ * Reference case: a full six-session arc.
  *
  * Itay is written as a person who happens to be anxious, not as an anxiety
  * disorder with a name attached: he is funny, he is good at his job, he has
  * opinions about his team's code review culture. The clinical material is a
  * layer on a character, and that ordering matters as much for playability as
- * it does for decency — a symptom list is not someone you want to talk to.
+ * it does for decency: a symptom list is not someone you want to talk to.
  *
  * The arc is shaped so the locked tools open partway through. Sessions 1-2
  * are almost entirely supportive work, because that is what the alliance
@@ -32,7 +32,7 @@ export const itay: PatientCase = {
   referral: 'הופנה על ידי רופא המשפחה. בדיקות לב תקינות.',
   topics: ['work', 'father', 'shame', 'avoidance'],
 
-  // Comes in guarded but not hostile, and not especially distressed today —
+  // Comes in guarded but not hostile, and not especially distressed today:
   // the crisis was two weeks ago.
   initialVitals: { alliance: 35, distress: 40, insight: 15, defenses: 60 },
 

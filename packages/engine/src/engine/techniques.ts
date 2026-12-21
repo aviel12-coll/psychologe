@@ -5,13 +5,13 @@ import type { Condition, GameState, TechniqueId, VitalsDelta } from './types';
 /**
  * The design pillar lives here.
  *
- * An intervention is not a fixed number of points — it is a function of the
+ * An intervention is not a fixed number of points: it is a function of the
  * patient's current state. The same interpretation that produces insight at
  * high alliance produces a rupture at low alliance. That conditionality is
  * the whole game: the player is learning *timing*, not a lookup table.
  *
  * Two rules keep it honest:
- *  1. `modifiers` with `replace: true` are backfires — a wrong-moment move
+ *  1. `modifiers` with `replace: true` are backfires: a wrong-moment move
  *     does not merely give less, it gives something else.
  *  2. `fatigue` kills spam. Without it the dominant strategy is to repeat
  *     the safest supportive move forever.
@@ -22,7 +22,7 @@ export type TechniqueProfile = {
   blurb: string;
   base: VitalsDelta;
   modifiers: { when: Condition; delta: VitalsDelta; replace?: boolean }[];
-  /** 0..1 — how fast repeated use within the window loses value. */
+  /** 0..1: how fast repeated use within the window loses value. */
   fatigue: number;
 };
 
@@ -34,7 +34,7 @@ export const FATIGUE_WINDOW = 4;
  *
  * Over a six-session arc every technique grants a little insight, and across
  * forty turns that compounds until insight is free and the only real
- * constraint left is the alliance — which collapses the game to one
+ * constraint left is the alliance, which collapses the game to one
  * dimension. Later insight costs more, both because it is true and because
  * it keeps both axes live to the end of the arc.
  *

@@ -7,7 +7,7 @@
 
 #include "therapy/state.hpp"
 
-// "Is this move allowed right now?" — the small condition language the
+// "Is this move allowed right now?": the small condition language the
 // content is written in.
 //
 // In TypeScript a condition is a discriminated union and the compiler sorts
@@ -18,7 +18,7 @@
 //       | { op: 'gte'; stat: StatRef; value: number }
 //       | { op: 'and'; of: Condition[] }
 //
-// C++ has no such thing built in, so this is std::variant — a value that
+// C++ has no such thing built in, so this is std::variant: a value that
 // holds exactly one of a fixed set of types, and knows which. The switch
 // over `cond.op` becomes std::visit, and the compiler still checks that
 // every case is handled.
@@ -35,7 +35,7 @@
 //   2. shared_ptr<const> rather than unique_ptr. Conditions are authored
 //      data, read many times and never modified, so sharing one is safe and
 //      copying a Condition stays trivial. unique_ptr would make Condition
-//      move-only and force a hand-written deep copy — real work, for an
+//      move-only and force a hand-written deep copy: real work, for an
 //      ownership model this data does not need.
 
 namespace therapy {
@@ -98,7 +98,7 @@ struct Condition {
 //
 // Note the -1 for a finding that was never asked about. Zero would mean
 // "asked, and the answer was none", and the content needs to tell those
-// apart — a domain nobody enquired about is not a domain that came back
+// apart: a domain nobody enquired about is not a domain that came back
 // clean.
 double readStat(const StatRef& ref, const GameState& state);
 

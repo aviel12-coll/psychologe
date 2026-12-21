@@ -15,7 +15,7 @@ const auto DEFENSES = vital(&Vitals::defenses);
  * Two decimal places, rounded the way JavaScript rounds.
  *
  * This is not std::round. JavaScript's Math.round breaks ties toward
- * positive infinity — Math.round(-2.5) is -2 — while std::round breaks them
+ * positive infinity (Math.round(-2.5) is -2), while std::round breaks them
  * away from zero and gives -3. Most of the numbers in this file are negative
  * at some point, and fatigue scaling lands on exact halves often enough that
  * the difference is not theoretical. Using std::round here would produce a

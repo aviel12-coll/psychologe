@@ -25,7 +25,7 @@ const patientCase = loadCase('itay');
 /**
  * Arc-scale targets: what "this therapy worked" means at the end of a full
  * 6-8 session case. The reference case is a 2-session slice and cannot reach
- * them — `npm run bestline` puts its ceiling at insight 36 — so a 0% success
+ * them (`npm run bestline` puts its ceiling at insight 36), so a 0% success
  * rate here is expected until the arc is extended. Keep the bar where it
  * belongs rather than lowering it to make the report look healthy.
  */
@@ -100,7 +100,7 @@ const rate = (rs: Result[], t: TechniqueId) =>
  * Compare like with like.
  *
  * A gated technique is only offered once the alliance is already high, and a
- * high alliance is most of what winning is — so a naive winners-vs-all
+ * high alliance is most of what winning is, so a naive winners-vs-all
  * comparison reports every gated tool as dominant. Restricting both sides to
  * the runs where the tool was actually on the table removes that confound;
  * what is left is the tool's own contribution.

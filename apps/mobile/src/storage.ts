@@ -3,8 +3,8 @@ import { SAVE_KEY, deserialize, serialize } from '@therapy-sim/engine';
 import type { GameState } from '@therapy-sim/engine';
 
 /**
- * The phone's half of saving. Everything portable — the format, the version,
- * the migration chain — lives in the engine; this is only where the bytes go.
+ * The phone's half of saving. Everything portable (the format, the version,
+ * the migration chain) lives in the engine; this is only where the bytes go.
  *
  * On a phone this matters more than it did in a browser: leaving the app
  * mid-session is normal, not an accident, and coming back to the start of the
@@ -69,7 +69,7 @@ export async function saveThemeName(name: string): Promise<void> {
  *
  * The engine keeps it in `localStorage` where there is one; React Native has
  * none, so without this the id is regenerated on every launch and the daily
- * cap never binds — the quota would count a fresh allowance each time the app
+ * cap never binds: the quota would count a fresh allowance each time the app
  * is opened, which is the same as no quota at all.
  *
  * It is a counter key, not an account: it identifies nobody, and the server

@@ -8,14 +8,14 @@
  * who wants more turns can delete the app's storage, or reinstall, and get a
  * fresh id and a fresh allowance. Nothing here stops that, and nothing here
  * is trying to: the thing being defended is the owner's API bill against
- * *accidental* runaway — a session left open, a retry loop, one enthusiastic
- * player — not against a determined person.
+ * *accidental* runaway: a session left open, a retry loop, one enthusiastic
+ * player. Not against a determined person.
  *
  * At this scale that is the right trade. The alternatives (accounts, App
  * Attest, signed receipts) all cost the player a sign-up screen and cost us a
  * user database, to defend an amount of money smaller than the effort. If the
  * app ever gets popular enough that resetting the id becomes a real line item
- * on the bill, that is the moment to add device attestation — and the moment
+ * on the bill, that is the moment to add device attestation, and the moment
  * you will have the evidence to justify it. Not before.
  *
  * What it does buy, which is most of the value: the bill has a shape. With
@@ -28,7 +28,7 @@
  * Model calls one device may make in a day.
  *
  * A turn is two calls (classify + respond). A full session of Noa is roughly
- * 20 turns, so 120 calls is about three complete sessions a day — more than
+ * 20 turns, so 120 calls is about three complete sessions a day, more than
  * anyone plays in one sitting, and a cap a confused client hits long before
  * the bill notices.
  *
@@ -39,7 +39,7 @@ export const DAILY_CALL_LIMIT = 120;
 /**
  * Hours to shift the day boundary by, relative to UTC.
  *
- * 0 means the quota resets at midnight UTC — about 2am or 3am in Israel,
+ * 0 means the quota resets at midnight UTC, about 2am or 3am in Israel,
  * which is a fine time for it to happen. Set it to 2 or 3 to land the reset
  * exactly on local midnight if you ever care.
  */
@@ -73,7 +73,7 @@ export type QuotaVerdict = {
  *
  * `reserve` is read-modify-write: it must increment and answer in one step,
  * or two requests racing each other both see the same count. The Durable
- * Object in `worker.ts` gets that for free — one object per device, single
+ * Object in `worker.ts` gets that for free: one object per device, single
  * threaded. The in-memory one below gets it for free too, for the opposite
  * reason: one process, no sharing.
  */

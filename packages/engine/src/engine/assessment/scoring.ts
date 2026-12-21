@@ -16,7 +16,7 @@ import type {
  *
  * Nothing here scores whether the patient lived. Real clinical work is judged
  * on whether you asked, whether your reading matched what was there, and
- * whether what you did was proportionate — the outcome is mostly not yours to
+ * whether what you did was proportionate: the outcome is mostly not yours to
  * control, and grading it would teach the wrong lesson.
  */
 
@@ -103,7 +103,7 @@ export function planFor(truth: ClinicalTruth): Plan {
       case 'none':
         // NICE 1.5.1: active monitoring is five actions, not an absence of
         // them. A player who picks "monitor" and does none of it has chosen
-        // a label, not a plan — so the steps are required, not optional.
+        // a label, not a plan, so the steps are required, not optional.
         return {
           required: [
             'routineFollowUp',

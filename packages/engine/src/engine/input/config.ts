@@ -3,8 +3,8 @@
  *
  * The web app talks to its own dev server on a relative path; the phone has
  * no server of its own and needs an absolute one. Rather than read an
- * environment variable — `import.meta.env` does not exist under Metro, and
- * reaching for it is what would break the iOS build — each app sets this
+ * environment variable (`import.meta.env` does not exist under Metro, and
+ * reaching for it is what would break the iOS build), each app sets this
  * once at startup.
  */
 let apiBase = '';
@@ -47,7 +47,7 @@ function randomId(): string {
  * Tell the engine which device this is.
  *
  * An app that has real storage should read its saved id and call this at
- * startup — see `getDeviceId` for why it matters that the id survives a
+ * startup: see `getDeviceId` for why it matters that the id survives a
  * restart. Call it before the first turn; calling it later just changes who
  * the next request is billed to.
  */
@@ -58,12 +58,12 @@ export function setDeviceId(id: string): void {
 /**
  * This device's id, generated on first use.
  *
- * It exists only so the server can count calls per device — see the long
+ * It exists only so the server can count calls per device: see the long
  * note at the top of `packages/server/quota.ts`. It is not an account, it
  * identifies nobody, and the server stores a single integer against it.
  *
  * On the web this persists in `localStorage`. Anywhere without
- * `localStorage` — React Native — it lasts as long as the process does,
+ * `localStorage` (React Native), it lasts as long as the process does,
  * which means the quota does not actually bind on the phone until the app
  * calls `setDeviceId` with something it saved. That is a gap in the cost
  * control, not in the game: the app must wire it up.
