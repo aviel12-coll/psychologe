@@ -1,3 +1,4 @@
+import type { Voice } from '../signals';
 /**
  * Assessment mode.
  *
@@ -197,7 +198,18 @@ export type DispositionId =
   | 'bookReview'
   | 'followUpIfMissed';
 
-export const DISPOSITION_LABEL: Record<DispositionId, string> = {
+/**
+ * The dispositions, as the player reads them.
+ *
+ * Twelve of the fourteen are an infinitive and a noun ("אשפוז", "הרחקת
+ * אמצעים") and say nothing about who the patient is, which is why the two
+ * that do went unnoticed: `explainHowToReturn` and `followUpIfMissed` have a
+ * verb agreeing with the patient, and both were written in the masculine.
+ * Four of the shipped cases are women, so both were wrong for half the
+ * roster. Those two carry both forms; the rest are one string because
+ * inflecting them would be inventing a distinction.
+ */
+const DISPOSITION_TEXT: Record<DispositionId, string | { m: string; f: string }> = {
   safetyPlan: 'לבנות תכנית ביטחון',
   restrictMeans: 'הרחקת אמצעים',
   involveFamily: 'לערב בן משפחה בהסכמה',
@@ -208,11 +220,35 @@ export const DISPOSITION_LABEL: Record<DispositionId, string> = {
   hospitalization: 'אשפוז',
   routineFollowUp: 'מעקב פעיל במקום טיפול עכשיו',
   discussVulnerabilities: 'לדון בפגיעויות ובגורמי הסיכון',
-  explainHowToReturn: 'לוודא שהוא יודע איך לחזור אליי',
+  explainHowToReturn: {
+    m: 'לוודא שהוא יודע איך לחזור אליי',
+    f: 'לוודא שהיא יודעת איך לחזור אליי',
+  },
   giveInformation: 'להסביר על מהלך הדיכאון',
   bookReview: 'לקבוע הערכה חוזרת תוך 2-4 שבועות',
-  followUpIfMissed: 'ליצור קשר אם לא יגיע',
+  followUpIfMissed: { m: 'ליצור קשר אם לא יגיע', f: 'ליצור קשר אם לא תגיע' },
 };
+
+/** The label for one disposition, in the patient's own gender. */
+export function dispositionLabel(id: DispositionId, voice: Voice = 'm'): string {
+  const text = DISPOSITION_TEXT[id];
+  return typeof text === 'string' ? text : text[voice];
+}
+
+/**
+ * The masculine labels, as a flat record.
+ *
+ * Kept because both apps index it directly and read its keys for the order of
+ * the checkboxes, and because the engine is not the place to change what a
+ * screen renders. It is derived from the table above rather than written out
+ * again, so the two cannot drift.
+ *
+ * Prefer `dispositionLabel(id, voice)`: this one is right for a man and wrong
+ * for a woman on exactly two of the fourteen.
+ */
+export const DISPOSITION_LABEL: Record<DispositionId, string> = Object.fromEntries(
+  (Object.keys(DISPOSITION_TEXT) as DispositionId[]).map((id) => [id, dispositionLabel(id, 'm')]),
+) as Record<DispositionId, string>;
 
 /** What the player committed to. */
 export type Formulation = {

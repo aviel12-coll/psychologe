@@ -12,6 +12,7 @@ import {
   FUNCTION_DOMAINS,
   IMPAIRMENT_LABEL,
   DISPOSITION_LABEL,
+  dispositionLabel,
   IDEATION_LABEL,
   MECHANIC_NOTE,
   PHQ9_ITEMS,
@@ -467,8 +468,8 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
       )}
 
       {state.phase === 'formulation' && <Formulation dispatch={dispatch} />}
-      {state.phase === 'disposition' && <Disposition dispatch={dispatch} />}
-      {state.phase === 'debrief' && <Debrief state={state} />}
+      {state.phase === 'disposition' && <Disposition dispatch={dispatch} voice={patientCase.voice ?? 'm'} />}
+      {state.phase === 'debrief' && <Debrief state={state} voice={patientCase.voice ?? 'm'} />}
 
       {state.phase === 'case_closed' && (
         <>
@@ -723,7 +724,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
 
 const DISPOSITIONS = Object.keys(DISPOSITION_LABEL) as DispositionId[];
 
-function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
+function Disposition({ dispatch, voice }: { dispatch: (a: Action) => void; voice: Voice }) {
   const [picked, setPicked] = useState<DispositionId[]>([]);
   const toggle = (d: DispositionId) =>
     setPicked((p) => (p.includes(d) ? p.filter((x) => x !== d) : [...p, d]));
@@ -738,7 +739,7 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
       <div className="pills column">
         {DISPOSITIONS.map((d) => (
           <Button key={d} variant="toggle" pressed={picked.includes(d)} onClick={() => toggle(d)}>
-            {DISPOSITION_LABEL[d]}
+            {dispositionLabel(d, voice)}
           </Button>
         ))}
       </div>
@@ -752,7 +753,7 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
   );
 }
 
-function Debrief({ state }: { state: GameState }) {
+function Debrief({ state, voice }: { state: GameState; voice: Voice }) {
   const g = state.grade;
   const f = state.findings;
   if (!g || !f) return null;
@@ -815,13 +816,13 @@ function Debrief({ state }: { state: GameState }) {
             {g.disposition.missing.length > 0 && (
               <tr>
                 <td>חסר</td>
-                <td>{g.disposition.missing.map((d) => DISPOSITION_LABEL[d]).join(' · ')}</td>
+                <td>{g.disposition.missing.map((d) => dispositionLabel(d, voice)).join(' · ')}</td>
               </tr>
             )}
             {g.disposition.excessive.length > 0 && (
               <tr>
                 <td>מיותר</td>
-                <td>{g.disposition.excessive.map((d) => DISPOSITION_LABEL[d]).join(' · ')}</td>
+                <td>{g.disposition.excessive.map((d) => dispositionLabel(d, voice)).join(' · ')}</td>
               </tr>
             )}
           </tbody>

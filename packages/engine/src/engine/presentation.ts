@@ -16,7 +16,6 @@ import type { DebriefRule, GameState, PatientCase, TechniqueId } from './types';
 
 const DEFAULT_SESSION_MARKER = '— פגישה {n} —';
 const DEFAULT_TIME_UP = 'השעה נגמרה באמצע משהו.';
-const DEFAULT_DROPOUT = 'הוא לא קבע פגישה נוספת. התיק נשאר פתוח.';
 
 export function sessionMarker(c: PatientCase, index: number): string {
   return (c.presentation?.sessionMarker ?? DEFAULT_SESSION_MARKER).replace(
@@ -30,7 +29,13 @@ export function timeUpNote(c: PatientCase): string {
 }
 
 export function dropoutNote(c: PatientCase): string {
-  return c.presentation?.dropoutNote ?? DEFAULT_DROPOUT;
+  return (
+    c.presentation?.dropoutNote ??
+    // The patient, so it is written twice. The second sentence is about the
+    // file and is the same either way.
+    (c.voice === 'f' ? 'היא לא קבעה פגישה נוספת.' : 'הוא לא קבע פגישה נוספת.') +
+      ' התיק נשאר פתוח.'
+  );
 }
 
 export function didNotFollowLine(c: PatientCase): string {
