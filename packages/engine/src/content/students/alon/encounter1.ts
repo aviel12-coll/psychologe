@@ -1,4 +1,4 @@
-import { hasFlag, noFlag } from '../../../engine/conditions';
+import { all, hasFlag, noFlag } from '../../../engine/conditions';
 import type { DialogueNode, Effect } from '../../../engine/types';
 
 const flags = (...add: string[]): Effect => ({ kind: 'flag', add });
@@ -475,7 +475,20 @@ export const encounter1: Record<string, DialogueNode> = {
         id: 'e1_bell_firm',
         text: 'מה שהיה היום בשיעור לא יכול לחזור על עצמו. מחר בהפסקה נדבר על איך ממשיכים מכאן.',
         technique: 'boundary',
-        requires: hasFlag('asked_to_stay'),
+        // Only after he actually performed for the class: `testing_limits`
+        // is set on every route into the remark and never cleared in this
+        // encounter, so it marks exactly the runs where something happened.
+        requires: all(hasFlag('asked_to_stay'), hasFlag('testing_limits')),
+        effects: [flags('scheduled_talk', 'named_expectation')],
+        next: { kind: 'endSession' },
+      },
+      {
+        // The same expectation for the quiet runs, worded about the weeks
+        // rather than about a scene the class never saw.
+        id: 'e1_bell_expect',
+        text: 'הטלפון בשיעור והראש על השולחן, זה לא יכול להימשך ככה. מחר בהפסקה נדבר על איך ממשיכים.',
+        technique: 'boundary',
+        requires: all(hasFlag('asked_to_stay'), noFlag('testing_limits')),
         effects: [flags('scheduled_talk', 'named_expectation')],
         next: { kind: 'endSession' },
       },

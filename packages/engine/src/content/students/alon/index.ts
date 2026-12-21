@@ -131,7 +131,7 @@ const debrief: CasePresentation['debrief'] = {
       when: hasFlag('private_first'),
       kind: 'strength',
       text:
-        'טיפלת בו קודם בשקט, בקרבה פיזית או בפתק, לפני שהגעת למילים מול כולם. השיעור ' +
+        'לפחות ברגע אחד טיפלת בו בשקט, בקרבה פיזית או בפתק, בלי מילים מול כולם. השיעור ' +
         'המשיך, והוא קיבל מסר בלי קהל.',
     },
     {
@@ -146,7 +146,7 @@ const debrief: CasePresentation['debrief'] = {
       kind: 'strength',
       text:
         'שמת לב למבט הארוך מדי על הדף והעברת את התור הלאה בטבעיות, בלי להפוך את זה ' +
-        'לאירוע. הכיתה לא ראתה כלום, והוא ראה שראית.',
+        'לאירוע. הכיתה לא ראתה בזה כלום, והוא ראה שראית.',
     },
     {
       when: hasFlag('consulted_counselor'),
@@ -161,7 +161,14 @@ const debrief: CasePresentation['debrief'] = {
       text: 'עצרת את הצחוק עליו מיד. גבול שמגן על תלמיד שווה הרבה גם כשהוא לא אומר תודה.',
     },
     {
-      when: any(hasFlag('repaired_public'), hasFlag('repaired_private'), hasFlag('owned_mistake'), hasFlag('owned_call')),
+      when: any(
+        hasFlag('repaired_public'),
+        hasFlag('repaired_private'),
+        hasFlag('repaired_late'),
+        hasFlag('backed_off'),
+        hasFlag('owned_mistake'),
+        hasFlag('owned_call'),
+      ),
       kind: 'strength',
       text:
         'כשמשהו השתבש, חזרת ותיקנת ("מיהרתי", "זה לא היה הוגן ממני"). מורה שיודע לתקן ' +
@@ -170,14 +177,14 @@ const debrief: CasePresentation['debrief'] = {
     {
       when: hasFlag('knows_home'),
       kind: 'strength',
-      text: 'הגעת למה שקורה בבית. בלי זה, כל פתרון בכיתה היה מטפל בסימפטום.',
+      text: 'בסוף ידעת מה קורה אצלו בבית. בלי זה, כל פתרון בכיתה היה מטפל רק בסימפטום.',
     },
     {
       when: hasFlag('knows_reading'),
       kind: 'strength',
       text:
-        'הוא סיפר לך על הקריאה, הסוד שהוא שומר הכי הרבה זמן. זה קרה כי היה לו מספיק בטוח ' +
-        'איתך, וזה המפתח להתנהגות בשיעור.',
+        'הוא סיפר לך על הקריאה, הסוד שהוא שומר הכי הרבה זמן. זה המפתח להתנהגות שלו ' +
+        'בשיעור.',
     },
     {
       when: hasFlag('named_pattern'),
@@ -187,11 +194,39 @@ const debrief: CasePresentation['debrief'] = {
         'הקשר כבר היה שם.',
     },
     {
-      when: hasFlag('plan_agreed'),
+      when: all(hasFlag('plan_agreed'), hasFlag('named_expectation')),
       kind: 'strength',
       text:
         'סגרתם הסדר קונקרטי (סימן פרטי, מטלה מותאמת או שניהם) עם ציפייה ברורה בצד השני. ' +
-        'כך הקשר הפך לשינוי בהתנהגות, ולא רק לשיחה טובה.',
+        'כך יש לקשר דרך להפוך לשינוי בהתנהגות, ולא להישאר שיחה טובה.',
+    },
+    {
+      when: all(hasFlag('plan_agreed'), noFlag('named_expectation')),
+      kind: 'strength',
+      text:
+        'סגרתם הסדר קונקרטי שמוריד ממנו את הרגע שהוא הכי חושש ממנו. זה צעד אמיתי מעבר ' +
+        'לשיחה טובה.',
+    },
+    {
+      when: hasFlag('follow_through'),
+      kind: 'strength',
+      text:
+        'קבעתם מראש מה קורה כשההסדר נשבר: מדברים בשקט ומתקנים. הסדר שיודע לשרוד פספוס ' +
+        'הוא הסדר שמחזיק.',
+    },
+    {
+      when: hasFlag('noticed_drawing'),
+      kind: 'strength',
+      text:
+        'שמת לב לציורים שלו והשתמשת בהם כדלת. דרך הדבר שהוא טוב בו קל לו יותר לדבר על ' +
+        'מה שקשה לו.',
+    },
+    {
+      when: hasFlag('met_him_there'),
+      kind: 'strength',
+      text:
+        'כשהסיט את השיחה לכדורסל, הלכת איתו לשם לרגע במקום למשוך אותו חזרה. ככה נראה ' +
+        'מבוגר שמתעניין בו, ולא רק בבעיה.',
     },
     {
       when: hasFlag('adapted_rule'),
@@ -201,18 +236,46 @@ const debrief: CasePresentation['debrief'] = {
         'גבולות מחזיקים לאורך זמן.',
     },
     {
-      when: hasFlag('honest_promise'),
+      // Only while it held: a call home against his wish breaks it.
+      when: all(hasFlag('honest_promise'), noFlag('called_against_wish')),
       kind: 'strength',
       text:
         'הבטחת רק מה שאפשר לקיים: "לא אעשה כלום בלי לדבר איתך קודם". זה שומר על האמון ' +
         'ומשאיר לך מקום לפעול אם תצטרך.',
     },
     {
-      when: any(hasFlag('counselor_together'), hasFlag('mom_informed'), hasFlag('respected_no')),
+      // Read off what actually happened together, never off `mom_informed`,
+      // which a call made alone also sets. And not once he was overridden.
+      when: all(
+        any(
+          hasFlag('stayed_with_him'),
+          hasFlag('mom_together'),
+          hasFlag('respected_no'),
+          hasFlag('offered_counselor'),
+        ),
+        noFlag('called_against_wish'),
+        noFlag('told_counselor_unilateral'),
+        noFlag('broke_promise'),
+      ),
       kind: 'strength',
       text:
         'שיתפת אותו בהחלטה מי עוד ידע ואיך. גיוס עזרה ביחד איתו, ולא מעל הראש שלו, הוא ' +
         'מה שהופך הפניה לתמיכה.',
+    },
+
+    {
+      when: hasFlag('stayed_with_him'),
+      kind: 'strength',
+      text:
+        'הצעת ללכת איתו ליועצת ולהישאר בחדר, והוא הסכים. כך הפניה לא נחווית כהעברה הלאה, ' +
+        'אלא כעוד מבוגר שמצטרף.',
+    },
+    {
+      when: hasFlag('mom_together'),
+      kind: 'strength',
+      text:
+        'סיכמתם שהשיחה עם אמא שלו תהיה ביחד, כשהוא פותח. הוא נשאר הבעלים של הסיפור שלו, ' +
+        'והיא תשמע אותו ממנו.',
     },
 
     /* ----------------------------------------------------- growth */
@@ -262,7 +325,7 @@ const debrief: CasePresentation['debrief'] = {
       when: any(hasFlag('sent_principal'), hasFlag('referred_principal')),
       kind: 'growth',
       text:
-        'ההפניה למנהלת החזירה סדר, ואולי הייתה נחוצה, אבל היא העבירה את הקשר ממך הלאה. ' +
+        'הפניה למנהלת אולי מחזירה סדר, ולפעמים היא נחוצה, אבל היא מעבירה את הקשר ממך הלאה. ' +
         'כשמפנים, כדאי לומר לו בעצמך שאתה עדיין בתמונה ולמה.',
     },
     {
@@ -283,8 +346,22 @@ const debrief: CasePresentation['debrief'] = {
       when: any(hasFlag('called_against_wish'), hasFlag('told_counselor_unilateral')),
       kind: 'growth',
       text:
-        'שיתפת מבוגר אחר במה שביקש לשמור, בלי לשאול אותו קודם. לפעמים צריך לשתף, אבל ' +
-        'כמעט תמיד אפשר לעשות את זה איתו: "בוא נתקשר ביחד".',
+        'שיתפת מבוגר אחר במה שביקש לשמור, בניגוד לרצונו. לפעמים חייבים לשתף, אבל כמעט ' +
+        'תמיד אפשר לעשות את זה איתו ולא מעליו: לתת לו לפתוח, לבחור מתי, לשבת לידך.',
+    },
+    {
+      when: all(any(hasFlag('honest_promise'), hasFlag('secret_promise')), hasFlag('called_against_wish')),
+      kind: 'growth',
+      text:
+        'הבטחת לו משהו על מה שיקרה עם מה שסיפר, והשיחה הביתה קרתה בכל זאת, בניגוד לרצונו. ' +
+        'אם אתה מחליט ששתיקה כבר לא אפשרית, הבטח פחות מראש, ותן לו חלק באיך זה קורה.',
+    },
+    {
+      when: hasFlag('rushed_report'),
+      kind: 'growth',
+      text:
+        'כשסיפר על הבית, המשפט הראשון שלך היה "אני חייב לעדכן את היועצת". אולי זה נכון, ' +
+        'אבל לפני כן כדאי להכיר במה שסיפר, ורק אחר כך לדבר איתו על מי עוד צריך לדעת.',
     },
     {
       when: hasFlag('rigid_rule'),
@@ -304,15 +381,22 @@ const debrief: CasePresentation['debrief'] = {
       when: all(hasFlag('comfort_only'), noFlag('plan_agreed')),
       kind: 'growth',
       text:
-        '"אני פה בשבילך" חשוב, אבל הוא לא אמר לו מה עושים מחר בשיעור. נסה להצמיד לחום ' +
+        'המילים החמות היו חשובות, אבל הן לא אמרו לו מה עושים מחר בשיעור. נסה להצמיד לחום ' +
         'צעד אחד מוגדר: סימן, מטלה, שעה קבועה לדבר.',
     },
     {
-      when: any(hasFlag('ignored_remark'), hasFlag('let_it_go'), hasFlag('no_followup'), hasFlag('accepted_quiet')),
+      when: any(hasFlag('ignored_remark'), hasFlag('let_it_go')),
       kind: 'growth',
       text:
-        'בכמה רגעים בחרת לא להגיב. זה שמר על השיעור, אבל הכיתה למדה שהכלל לא מחזיק, והוא ' +
-        'נשאר לבד עם מה שקורה לו. גם תגובה קטנה ושקטה עדיפה על שתיקה.',
+        'בשיעור בחרת לא להגיב. זה שמר על הקצב, אבל הכיתה למדה שהכלל לא מחזיק, והוא נשאר ' +
+        'לבד עם מה שקורה לו. גם תגובה קטנה ושקטה, מילה ליד השולחן או פתק, עדיפה על שתיקה.',
+    },
+    {
+      when: any(hasFlag('no_followup'), hasFlag('accepted_quiet'), hasFlag('closed_book')),
+      kind: 'growth',
+      text:
+        'ברגע שבו אפשר היה לחזור אליו, אחרי הצלצול או כשהשתתק, נתת לזה לעבור. שקט שלו לא ' +
+        'אומר שהוא בסדר. משפט קצר כמו "מחר בהפסקה, תקפוץ אליי?" משאיר דלת פתוחה.',
     },
     {
       when: all(noFlag('knows_home'), noFlag('knows_reading')),

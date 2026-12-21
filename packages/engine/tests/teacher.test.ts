@@ -57,7 +57,7 @@ const HUMOR = [
   ...E1_HUMOR,
   'e2_open_light', 'e2_shrug_wait', 'e2_home_reflect', 'e2_promise_counselor',
   'e2_reading_task', 'e2_deal_firm', 'e2_close_wait',
-  'e3_open_checkin', 'e3_wednesday_validate', 'e3_decide_mom', 'e3_r_mom_yes_agree',
+  'e3_open_comic', 'e3_wednesday_validate', 'e3_decide_mom', 'e3_r_mom_yes_agree',
 ];
 
 /** No words in public at all: proximity, a whispered deal, then a structured plan. */
@@ -65,7 +65,7 @@ const QUIET = [
   ...E1_QUIET,
   'e2_open_curious', 'e2_shrug_reflect', 'e2_home_validate', 'e2_promise_honest',
   'e2_reading_task', 'e2_deal_warm', 'e2_close_consult',
-  'e3_open_checkin', 'e3_wednesday_validate', 'e3_decide_plan', 'e3_r_plan_repair',
+  'e3_open_comic', 'e3_wednesday_validate', 'e3_decide_plan', 'e3_r_plan_repair',
 ];
 
 /** Public confrontation, sarcasm, sending him out, threats, a referral. */
@@ -178,7 +178,7 @@ describe('how it ends', () => {
     // Different first moves, different arrangements, different help recruited.
     expect(runs.firm.flags).toContain('calm_boundary');
     expect(runs.firm.flags).toContain('private_signal');
-    expect(runs.firm.flags).toContain('counselor_together');
+    expect(runs.firm.flags).toContain('stayed_with_him');
     expect(runs.humor.flags).toContain('humor_defer');
     expect(runs.humor.flags).toContain('adjusted_task');
     expect(runs.humor.flags).toContain('mom_informed');
@@ -320,5 +320,160 @@ describe('when there is no debrief', () => {
   it('returns null for a therapist case, even a closed one', () => {
     const closed: GameState = { ...initGame(itay, 1), phase: 'case_closed', outcome: 'completed' };
     expect(caseDebrief(closed, itay)).toBeNull();
+  });
+});
+
+/* ------------------------------------- feedback that has to be true */
+
+/**
+ * Regressions from review: every one of these is a debrief line, a variant
+ * or an offered move whose sentence was false on some reachable path.
+ */
+describe('the debrief only says what happened', () => {
+  const together = 'שיתפת אותו בהחלטה';
+  const honest = 'לא אעשה כלום בלי לדבר איתך';
+  const strengthsOf = (s: GameState) => debriefOf(s).strengths.join(' | ');
+  const growthOf = (s: GameState) => debriefOf(s).growth.join(' | ');
+
+  // The teacher learns nothing at home, then phones alone.
+  const CALLED_ALONE = [
+    ...E1_FIRM, 'e2_open_rules', 'e2_defend_threat', 'e2_wall_end', 'e2_close_call',
+    'e3_open_call', 'e3_fallout_own', 'e3_decide_refer', 'e3_r_handoff_stay',
+  ];
+  // He confides, is promised a say, and the teacher phones anyway.
+  const CALLED_AGAINST = [
+    ...E1_FIRM,
+    'e2_open_curious', 'e2_shrug_reflect', 'e2_home_validate', 'e2_promise_honest',
+    'e2_reading_signal', 'e2_deal_firm', 'e2_close_call_known',
+    'e3_open_call', 'e3_fallout_own', 'e3_decide_refer', 'e3_r_handoff_stay',
+  ];
+
+  it('a call made alone is not credited as deciding together', () => {
+    const s = play(CALLED_ALONE);
+    expect(s.outcome).toBe('completed');
+    expect(s.flags).toContain('mom_informed');
+    expect(strengthsOf(s)).not.toContain(together);
+    // The insight about his mother still applies.
+    expect(debriefOf(s).insights.join(' ')).toContain('אמא שלו לא ידעה');
+  });
+
+  it('the call made with him is', () => {
+    const s = play(HUMOR);
+    expect(s.flags).toContain('mom_together');
+    expect(strengthsOf(s)).toContain(together);
+    expect(strengthsOf(s)).toContain('השיחה עם אמא שלו תהיה ביחד');
+  });
+
+  it('a promise is not praised once it has been broken, and the break is named', () => {
+    const s = play(CALLED_AGAINST);
+    expect(s.flags).toContain('honest_promise');
+    expect(strengthsOf(s)).not.toContain(honest);
+    expect(strengthsOf(s)).not.toContain(together);
+    expect(growthOf(s)).toContain('הבטחת לו משהו');
+    expect(strengthsOf(play(FIRM))).toContain(honest);
+  });
+
+  it('announcing a report and taking it back is not telling another adult', () => {
+    const start = [...E1_FIRM, 'e2_open_curious', 'e2_shrug_reflect', 'e2_home_report'];
+    const retracted = play([...start, 'e2_betrayed_slow']);
+    const went = play([...start, 'e2_betrayed_hold']);
+    expect(retracted.flags).not.toContain('told_counselor_unilateral');
+    expect(retracted.flags).toContain('rushed_report');
+    expect(went.flags).toContain('told_counselor_unilateral');
+
+    const finish = (s: GameState, rest: string[]) => {
+      let out = s;
+      for (const id of rest) {
+        if (out.phase === 'session_summary') out = open(out);
+        out = reducer(out, { type: 'CHOOSE', choiceId: id }, alon);
+      }
+      return out;
+    };
+    const done = finish(retracted, [
+      'e2_reading_signal', 'e2_deal_firm', 'e2_close_wait',
+      'e3_open_checkin', 'e3_wednesday_validate', 'e3_decide_plan', 'e3_r_plan_repair',
+    ]);
+    expect(done.phase).toBe('case_closed');
+    expect(growthOf(done)).not.toContain('שיתפת מבוגר אחר');
+    expect(growthOf(done)).toContain('אני חייב לעדכן את היועצת');
+  });
+
+  it('a week after the task deal speaks of the comic, not of a signal nobody agreed', () => {
+    const task = open(play(HUMOR.slice(0, HUMOR.indexOf('e3_open_comic'))));
+    const signal = open(play(FIRM.slice(0, FIRM.indexOf('e3_open_checkin'))));
+    const textOf = (s: GameState) => nodeText(currentNode(s, alon)!, s);
+    const ids = (s: GameState) => availableChoices(s, alon).map((c) => c.id);
+
+    expect(textOf(task)).toContain('הקומיקס');
+    expect(textOf(task)).not.toContain('אצבע');
+    expect(ids(task)).toContain('e3_open_comic');
+    expect(ids(task)).not.toContain('e3_open_checkin');
+
+    expect(textOf(signal)).toContain('אצבע');
+    expect(ids(signal)).toContain('e3_open_checkin');
+    expect(ids(signal)).not.toContain('e3_open_comic');
+  });
+
+  it('a sick sister is not a disclosure about home', () => {
+    const s = play([
+      ...E1_FIRM,
+      'e2_open_curious', 'e2_shrug_explain', 'e2_deflect_drawing',
+      'e2_reading_signal', 'e2_deal_firm', 'e2_close_wait',
+      'e3_open_checkin', 'e3_wednesday_validate',
+    ]);
+    expect(s.nodeId).toBe('e3_decide');
+    expect(s.flags).not.toContain('knows_home');
+    expect(availableChoices(s, alon).map((c) => c.id)).not.toContain('e3_decide_mom');
+  });
+
+  it('a late repair counts as a repair', () => {
+    const s = play([
+      ...FIRM.slice(0, FIRM.indexOf('e3_wednesday_adapt')),
+      'e3_wednesday_rigid', 'e3_hurt_repair', 'e3_decide_plan', 'e3_r_plan_repair',
+    ]);
+    expect(s.flags).toContain('repaired_late');
+    expect(s.phase).toBe('case_closed');
+    expect(strengthsOf(s)).toContain('חזרת ותיקנת');
+  });
+
+  it('following through and staying in the room are named', () => {
+    const s = play(FIRM);
+    expect(strengthsOf(s)).toContain('מדברים בשקט ומתקנים');
+    expect(strengthsOf(s)).toContain('ולהישאר בחדר');
+  });
+
+  it('no thank-you for the signal when he is not looking at you', () => {
+    const s = open(play(CALLED_AGAINST.slice(0, CALLED_AGAINST.indexOf('e3_open_call'))));
+    expect(s.flags).toContain('private_signal');
+    const ids = availableChoices(s, alon).map((c) => c.id);
+    expect(ids).not.toContain('e3_open_checkin');
+    expect(ids).toContain('e3_open_call');
+  });
+
+  it('a talk scheduled after the principal is a talk he comes to', () => {
+    const s = open(
+      play([
+        'e1_open_call', 'e1_remark_feelings', 'e1_exposed_push', 'e1_escalate_principal',
+        'e1_out_follow', 'e1_hall_repair',
+      ]),
+    );
+    const text = nodeText(currentNode(s, alon)!, s);
+    expect(text).toContain('ובכל זאת הוא בא');
+    expect(text).not.toContain('עובר לידך במסדרון');
+  });
+
+  it('"what happened in class today" is only offered when something did', () => {
+    const quiet = play(['e1_open_proximity', 'e1_prox_whisper']);
+    const ids = availableChoices(quiet, alon).map((c) => c.id);
+    expect(ids).not.toContain('e1_bell_firm');
+    expect(ids).toContain('e1_bell_expect');
+
+    const loud = play(['e1_open_call', 'e1_remark_firm', 'e1_settle_pass']);
+    expect(availableChoices(loud, alon).map((c) => c.id)).toContain('e1_bell_firm');
+  });
+
+  it('his mother works mornings, not nights', () => {
+    const s = play(FIRM.slice(0, FIRM.indexOf('e3_wednesday_adapt')));
+    expect(s.transcript.at(-1)!.text).toContain('יצאה למשמרת בשש');
   });
 });

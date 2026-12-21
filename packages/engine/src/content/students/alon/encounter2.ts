@@ -56,6 +56,12 @@ export const encounter2: Record<string, DialogueNode> = {
     text: 'למחרת, ההפסקה הגדולה. אלון מגיע שלוש דקות מאוחר ונשען על המשקוף. "אמרת לבוא."',
     variants: [
       {
+        when: all(hasFlag('sent_principal'), hasFlag('scheduled_talk')),
+        text:
+          'למחרת, ההפסקה הגדולה. אלון חזר אתמול מהמנהלת עם "אזהרה אחרונה", ובכל זאת הוא ' +
+          'בא. נשען על המשקוף: "אמרת לבוא."',
+      },
+      {
         when: hasFlag('sent_principal'),
         text:
           'למחרת. אלון חזר מהמנהלת עם "אזהרה אחרונה" ועובר לידך במסדרון בלי להסתכל. ' +
@@ -289,7 +295,9 @@ export const encounter2: Record<string, DialogueNode> = {
         technique: 'boundary',
         topic: 'home',
         effects: [
-          flags('knows_home', 'told_counselor_unilateral'),
+          // Announcing it is not doing it: the flag that says another adult
+          // was told is set only if he walks out and the teacher goes ahead.
+          flags('knows_home', 'rushed_report'),
           { kind: 'vitals', delta: { alliance: -8, defenses: 8 } },
         ],
         next: { kind: 'node', id: 'e2_betrayed' },
@@ -347,7 +355,7 @@ export const encounter2: Record<string, DialogueNode> = {
         text: 'זה התפקיד שלי. אני לא יכול לשמור את זה לעצמי.',
         technique: 'boundary',
         topic: 'home',
-        effects: [flags('reported_counselor')],
+        effects: [flags('reported_counselor', 'told_counselor_unilateral')],
         next: { kind: 'node', id: 'e2_close' },
       },
     ],

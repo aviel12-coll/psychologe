@@ -3,6 +3,9 @@ import type { DialogueNode, Effect } from '../../../engine/types';
 
 const flags = (...add: string[]): Effect => ({ kind: 'flag', add });
 
+/** He was sent to, or referred to, the principal: the opening says he has gone quiet. */
+const noReferral = all(noFlag('referred_principal'), noFlag('sent_principal'));
+
 /**
  * Encounter 3: a week later, when the earlier choices come due.
  *
@@ -43,11 +46,19 @@ export const encounter3: Record<string, DialogueNode> = {
           'הגיש דף ריק עם קריקטורה קטנה בפינה. בסוף השיעור אתה מבקש ממנו להישאר.',
       },
       {
-        when: hasFlag('plan_agreed'),
+        when: hasFlag('private_signal'),
         text:
           'שבוע אחרי. ביום ראשון ובשלישי הוא היה איתך, ראש למעלה. ביום רביעי איחר ברבע שעה ' +
           'ובאמצע השיעור שלף טלפון מתחת לשולחן. היום, כשהגיע תור הקריאה, הוא הניח אצבע על ' +
           'השולחן. בסוף השיעור הוא מתעכב.',
+      },
+      {
+        // The task deal, without the signal: plan_agreed comes from either.
+        when: hasFlag('adjusted_task'),
+        text:
+          'שבוע אחרי. ביום שני הוא הגיש את הקומיקס: שלושה עמודים, והמורה בסיפור עם אף ענק. ' +
+          'בשיעורים הוא איתך יותר. ביום רביעי איחר ברבע שעה ובאמצע השיעור שלף טלפון מתחת ' +
+          'לשולחן. בסוף השיעור היום הוא מתעכב.',
       },
       {
         when: hasFlag('mom_informed'),
@@ -61,7 +72,23 @@ export const encounter3: Record<string, DialogueNode> = {
         id: 'e3_open_checkin',
         text: 'ראיתי את האצבע היום. תודה שהשתמשת בה. ומה היה ביום רביעי?',
         technique: 'validation',
-        requires: hasFlag('plan_agreed'),
+        // Not when the opening says he will not look at you, or that he has
+        // gone silent since a referral: a thank-you there answers a scene
+        // that did not happen.
+        requires: all(hasFlag('private_signal'), noFlag('called_against_wish'), noReferral),
+        next: { kind: 'node', id: 'e3_wednesday' },
+      },
+      {
+        id: 'e3_open_comic',
+        text: 'הקומיקס שהגשת היה מצוין. ומה קרה ביום רביעי?',
+        technique: 'validation',
+        requires: all(
+          hasFlag('adjusted_task'),
+          noFlag('private_signal'),
+          noFlag('called_against_wish'),
+          noReferral,
+        ),
+        effects: [flags('noticed_drawing')],
         next: { kind: 'node', id: 'e3_wednesday' },
       },
       {
@@ -101,8 +128,9 @@ export const encounter3: Record<string, DialogueNode> = {
     id: 'e3_wednesday',
     speaker: 'patient',
     text:
-      'מאיה הקיאה כל הלילה, ואמא הייתה במשמרת. ישנתי שלוש שעות. (מושך בכתפיים) הטלפון ' +
-      'לא היה נגדך. המורה שלה שלחה הודעה, הייתי צריך לבדוק שהיא בסדר.',
+      'מאיה הקיאה כל הלילה. אמא הייתה ערה איתה עד ארבע ויצאה למשמרת בשש, אז אני נשארתי ' +
+      'איתה עד שהשכנה באה. ישנתי שלוש שעות. (מושך בכתפיים) הטלפון לא היה נגדך. השכנה ' +
+      'שלחה הודעה, הייתי צריך לבדוק שהיא בסדר.',
     variants: [
       {
         when: noFlag('knows_home'),
@@ -117,14 +145,15 @@ export const encounter3: Record<string, DialogueNode> = {
         text: 'אז הטלפון היה בשביל אחותך, לא נגדי. טוב שאמרת לי.',
         technique: 'validation',
         topic: 'home',
-        effects: [flags('knows_home')],
+        // No `knows_home` here: in the variant where he had not told you
+        // about home, he still has not. A sick sister is not the story.
         next: { kind: 'node', id: 'e3_decide' },
       },
       {
         id: 'e3_wednesday_adapt',
         text: 'מבין. בפעם הבאה שזה קורה, תגיד לי מילה בתחילת השיעור שאתה מחכה להודעה. ככה זה לא נראה כמו התרסה.',
         technique: 'boundary',
-        effects: [flags('adapted_rule', 'named_expectation', 'knows_home')],
+        effects: [flags('adapted_rule', 'named_expectation')],
         next: { kind: 'node', id: 'e3_decide' },
       },
       {
@@ -278,7 +307,9 @@ export const encounter3: Record<string, DialogueNode> = {
         text: 'בוא נלך ביחד לנורית היועצת. אתה תחליט כמה לספר, ואני אהיה שם.',
         technique: 'openQuestion',
         requires: any(hasFlag('knows_home'), hasFlag('knows_reading')),
-        effects: [flags('counselor_together')],
+        // Offering is not the same as it happening: whether he goes along
+        // is decided by the branch, and `stayed_with_him` marks the yes.
+        effects: [flags('offered_counselor_together')],
         next: { kind: 'branch', key: 'alliance', threshold: 45, atLeast: 'e3_r_counselor', below: 'e3_r_handoff' },
       },
       {
@@ -291,8 +322,8 @@ export const encounter3: Record<string, DialogueNode> = {
       {
         id: 'e3_decide_plan',
         text:
-          'בוא נקבע: האצבע על השולחן נשארת, את העבודה על הסיפור תגיש כקומיקס, ובבוקר רע ' +
-          'אתה כותב לי מילה אחת בתחילת השיעור.',
+          'בוא נקבע: כשמגיע תור הקריאה, אצבע על השולחן ואני מדלג. את העבודה על הסיפור תגיש ' +
+          'כקומיקס. ובבוקר רע אתה כותב לי מילה אחת בתחילת השיעור.',
         technique: 'boundary',
         effects: [flags('plan_agreed', 'adjusted_task', 'private_signal', 'named_expectation')],
         next: { kind: 'node', id: 'e3_r_plan' },
@@ -303,7 +334,7 @@ export const encounter3: Record<string, DialogueNode> = {
         technique: 'openQuestion',
         topic: 'home',
         requires: all(hasFlag('knows_home'), noFlag('called_home')),
-        effects: [flags('mom_together')],
+        effects: [flags('offered_mom_together')],
         next: { kind: 'branch', key: 'alliance', threshold: 58, atLeast: 'e3_r_mom_yes', below: 'e3_r_mom_no' },
       },
       {
@@ -399,7 +430,7 @@ export const encounter3: Record<string, DialogueNode> = {
         text: 'בדיוק ככה. אתה פותח, ואני רק משלים.',
         technique: 'validation',
         topic: 'home',
-        effects: [flags('mom_informed')],
+        effects: [flags('mom_together', 'mom_informed')],
         next: { kind: 'endSession' },
       },
     ],
@@ -479,14 +510,15 @@ export const encounter3: Record<string, DialogueNode> = {
         id: 'e3_far_counselor',
         text: '(רושם לעצמך לדבר עם היועצת על אלון בישיבת הצוות)',
         technique: 'openQuestion',
-        effects: [flags('consulted_counselor')],
+        // A note to self, not a consultation: no flag, so the debrief does
+        // not credit a conversation that has not happened.
         next: { kind: 'endSession' },
       },
       {
         id: 'e3_far_close',
         text: '(סוגר את היומן. יש עוד שיעור)',
         technique: 'silence',
-        effects: [flags('let_it_go')],
+        effects: [flags('closed_book')],
         next: { kind: 'endSession' },
       },
       {
