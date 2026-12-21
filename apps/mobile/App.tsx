@@ -7,7 +7,16 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
-import { CASES, initGame, loadCase, reducer, setApiBase, setDeviceId } from '@therapy-sim/engine';
+import {
+  CASES,
+  caseCountLine,
+  initGame,
+  loadCase,
+  openingLine,
+  reducer,
+  setApiBase,
+  setDeviceId,
+} from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
@@ -196,26 +205,6 @@ function Root() {
   );
 }
 
-/**
- * The patient's first line, as they say it.
- *
- * This is the one thing that turns a description into a person, and the
- * engine was already carrying it: the entry node of the first session is
- * what the patient says before the player has done anything. Reading it
- * here is content access, not game logic - no condition is evaluated and no
- * variant is resolved, because `text` is the unconditional line and the
- * variants under it are the ones gated on state the player has not touched
- * yet. Nothing is spoiled either: this is the first line of the session the
- * card opens.
- *
- * Returns null for a case whose first node is narration rather than speech,
- * because a stage direction in quotation marks would be a lie about who
- * said it. The card is designed to stand without the quote.
- */
-function openingLine(c: PatientCase): string | null {
-  const node = c.nodes[c.sessions[0]?.entryNode ?? ''];
-  return node?.speaker === 'patient' ? node.text : null;
-}
 
 /**
  * Who is waiting.
@@ -253,7 +242,7 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       <View style={s.pickerHead}>
         <Text style={[t.type.title1, rtl, { color: t.fg }]}>מי מחכה</Text>
         <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
-          {CASE_COUNT_LINE[Object.keys(CASES).length] ?? 'אתה בוחר עם מי לשבת.'}
+          {caseCountLine(Object.keys(CASES).length)}
         </Text>
       </View>
       {Object.values(CASES).map((c) => {
@@ -358,16 +347,6 @@ function Appearance() {
   );
 }
 
-/**
- * "Three people" has to agree with how many there are, and Hebrew numbers
- * agree in gender, so it cannot be built by interpolating a digit.
- */
-const CASE_COUNT_LINE: Record<number, string> = {
-  1: 'אדם אחד מחכה.',
-  2: 'שני אנשים. אתה בוחר עם מי לשבת.',
-  3: 'שלושה אנשים. אתה בוחר עם מי לשבת.',
-  4: 'ארבעה אנשים. אתה בוחר עם מי לשבת.',
-};
 
 function Play({
   caseId,
