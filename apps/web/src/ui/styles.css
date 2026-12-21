@@ -234,7 +234,18 @@ p {
 
 /* ------------------------------------------------------------- actions */
 
-button {
+/*
+ * Every button on the page is `Button.tsx`, and these rules key off `.btn`
+ * rather than the `button` element on purpose: a bare `<button>` that slips
+ * back in renders unstyled, which is loud enough to notice. Styling the
+ * element instead would have made the second way of writing a button look
+ * exactly like the first.
+ *
+ * The state selectors read the ARIA attributes the component sets, so the
+ * on-state a player sees and the on-state a screen reader announces are the
+ * same fact. There is no `.on` to forget.
+ */
+.btn {
   font: inherit;
   text-align: start;
   background: transparent;
@@ -245,42 +256,98 @@ button {
   cursor: pointer;
   transition:
     border-color 0.12s,
-    background 0.12s;
+    background 0.12s,
+    transform 0.08s;
 }
 
-button:hover:not(:disabled) {
+/* `:not([aria-disabled='true'])` and not just `:not(:disabled)`, because a
+   busy button is still enabled to the browser — it only looks inert. */
+.btn:hover:not(:disabled):not([aria-disabled='true']) {
   border-color: var(--fg);
 }
 
-button:focus-visible {
+/*
+ * The press itself.
+ *
+ * One pixel down and one step into the page. It is not a bounce — this is a
+ * reading app and a button that springs is a button you look at instead of
+ * through — but it is the difference between a control that answers you and
+ * one you have to watch the rest of the screen to confirm you hit.
+ */
+.btn:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--sunken);
+  border-color: var(--fg);
+  transform: translateY(1px);
+}
+
+/* Keyboard players had this and must keep it. */
+.btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-button.ghost {
-  color: var(--muted);
-  border-color: transparent;
-  padding-inline: 0;
-}
-
-button.ghost:hover:not(:disabled) {
-  border-color: transparent;
-  color: var(--fg);
-}
-
-button.small {
-  font-size: 0.85rem;
-  padding: var(--space-1) 0;
-  margin-top: var(--space-2);
-}
-
-button:disabled {
+/*
+ * Two inert states that must not look alike.
+ *
+ * `:disabled` means not yet — there is nothing to say, no severity chosen.
+ * `aria-busy` means already sent, waiting. Both go quiet, but the cursor
+ * separates them, because the honest answer to "did my click land?" is
+ * different in each case.
+ */
+.btn:disabled {
   color: var(--muted);
   border-color: var(--line);
   cursor: not-allowed;
 }
 
-.card > button {
+.btn[aria-busy='true'] {
+  color: var(--muted);
+  border-color: var(--line);
+  cursor: progress;
+}
+
+.btn-sm {
+  font-size: 0.85rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+}
+
+/* The case-picker cards carry two lines of mixed type, so they get the
+   padding of the surface they resemble rather than of a control. */
+.btn-case {
+  padding: var(--space-4);
+}
+
+/*
+ * Stepping back out. No border, no box, flush with the text it sits under —
+ * it has to be reachable without ever reading as the thing to do next.
+ */
+.btn-ghost {
+  color: var(--muted);
+  border-color: transparent;
+  padding-inline: 0;
+}
+
+.btn-ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: transparent;
+  color: var(--fg);
+}
+
+/* Without this the base press state would paint a filled box around a
+   control that has no box, on press only. */
+.btn-ghost:active:not(:disabled):not([aria-disabled='true']) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--fg);
+}
+
+/* The one button in the header, under the presenting line. Margin belongs to
+   the layout that places it, not to every button of its size. */
+header .btn {
+  margin-top: var(--space-2);
+}
+
+.card > .btn {
   margin-top: var(--space-4);
 }
 
@@ -316,7 +383,7 @@ button:disabled {
   flex-wrap: nowrap;
 }
 
-.domains .pills button {
+.domains .pills .btn {
   flex: 1 1 0;
   min-width: 0;
   text-align: center;
@@ -325,11 +392,27 @@ button:disabled {
   padding-inline: var(--space-1);
 }
 
-.pills button.on {
+/*
+ * On.
+ *
+ * The accent is the player's own trace, and a selected pill is exactly that:
+ * their read, not the app's. Selected on the attribute rather than a class,
+ * so a pill cannot look chosen while announcing itself as unchosen.
+ */
+.btn-toggle[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
+}
+
+/* Pressing an already-on pill turns it off, so it must not read as a
+   fresh selection while the finger is down — it steps down in place
+   instead of taking the base press state's sunken background. */
+.btn-toggle[aria-pressed='true']:active:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  filter: brightness(0.92);
 }
 
 /* --------------------------------------------------------------- facts */
@@ -413,7 +496,7 @@ table.domains td:first-child {
   margin-top: var(--space-2);
 }
 
-.composer-row button {
+.composer-row .btn {
   flex: 0 0 auto;
 }
 
@@ -463,4 +546,26 @@ table.domains td:first-child {
   color: var(--danger);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* ------------------------------------------------------------- motion */
+
+/*
+ * Last in the file so it wins without `!important`.
+ *
+ * For some people motion is nausea, not polish, and this app asks them to
+ * read for twenty minutes. Everything the transitions above communicate —
+ * the press, the border lifting under the cursor, the line that is still
+ * settling — is also communicated by the end state they animate to, so
+ * removing the motion costs nothing but the motion.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .transcript p.settling {
+    transition: none;
+  }
+
+  .btn:active:not(:disabled):not([aria-disabled='true']) {
+    transform: none;
+  }
 }
