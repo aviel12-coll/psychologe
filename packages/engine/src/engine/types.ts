@@ -174,6 +174,16 @@ export type DebriefRule = {
  * exactly as before. Strings, not functions: a case is data and has to stay
  * JSON-serializable like everything else in this file.
  */
+/** The situations `summarize()` reports on. See signals.ts. */
+export type SummaryLineId =
+  | 'opened'
+  | 'ruptured'
+  | 'insight'
+  | 'pleasantNothing'
+  | 'guarded'
+  | 'overwhelmed'
+  | 'quiet';
+
 export type CasePresentation = {
   /** Narration opening each session. `{n}` is the 1-based session number. */
   sessionMarker?: string;
@@ -187,6 +197,13 @@ export type CasePresentation = {
   techniqueLabels?: Partial<Record<TechniqueId, string>>;
   /** Replaces the default observation bands entirely. */
   signals?: SignalBand[];
+  /**
+   * The case's own wording for the end-of-session gist. Same triggers as
+   * `summarize()` in signals.ts (the hidden deltas across the hour), only the
+   * sentences differ: "הוא יצא מהחדר פחות לבד" is a therapy room, not a
+   * classroom. Any line left out keeps the default.
+   */
+  summaryLines?: Partial<Record<SummaryLineId, string>>;
   /** End-of-run feedback. Absent means the case has none beyond the arc review. */
   debrief?: {
     /** Headline when every session was held. */

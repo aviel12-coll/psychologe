@@ -155,6 +155,19 @@ const presentation = z
     didNotFollow: z.string().min(1).optional(),
     techniqueLabels: z.record(technique, z.string().min(1)).optional(),
     signals: z.array(signalBand).min(1).optional(),
+    summaryLines: z
+      .object({
+        opened: z.string().min(1),
+        ruptured: z.string().min(1),
+        insight: z.string().min(1),
+        pleasantNothing: z.string().min(1),
+        guarded: z.string().min(1),
+        overwhelmed: z.string().min(1),
+        quiet: z.string().min(1),
+      })
+      .partial()
+      .strict()
+      .optional(),
     debrief: z
       .object({
         completed: z.string().min(1),

@@ -31,6 +31,8 @@ export type RoleDefinition = {
   pickerTitle: string;
   /** What one meeting is called, in the singular: "פגישה", "מפגש". */
   sessionNoun: string;
+  /** The same, plural, for counts: "פגישות", "מפגשים". Hebrew plurals are not derivable. */
+  sessionNounPlural: string;
   /** Back-link from a run to the list. */
   backToList: string;
   /** Heading over the observation panel during a scene. */
@@ -43,6 +45,9 @@ export type RoleDefinition = {
 
 export const THERAPIST_ROLE: RoleId = 'therapist';
 
+/** Back-link from any role's list to the role screen. */
+export const BACK_TO_ROLES = '← לבחירת תפקיד';
+
 export const ROLES: readonly RoleDefinition[] = [
   {
     id: 'therapist',
@@ -50,6 +55,7 @@ export const ROLES: readonly RoleDefinition[] = [
     blurb: 'פגישות טיפול והערכה. תזמון, ברית טיפולית, ומה עושים עם מה ששומעים.',
     pickerTitle: 'מי מחכה',
     sessionNoun: 'פגישה',
+    sessionNounPlural: 'פגישות',
     backToList: '← לרשימת המקרים',
     observeTitle: 'מה אתה רואה',
     dropoutTitle: 'הוא הפסיק להגיע',
@@ -61,6 +67,7 @@ export const ROLES: readonly RoleDefinition[] = [
     blurb: 'תלמיד שמתנתק, מתוסכל או מפריע. מה עושים ברגע, ומה עושים אחריו.',
     pickerTitle: 'מי בכיתה שלך',
     sessionNoun: 'מפגש',
+    sessionNounPlural: 'מפגשים',
     backToList: '← לרשימת התלמידים',
     observeTitle: 'מה אתה רואה',
     dropoutTitle: 'הוא נסגר',
@@ -72,6 +79,7 @@ export const ROLES: readonly RoleDefinition[] = [
     blurb: 'מתאמן שתקוע מול מטרה שהוא עצמו בחר. אחריות בלי לקחת אותה ממנו.',
     pickerTitle: 'מי מתאמן אצלך',
     sessionNoun: 'מפגש',
+    sessionNounPlural: 'מפגשים',
     backToList: '← לרשימת המתאמנים',
     observeTitle: 'מה אתה רואה',
     dropoutTitle: 'הוא הפסיק להגיע',
@@ -83,6 +91,7 @@ export const ROLES: readonly RoleDefinition[] = [
     blurb: 'קבוצה עם מתח שאף אחד לא אומר בקול. להחזיק את החדר בלי להשתלט עליו.',
     pickerTitle: 'מי בקבוצה',
     sessionNoun: 'מפגש',
+    sessionNounPlural: 'מפגשים',
     backToList: '← לרשימת הקבוצות',
     observeTitle: 'מה אתה רואה בחדר',
     dropoutTitle: 'הקבוצה התפרקה',

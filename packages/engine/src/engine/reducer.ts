@@ -239,7 +239,7 @@ function closeSession(state: GameState, c: PatientCase): GameState {
     };
   }
 
-  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals, c.voice)];
+  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals, c.voice, c.presentation?.summaryLines)];
   const nextIndex = state.sessionIndex + 1;
 
   const droppedOut = state.vitals.alliance <= DROPOUT_ALLIANCE;

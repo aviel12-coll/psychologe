@@ -104,6 +104,6 @@ export function caseDebrief(state: GameState, c: PatientCase): CaseDebrief | nul
     growth: pick('growth'),
     insights: pick('insight'),
     tally,
-    sessions: state.history.map((r) => summarize(r.vitalsBefore, r.vitalsAfter, c.voice ?? 'm')),
+    sessions: state.history.map((r) => summarize(r.vitalsBefore, r.vitalsAfter, c.voice ?? 'm', c.presentation?.summaryLines)),
   };
 }

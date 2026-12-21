@@ -1,4 +1,4 @@
-import type { GameState, Vitals } from './types';
+import type { GameState, SummaryLineId, Vitals } from './types';
 
 /**
  * The fog of war.
@@ -132,28 +132,41 @@ export function readSignals(state: GameState, voice: Voice = 'm'): Signal[] {
  * that is wrong for half the cases, and the default being masculine is what
  * lets it go unnoticed.
  */
-export function summarize(before: Vitals, after: Vitals, voice: Voice = 'm'): string[] {
+export function summarize(
+  before: Vitals,
+  after: Vitals,
+  voice: Voice = 'm',
+  lines: Partial<Record<SummaryLineId, string>> = {},
+): string[] {
   const notes: string[] = [];
   const d = (k: keyof Vitals) => after[k] - before[k];
-  const say = (m: string, f: string) => notes.push(voice === 'f' ? f : m);
+  // A case's own line wins; otherwise the default in the patient's gender.
+  const say = (id: SummaryLineId, m: string, f: string) =>
+    notes.push(lines[id] ?? (voice === 'f' ? f : m));
 
   if (d('alliance') >= 8) {
-    say('הוא יצא מהחדר פחות לבד משנכנס.', 'היא יצאה מהחדר פחות לבד משנכנסה.');
+    say('opened', 'הוא יצא מהחדר פחות לבד משנכנס.', 'היא יצאה מהחדר פחות לבד משנכנסה.');
   }
   if (d('alliance') <= -8) {
-    say('משהו נסדק בקשר. הוא נסגר לקראת הסוף.', 'משהו נסדק בקשר. היא נסגרה לקראת הסוף.');
+    say('ruptured', 'משהו נסדק בקשר. הוא נסגר לקראת הסוף.', 'משהו נסדק בקשר. היא נסגרה לקראת הסוף.');
   }
   if (d('insight') >= 10) {
-    say('נגעת במשהו. הוא ראה את זה.', 'נגעת במשהו. היא ראתה את זה.');
+    say('insight', 'נגעת במשהו. הוא ראה את זה.', 'נגעת במשהו. היא ראתה את זה.');
   }
   // Not inflected: it describes the hour, not the patient.
-  if (d('insight') <= 0 && d('alliance') > 0) notes.push('פגישה נעימה. לא קרה בה כלום.');
+  if (d('insight') <= 0 && d('alliance') > 0) {
+    say('pleasantNothing', 'פגישה נעימה. לא קרה בה כלום.', 'פגישה נעימה. לא קרה בה כלום.');
+  }
   if (d('defenses') >= 12) {
-    say('הוא מגונן יותר מבתחילת הפגישה.', 'היא מגוננת יותר מבתחילת הפגישה.');
+    say('guarded', 'הוא מגונן יותר מבתחילת הפגישה.', 'היא מגוננת יותר מבתחילת הפגישה.');
   }
   if (after.distress >= 75) {
-    say('הוא יוצא כשהוא מוצף. זה ילווה אותו השבוע.', 'היא יוצאת כשהיא מוצפת. זה ילווה אותה השבוע.');
+    say(
+      'overwhelmed',
+      'הוא יוצא כשהוא מוצף. זה ילווה אותו השבוע.',
+      'היא יוצאת כשהיא מוצפת. זה ילווה אותה השבוע.',
+    );
   }
 
-  return notes.length ? notes : ['פגישה שקטה.'];
+  return notes.length ? notes : [lines.quiet ?? 'פגישה שקטה.'];
 }
