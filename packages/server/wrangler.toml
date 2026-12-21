@@ -27,11 +27,24 @@ tag = "v1"
 new_sqlite_classes = ["DeviceQuota"]
 
 [vars]
-# Which browser origin may call this. The iPhone app does not care (React
-# Native does not enforce CORS), but a deployed web build does. Narrow this
-# to your own domain once there is one; "*" is safe only because the endpoint
-# carries no cookies and no user data.
-ALLOWED_ORIGIN = "*"
+# Which browser origin may call this.
+#
+# Narrowed from "*" now that the site has a fixed address. Be clear about
+# what this buys, because it is easy to overrate: CORS is enforced by the
+# browser, not here, so it stops nothing that speaks HTTP directly. A curl
+# against this Worker is unaffected and always will be. What it does stop is
+# somebody serving a copy of the front end from their own domain and having
+# their visitors' browsers spend this account's credit, which is the cheap
+# and common version of the attack rather than the determined one. The daily
+# quota in quota.ts is what actually bounds the bill.
+#
+# The iPhone app is unaffected: React Native does not enforce CORS.
+#
+# What this does break: opening the deployed Worker from a browser on
+# localhost. Local development does not go through it (Vite serves the same
+# http.ts itself), so this only bites if you point a local page at the
+# deployed URL on purpose. Set it back to "*" for as long as you need to.
+ALLOWED_ORIGIN = "https://aviel12-coll.github.io"
 
 [observability]
 enabled = true
