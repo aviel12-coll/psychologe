@@ -24,6 +24,7 @@ import {
   lastExchange,
   loadCase,
   openingLine,
+  postureFor,
   readSignals,
   reducer,
   techniqueLabel,
@@ -41,7 +42,7 @@ import type {
   Voice,
 } from '@therapy-sim/engine';
 import { Button } from './Button';
-import { Presence } from './Presence';
+import { Figure } from './Figure';
 
 /**
  * Deliberately plain. The engine is the product; this exists so the model can
@@ -101,7 +102,14 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
               aria-label={`${c.name}, ${c.age}. ${c.referral}`}
             >
               <span className="case-head">
-                <Presence name={c.name} />
+                {/*
+                  The posture they are in when you walk in, from the case's
+                  own opening vitals rather than chosen for the picture.
+                  All three authored cases start in the same band today, so
+                  the three figures match; that is a fact about the content
+                  and not about this component.
+                */}
+                <Figure posture={postureFor(c.initialVitals)} size={56} />
                 <span className="case-who">
                   <strong>
                     {c.name}, {c.age}
@@ -295,14 +303,25 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
       {state.phase === 'in_session' && (
         <>
+          {/*
+            The figure sits inside the band and not above it, because it is
+            not an illustration of the room, it is one of the observations.
+            It draws the posture line; the rest of the list is voice and
+            content, which a body cannot show.
+          */}
           <section className="card signals">
             <h2>מה אתה רואה</h2>
-            <ul>
-              {readSignals(state, patientCase.voice).map((s, i) => (
-                <li key={i}>{s.text}</li>
-              ))}
-            </ul>
-            <p className="muted">נותרו {state.turnsRemaining} פניות</p>
+            <div className="seen">
+              <Figure posture={postureFor(state.vitals)} size={92} />
+              <div className="seen-lines">
+                <ul>
+                  {readSignals(state, patientCase.voice).map((s, i) => (
+                    <li key={i}>{s.text}</li>
+                  ))}
+                </ul>
+                <p className="muted">נותרו {state.turnsRemaining} פניות</p>
+              </div>
+            </div>
           </section>
 
           <section className="transcript">

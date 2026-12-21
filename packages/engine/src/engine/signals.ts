@@ -11,7 +11,28 @@ import type { GameState, Vitals } from './types';
 export type Signal = {
   channel: 'body' | 'voice' | 'content' | 'frame';
   text: string;
+  /**
+   * How the patient is sitting, when this observation is about that.
+   *
+   * Present only on the bands that describe a posture. It exists so the
+   * apps can *draw* the observation instead of only printing it, and it
+   * lives on the band rather than being recomputed from `alliance` for one
+   * reason: a second copy of these thresholds somewhere in a UI could drift
+   * out of step with the sentence, and the figure would then be sitting one
+   * way while the line underneath it said another. Same fact, one source.
+   */
+  posture?: Posture;
 };
+
+/**
+ * The postures a patient can be drawn in.
+ *
+ * Named for what the body is doing rather than for the number behind it,
+ * because the drawing has no business knowing there is a number. They are
+ * exhaustive over `alliance`: every value falls in exactly one band below,
+ * so a patient always has a posture.
+ */
+export type Posture = 'leaving' | 'edge' | 'settled' | 'forward';
 
 /**
  * Hebrew has no neutral third person, so every observation has to be written
@@ -23,6 +44,7 @@ export type Voice = 'm' | 'f';
 type Band = {
   when: (v: Vitals) => boolean;
   channel: Signal['channel'];
+  posture?: Posture;
   m: string;
   f: string;
 };
@@ -32,24 +54,28 @@ const BANDS: Band[] = [
   {
     when: (v) => v.alliance <= 20,
     channel: 'frame',
+    posture: 'leaving',
     m: 'בודק את השעון. מעיל עדיין עליו.',
     f: 'בודקת את השעון. מעיל עדיין עליה.',
   },
   {
     when: (v) => v.alliance > 20 && v.alliance <= 45,
     channel: 'body',
+    posture: 'edge',
     m: 'יושב בקצה הכיסא, מסיט מבט.',
     f: 'יושבת בקצה הכיסא, מסיטה מבט.',
   },
   {
     when: (v) => v.alliance > 45 && v.alliance <= 70,
     channel: 'body',
+    posture: 'settled',
     m: 'נינוח יחסית, לפעמים פוגש את המבט שלך.',
     f: 'נינוחה יחסית, לפעמים פוגשת את המבט שלך.',
   },
   {
     when: (v) => v.alliance > 70,
     channel: 'body',
+    posture: 'forward',
     m: 'נשען קדימה. מחכה לראות מה תגיד.',
     f: 'נשענת קדימה. מחכה לראות מה תגיד.',
   },
@@ -113,7 +139,27 @@ export function readSignals(state: GameState, voice: Voice = 'm'): Signal[] {
   return BANDS.filter((b) => b.when(state.vitals)).map((b) => ({
     channel: b.channel,
     text: b[voice],
+    ...(b.posture ? { posture: b.posture } : {}),
   }));
+}
+
+/**
+ * How to draw the patient.
+ *
+ * Reads the same `BANDS` the sentences come from, so the figure and the
+ * line underneath it are the same fact rather than two computations that
+ * happen to agree today. A UI that derived a posture from `alliance` on
+ * its own would be a second copy of these thresholds, and the failure mode
+ * is silent: the figure leaning forward over a line saying he is checking
+ * his watch.
+ *
+ * The alliance bands are exhaustive, so a posture is always found. The
+ * fallback is for the case that is unreachable today and would otherwise
+ * be a crash later, and it is the opening posture of all three authored
+ * cases.
+ */
+export function postureFor(vitals: Vitals): Posture {
+  return BANDS.find((b) => b.posture && b.when(vitals))?.posture ?? 'edge';
 }
 
 /**

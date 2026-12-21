@@ -98,6 +98,62 @@ p {
 }
 
 /*
+ * The patient, drawn.
+ *
+ * Every colour the figure has is here rather than on the SVG elements, so
+ * it follows the theme and so the test that forbids this file a colour of
+ * its own actually covers the drawing. A circle is filled and a limb is
+ * stroked; the stroke width comes from the geometry, and the round cap is
+ * what gives the body its mass.
+ */
+.figure {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.figure .fig-body,
+.figure .fig-near,
+.figure .fig-chair {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.figure circle {
+  fill: var(--fg-quiet);
+  stroke: none;
+}
+
+.fig-body {
+  stroke: var(--fg-quiet);
+}
+
+/* The near arm, one step lighter. In a single flat tone the arm lies over
+   the chest and vanishes into it; this is the oldest fix in flat
+   illustration and it comes from the registry like everything else. */
+.fig-near {
+  stroke: var(--muted);
+}
+
+/* Furniture. It never competes with the person sitting on it. */
+.fig-chair {
+  stroke: var(--line-strong);
+}
+
+/* The figure, and the lines it cannot draw, side by side in the band. */
+.seen {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.seen-lines {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
  * A patient's mark: the first letter of the name on a quiet plate.
  *
  * A rounded square and not a circle. The circle is the avatar convention,
