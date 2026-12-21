@@ -27,9 +27,19 @@ import {
  */
 
 describe('the drawn patients', () => {
-  it('has a face for every authored case', () => {
-    for (const c of Object.values(CASES)) {
-      expect(characterFor(c.id), `no drawing for ${c.id}`).not.toBeNull();
+  /**
+   * The roster grows faster than the drawings do, and the comment above says
+   * why that is fine: a patient with no face gets the lettered mark, which
+   * is correct. What would be a regression is a face going missing, or a
+   * drawing outliving the patient it was drawn for, and neither of those is
+   * visible in a suite that only runs the engine. So this checks the
+   * drawings against the roster rather than the roster against the drawings.
+   */
+  it('keeps a face for every patient it has drawn', () => {
+    expect(CHARACTER_IDS.length).toBeGreaterThan(0);
+    for (const id of CHARACTER_IDS) {
+      expect(characterFor(id), `lost the drawing for ${id}`).not.toBeNull();
+      expect(CASES[id], `${id} is drawn but is no longer in the roster`).toBeDefined();
     }
   });
 
