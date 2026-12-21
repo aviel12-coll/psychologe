@@ -17,11 +17,13 @@ import {
   TIER_LABEL,
   apiRephrase,
   availableChoices,
+  caseCountLine,
   createClassifier,
   initGame,
   isAssessment,
   lastExchange,
   loadCase,
+  openingLine,
   readSignals,
   reducer,
   techniqueLabel,
@@ -39,6 +41,7 @@ import type {
   Voice,
 } from '@therapy-sim/engine';
 import { Button } from './Button';
+import { Presence } from './Presence';
 
 /**
  * Deliberately plain. The engine is the product; this exists so the model can
@@ -51,26 +54,74 @@ export default function App() {
   return <Session key={caseId} caseId={caseId} onExit={() => setCaseId(null)} />;
 }
 
+/**
+ * Who is waiting.
+ *
+ * The old card was a name, an age and a clause of symptoms in one breath,
+ * "נועה, 34 · פגישת הערכה · ירידה במצב רוח, קשיי שינה, ירידה בתפקוד", which
+ * is a description, and it was the first thing anybody saw. Saying the
+ * symptoms in the same breath as the name makes the symptoms into who she
+ * is, and the reference case's own note says the opposite is the point: a
+ * person who happens to be anxious, not an anxiety disorder with a name
+ * attached.
+ *
+ * So the order is inverted, and the order is the whole argument. Name,
+ * then how they came to be sitting there, then what they actually said,
+ * and only then, below a hairline and in the quietest type on the card,
+ * the clinical clause. The referral line does more work than it looks:
+ * "אשתו קבעה את התור" is a sentence about a marriage, and a symptom list is
+ * not.
+ *
+ * The phone reached this shape first. This is the same shape, and the
+ * three things it needs that are not layout, the opening line, the count
+ * sentence and the letter on the mark, come from the engine rather than
+ * from a second copy of the phone's versions.
+ */
 function Picker({ onPick }: { onPick: (id: string) => void }) {
   return (
     <main>
       <header>
-        <h1>therapy-sim</h1>
-        <p className="muted">בדיה. לא כלי הדרכה קליני.</p>
+        <h1>מי מחכה</h1>
+        <p className="muted">{caseCountLine(Object.keys(CASES).length)}</p>
+        {/* The web has no disclaimer screen to carry this, so the picker
+            does, and it stays above the first card rather than beside the
+            title where it read as a tagline. */}
+        <p className="fiction">בדיה. לא כלי הדרכה קליני.</p>
       </header>
       <section className="choices">
-        {Object.values(CASES).map((c) => (
-          <Button key={c.id} variant="case" onClick={() => onPick(c.id)}>
-            <strong>
-              {c.name}, {c.age}
-            </strong>
-            <br />
-            <span className="muted">
-              {c.mode === 'assessment' ? 'פגישת הערכה · ' : `קשת של ${c.sessions.length} פגישות · `}
-              {c.presenting}
-            </span>
-          </Button>
-        ))}
+        {Object.values(CASES).map((c) => {
+          const opening = openingLine(c);
+          return (
+            <Button
+              key={c.id}
+              variant="case"
+              onClick={() => onPick(c.id)}
+              // Without this the card is announced as four unrelated runs
+              // of text. Name and referral: who, and why they are here.
+              aria-label={`${c.name}, ${c.age}. ${c.referral}`}
+            >
+              <span className="case-head">
+                <Presence name={c.name} />
+                <span className="case-who">
+                  <strong>
+                    {c.name}, {c.age}
+                  </strong>
+                  <span className="muted">{c.referral}</span>
+                </span>
+              </span>
+
+              {opening && <span className="case-quote">{`״${opening}״`}</span>}
+
+              <span className="case-clinical">
+                {c.mode === 'assessment'
+                  ? 'פגישת הערכה'
+                  : `קשת של ${c.sessions.length} פגישות`}
+                {' · '}
+                {c.presenting}
+              </span>
+            </Button>
+          );
+        })}
       </section>
       <CrisisNote />
       <Appearance />

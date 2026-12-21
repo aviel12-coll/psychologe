@@ -83,6 +83,89 @@ p {
   color: var(--muted);
 }
 
+/* ---------------------------------------------------------- the people */
+
+/*
+ * The fiction disclaimer, under the picker's title.
+ *
+ * The phone says this on a screen of its own before anything else. The web
+ * has one route and no such screen, so it is said here, with air above it
+ * so it reads as its own statement rather than as a second subtitle.
+ */
+.fiction {
+  margin-top: var(--space-4);
+  color: var(--fg-quiet);
+}
+
+/*
+ * A patient's mark: the first letter of the name on a quiet plate.
+ *
+ * A rounded square and not a circle. The circle is the avatar convention,
+ * and the avatar convention promises a likeness; these people are fictional
+ * and there is no likeness to promise. See `Presence.tsx`.
+ */
+.presence {
+  flex: 0 0 auto;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--radius-plate);
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  /* Body weight, not a heading weight. A single letter on a plate is not a
+     heading, and heavier it starts to look like a badge. */
+  font-weight: var(--weight-body);
+}
+
+.case-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.case-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.case-who .muted {
+  font-size: 0.9rem;
+}
+
+/*
+ * What they actually said, in their own words.
+ *
+ * The largest thing on the card, and the only part of it that is a person
+ * talking rather than somebody writing about them. It is set as a quote
+ * because it is one.
+ */
+.case-quote {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--fg);
+}
+
+/*
+ * Last on the card, and the quietest thing on it. The clinical material is
+ * a layer on a character, and here that ordering is literal: below a
+ * hairline, after the person has spoken.
+ */
+.case-clinical {
+  display: block;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
 /* ------------------------------------------------------------ surfaces */
 
 .card {
@@ -375,7 +458,11 @@ header .btn {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
+  /* The scale's role for a short run made prominent. Borrowing the weight
+     and not the size: a pill is a control, and `headline` is here for the
+     600 rather than for what it means. Taking it from the registry is what
+     stops a theme from restyling everything except this. */
+  font-weight: var(--weight-headline);
 }
 
 /* Pressing an already-on pill turns it off, so it must not read as a
@@ -516,7 +603,11 @@ table.domains td:first-child {
 
 .crisis a {
   color: var(--danger);
-  font-weight: 600;
+  /* Heavier here than the phone sets the same label, which uses the
+     `bodyMedium` 500. The phone's sits inside a bordered action row and
+     this one is an inline link in a sentence, so it carries its own
+     prominence or it has none. Deliberate, and now a token either way. */
+  font-weight: var(--weight-headline);
   white-space: nowrap;
 }
 

@@ -94,6 +94,35 @@ describe('the web stylesheet', () => {
   });
 
   /**
+   * Weight is a theme's to set, so the stylesheet does not get to name one.
+   *
+   * The same argument as the colour test, applied to the other value a
+   * theme carries. Two `font-weight: 600` declarations survived the move to
+   * the registry, on a selected pill and a crisis link, on the grounds that
+   * they were local emphasis rather than a type role. That reasoning is
+   * what every hand-written value sounds like from the inside: both were
+   * 600 because the scale's `headline` is 600, and neither would have
+   * followed a theme that said otherwise.
+   *
+   * `bolder`, `lighter` and `bold` are refused for the same reason. They
+   * are relative to a value this file is not allowed to know.
+   */
+  it('names no font weight of its own', () => {
+    const rules = declarations(CSS);
+
+    // Read the value out and judge it here rather than trying to express
+    // "not a var()" as a lookahead. A lookahead after `\s*` lets the
+    // whitespace backtrack and matches every declaration in the file,
+    // including the correct ones. Found by this test failing on four rules
+    // that were already right.
+    const literals = [...rules.matchAll(/font-weight\s*:\s*([^;}]+)/g)]
+      .map((match) => (match[1] ?? '').trim())
+      .filter((value) => !value.startsWith('var('));
+
+    expect(literals).toEqual([]);
+  });
+
+  /**
    * The web half of the type-level block.
    *
    * On the phone a theme cannot carry these because `TypeSizes` has no

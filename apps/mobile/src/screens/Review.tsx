@@ -90,7 +90,10 @@ function Pill({
             // teal and white on it is about 1.8:1.
             color: on ? t.onAccent : t.fg,
             ...t.type.body,
-            fontWeight: on ? '600' : '400',
+            // The same borrowed weight the web's selected pill uses, and
+            // from the same place. It was a literal '600' here, which is
+            // the one kind of value this app is trying to stop having.
+            fontWeight: on ? t.type.headline.fontWeight : t.type.body.fontWeight,
           },
         ]}
       >
