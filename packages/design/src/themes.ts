@@ -1,3 +1,5 @@
+import type { CharacterId, FigureTone } from './figure';
+
 /**
  * The design registry: every look the app can wear, and the line between
  * what a look may change and what it may not.
@@ -101,6 +103,50 @@ export type Palette = {
   pressed: string;
 };
 
+/**
+ * What one patient is wearing, and what colour their hair is.
+ *
+ * Hair rather than ink, now that the figure has colour: a patient's hair is
+ * part of who they are, and Yigal being grey at 58 is the one thing in this
+ * record doing clinical work rather than decorative work.
+ */
+export type Worn = {
+  hair: string;
+  top: string;
+  legs: string;
+};
+
+/**
+ * The colours the drawn patient is made of.
+ *
+ * Deliberately not part of `Palette`. The palette is the interface, and the
+ * rule it has kept since it was written is that it is monochrome but for
+ * `accent` and `danger`, which carry meaning. A figure drawn out of those
+ * tokens is what the first coloured version of this would have been, and it
+ * would have meant either dressing three patients in the player's own
+ * accent or quietly adding hues to an interface palette that promises it
+ * has none.
+ *
+ * So the figure gets its own palette, beside the interface one and bound by
+ * nothing it promises. The patient is now the only coloured thing on the
+ * screen, and that is the right thing for the only person on it to be.
+ *
+ * `skin` is one tone for all three patients. That is a default and not a
+ * position: this record is where a per-patient skin tone would go, one
+ * field next to `hair`, and it is left alone because choosing three
+ * different ones is a decision about three particular people that belongs
+ * to whoever wrote them.
+ */
+export type FigurePalette = {
+  /** The line, and the eyes and shoes, which are the line filled. */
+  ink: string;
+  skin: string;
+  /** Furniture. It never competes with the person sitting on it. */
+  chair: string;
+  /** One entry per drawn patient; the tests hold it to being exhaustive. */
+  wears: Record<CharacterId, Worn>;
+};
+
 /** The weights this app uses. Deliberately not `string`. */
 export type Weight = '400' | '500' | '600' | '700';
 
@@ -175,6 +221,8 @@ export type ThemeDefinition = {
   note: string;
   light: Palette;
   dark: Palette;
+  /** The drawn patient, which has its own colours. See `FigurePalette`. */
+  figure: { light: FigurePalette; dark: FigurePalette };
   sizes: TypeSizes;
   radius: Radius;
   elevation: Elevation;
@@ -285,6 +333,58 @@ const room: ThemeDefinition = {
     pressed: 'rgba(242, 239, 233, 0.08)',
   },
 
+
+  /*
+   * The drawn patient, in the warm neutral room.
+   *
+   * Clothes that belong to three particular people: Itay's is the slate of
+   * a work t-shirt, Noa's a sage a biology teacher might actually own, and
+   * Yigal's the faded blue of a shirt worn on jobs for years. The hair is
+   * the only field here doing more than decoration: at 58 Yigal is grey,
+   * and that is the one thing about him the drawing can say before the
+   * player has read a word.
+   */
+  figure: {
+    light: {
+      ink: '#38302a',
+      skin: '#eccfb4',
+      chair: '#c9b296',
+      wears: {
+        avi: { hair: '#2b2521', top: '#6f6157', legs: '#4c5059' },
+        bracha: { hair: '#8e867c', top: '#8c7b88', legs: '#5d5862' },
+        dana: { hair: '#6d4a35', top: '#a8806c', legs: '#555b63' },
+        itay: { hair: '#3a2c22', top: '#566f80', legs: '#656a73' },
+        noa: { hair: '#5c3b2a', top: '#7b8a66', legs: '#4d4e55' },
+        ran: { hair: '#7d746a', top: '#4f6459', legs: '#6e6350' },
+        shira: { hair: '#3f3128', top: '#9c6f74', legs: '#434a56' },
+        yigal: { hair: '#9c968d', top: '#78879c', legs: '#8b7a5e' },
+      },
+    },
+
+    /*
+     * Not inverted, deepened. The interface inverts between schemes because
+     * it is paper; the patient does not, because a person is an object in a
+     * room rather than a ground to print on, and a figure whose hair went
+     * white at dusk would be a different person. So the hues hold and the
+     * values drop, and the figure reads as lit against a dark page.
+     */
+    dark: {
+      ink: '#1e1916',
+      skin: '#d9bb9c',
+      chair: '#4b4035',
+      wears: {
+        avi: { hair: '#231e1b', top: '#5a4e45', legs: '#3f434b' },
+        bracha: { hair: '#7e776d', top: '#766576', legs: '#4c4852' },
+        dana: { hair: '#5a3c2b', top: '#8e6a58', legs: '#464b53' },
+        itay: { hair: '#2b2019', top: '#42606f', legs: '#53585f' },
+        noa: { hair: '#4a2e20', top: '#5f6c4b', legs: '#3c3d43' },
+        ran: { hair: '#6b635a', top: '#405348', legs: '#5a5142' },
+        shira: { hair: '#33281f', top: '#845c61', legs: '#383e48' },
+        yigal: { hair: '#8a847a', top: '#627187', legs: '#6d6048' },
+      },
+    },
+  },
+
   sizes: {
     hero: { size: 32, weight: '700' },
     title1: { size: 28, weight: '600' },
@@ -382,6 +482,48 @@ const wellness: ThemeDefinition = {
    * used. `read` and `micro` did not exist in it - there was no hero line
    * and no quietest line - so they are added at the obvious weights.
    */
+
+  /*
+   * The same three people under a cooler light.
+   *
+   * Skin and hair stay where they are, because a theme is a light in a room
+   * and not a change of cast. What moves is the clothing, which takes the
+   * blue-violet the rest of this theme is in.
+   */
+  figure: {
+    light: {
+      ink: '#332f45',
+      skin: '#f0d3bb',
+      chair: '#c8c4db',
+      wears: {
+        avi: { hair: '#2f2a35', top: '#6f6678', legs: '#4f4e63' },
+        bracha: { hair: '#8d8998', top: '#9079a0', legs: '#5f5c71' },
+        dana: { hair: '#6b4c48', top: '#ad8392', legs: '#575670' },
+        itay: { hair: '#3a3242', top: '#6873b2', legs: '#6a6982' },
+        noa: { hair: '#5a3b33', top: '#7d9a90', legs: '#4e4c64' },
+        ran: { hair: '#7e7a8a', top: '#52697a', legs: '#6f6a7f' },
+        shira: { hair: '#3c3342', top: '#a06e8c', legs: '#464660' },
+        yigal: { hair: '#9c99ab', top: '#7a86ad', legs: '#867f98' },
+      },
+    },
+
+    dark: {
+      ink: '#1b1828',
+      skin: '#dcbda2',
+      chair: '#4a4768',
+      wears: {
+        avi: { hair: '#272330', top: '#5c5468', legs: '#424155' },
+        bracha: { hair: '#7d7a88', top: '#7a658a', legs: '#504d61' },
+        dana: { hair: '#59403e', top: '#946e7c', legs: '#49485f' },
+        itay: { hair: '#2e2838', top: '#58629c', legs: '#585770' },
+        noa: { hair: '#4a3029', top: '#65817a', legs: '#403e54' },
+        ran: { hair: '#6b6878', top: '#435768', legs: '#5d5970' },
+        shira: { hair: '#322a38', top: '#885d76', legs: '#3b3b52' },
+        yigal: { hair: '#8b889a', top: '#66719a', legs: '#706a82' },
+      },
+    },
+  },
+
   sizes: {
     hero: { size: 32, weight: '700' },
     title1: { size: 28, weight: '700' },
@@ -437,6 +579,30 @@ export const THEME_STORAGE_KEY = 'therapy-sim:theme';
 export type Scheme = 'light' | 'dark';
 
 /**
+ * One patient's figure, as a colour per role.
+ *
+ * Here rather than in `figure.ts` because it is the one place that knows
+ * both halves: the drawing names roles and the theme names colours, and
+ * this is where they meet. Both renderers call it and neither chooses a
+ * colour of its own, which is the same guarantee the rest of this registry
+ * exists to give.
+ */
+export function figureColours(
+  figure: FigurePalette,
+  who: CharacterId,
+): Record<FigureTone, string> {
+  const worn = figure.wears[who];
+  return {
+    ink: figure.ink,
+    skin: figure.skin,
+    chair: figure.chair,
+    hair: worn.hair,
+    top: worn.top,
+    legs: worn.legs,
+  };
+}
+
+/**
  * What a component gets from `useTheme`.
  *
  * The palette is spread flat rather than nested so that `t.fg` keeps
@@ -449,6 +615,7 @@ export type Design = Palette & {
   readonly type: TypeScale;
   readonly radius: Radius;
   readonly elevation: Elevation;
+  readonly figure: FigurePalette;
 };
 
 function resolve(def: ThemeDefinition, scheme: Scheme): Design {
@@ -459,6 +626,7 @@ function resolve(def: ThemeDefinition, scheme: Scheme): Design {
     type: buildScale(def.sizes),
     radius: def.radius,
     elevation: def.elevation,
+    figure: def.figure[scheme],
   });
 }
 

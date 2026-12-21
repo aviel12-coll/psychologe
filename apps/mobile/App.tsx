@@ -7,6 +7,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import { characterFor } from '@therapy-sim/design';
 import {
   CASES,
   THERAPIST_ROLE,
@@ -15,6 +16,7 @@ import {
   initGame,
   loadCase,
   openingLine,
+  postureFor,
   reducer,
   setApiBase,
   setDeviceId,
@@ -22,6 +24,7 @@ import {
 import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
+import { Figure } from './src/components/Figure';
 import { Presence } from './src/components/Presence';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
@@ -261,6 +264,7 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       </View>
       {THERAPY_CASES.map((c) => {
         const opening = openingLine(c);
+        const drawn = characterFor(c.id);
         return (
           <Pressable
             key={c.id}
@@ -272,7 +276,20 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
           >
             <Card padding="lg" gap={0}>
               <View style={s.caseHead}>
-                <Presence name={c.name} />
+                {/*
+                  The patient, in the posture they are in when you walk in.
+                  The posture comes from the case's own opening vitals and
+                  not from what would make a better picture.
+
+                  Without a drawing of this particular person, the lettered
+                  mark. A stand-in face would be the app inventing what a
+                  patient it has never been told about looks like.
+                */}
+                {drawn ? (
+                  <Figure character={drawn} posture={postureFor(c.initialVitals)} size={76} />
+                ) : (
+                  <Presence name={c.name} />
+                )}
                 <View style={s.caseHeadText}>
                   <Text style={[t.type.headline, rtl, { color: t.fg }]}>
                     {c.name}, {c.age}

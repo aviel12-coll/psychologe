@@ -98,6 +98,104 @@ p {
 }
 
 /*
+ * The patient, drawn.
+ *
+ * No colour here, as everywhere else in this file: the figure's palette is
+ * in the registry, beside the interface one and bound by nothing it
+ * promises. That matters more here than anywhere, because the interface
+ * palette is monochrome but for the accent, and the patient is the one
+ * thing on this screen that is not.
+ *
+ * Three of the six roles are the patient's own, and they arrive through the
+ * `fig-who-` class the component puts on the `<svg>`: it points `--fig-hair`,
+ * `--fig-top` and `--fig-legs` at that patient's values, so every rule below
+ * is written once for everybody. Those rules are generated from the
+ * registry; see `characterBlocks()` in `packages/design/src/css.ts`.
+ */
+.figure {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.figure path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-nofill {
+  fill: none;
+}
+
+.fig-noline {
+  stroke: none;
+}
+
+/* The line, and the eyes and shoes, which are the line filled. */
+.fig-ink-fill {
+  fill: var(--fig-ink);
+}
+
+.fig-ink-line {
+  stroke: var(--fig-ink);
+}
+
+.fig-skin-fill {
+  fill: var(--fig-skin);
+}
+
+/* The mouth, on the one face where a beard has already filled that part. */
+.fig-skin-line {
+  stroke: var(--fig-skin);
+}
+
+/* Hair and beard. Theirs, not the theme's: see the note in the registry. */
+.fig-hair-fill {
+  fill: var(--fig-hair);
+}
+
+.fig-hair-line {
+  stroke: var(--fig-hair);
+}
+
+.fig-top-fill {
+  fill: var(--fig-top);
+}
+
+.fig-top-line {
+  stroke: var(--fig-top);
+}
+
+.fig-legs-fill {
+  fill: var(--fig-legs);
+}
+
+.fig-legs-line {
+  stroke: var(--fig-legs);
+}
+
+/* Furniture. It never competes with the person sitting on it. */
+.fig-chair-fill {
+  fill: var(--fig-chair);
+}
+
+.fig-chair-line {
+  stroke: var(--fig-chair);
+}
+
+/* The figure, and the lines it cannot draw, side by side in the band. */
+.seen {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.seen-lines {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
  * A patient's mark: the first letter of the name on a quiet plate.
  *
  * A rounded square and not a circle. The circle is the avatar convention,

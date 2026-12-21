@@ -11,12 +11,14 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { characterFor } from '@therapy-sim/design';
 import {
   apiRephrase,
   availableChoices,
   createClassifier,
   isAssessment,
   lastExchange,
+  postureFor,
   readCaseSignals,
   techniqueLabelFor,
 } from '@therapy-sim/engine';
@@ -25,6 +27,7 @@ import { HelpButton } from '../components/HelpButton';
 import { HIT, rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { Figure } from '../components/Figure';
 import { Presence } from '../components/Presence';
 import { Turn } from '../components/Turn';
 import { Input } from '../components/Input';
@@ -148,6 +151,7 @@ export function Session({
   }
 
   const signals = orderByChannel(readCaseSignals(state, patientCase));
+  const drawn = characterFor(patientCase.id);
 
   return (
     // The view starts at the top of the window, so the keyboard's overlap is
@@ -162,15 +166,29 @@ export function Session({
       {signals.length > 0 && (
         <View
           style={[s.signals, { backgroundColor: t.sunken }]}
-          // Read as one observation rather than as a list of readings.
+          // Read as one observation rather than as a list of readings. The
+          // figure adds nothing here: it draws the posture line, which is
+          // already in this label, and a screen reader saying it twice is
+          // worse than a screen reader not seeing a picture.
           accessibilityRole="text"
           accessibilityLabel={signals.map((sig) => sig.text).join(' ')}
         >
-          {signals.map((sig, i) => (
-            <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
-              {sig.text}
-            </Text>
-          ))}
+          {/*
+            The figure sits inside the band and not above it, because it is
+            not an illustration of the room, it is one of the observations.
+            It draws the posture line; the rest of the list is voice and
+            content, which a body cannot show.
+          */}
+          <View style={s.seen}>
+            {drawn && <Figure character={drawn} posture={postureFor(state.vitals)} size={92} />}
+            <View style={s.seenLines}>
+              {signals.map((sig, i) => (
+                <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
+                  {sig.text}
+                </Text>
+              ))}
+            </View>
+          </View>
         </View>
       )}
 
@@ -466,6 +484,17 @@ const s = StyleSheet.create({
   signals: {
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
+    gap: spacing.xs,
+  },
+  // `row-reverse` rather than `start`/`end`: this app's RTL is done by
+  // reversing rows, and the two logical properties do not behave here.
+  seen: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  seenLines: {
+    flex: 1,
     gap: spacing.xs,
   },
   transcript: {
