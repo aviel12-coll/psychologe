@@ -23,7 +23,10 @@ import {
   isAssessment,
   lastExchange,
   loadCase,
-  openingLine,
+  blindIntake,
+  briefingFor,
+  intakeReveal,
+  intakeRevealed,
   postureFor,
   readSignals,
   reducer,
@@ -38,6 +41,7 @@ import type {
   Impairment,
   GameState,
   IdeationLevel,
+  PatientCase,
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
@@ -59,25 +63,22 @@ export default function App() {
 /**
  * Who is waiting.
  *
- * The old card was a name, an age and a clause of symptoms in one breath,
- * "נועה, 34 · פגישת הערכה · ירידה במצב רוח, קשיי שינה, ירידה בתפקוד", which
- * is a description, and it was the first thing anybody saw. Saying the
- * symptoms in the same breath as the name makes the symptoms into who she
- * is, and the reference case's own note says the opposite is the point: a
- * person who happens to be anxious, not an anxiety disorder with a name
- * attached.
+ * A card is a person and nothing else: the drawn figure, a name, an age.
+ * It used to carry the referral, the patient's first line and then the
+ * clinical clause, and every one of those was the hour's question answered
+ * before the player had said a word. "ירידה במצב רוח, קשיי שינה, ירידה
+ * בתפקוד" read off a card is not an assessment, it is a reading
+ * comprehension exercise with a chair drawn next to it.
  *
- * So the order is inverted, and the order is the whole argument. Name,
- * then how they came to be sitting there, then what they actually said,
- * and only then, below a hairline and in the quietest type on the card,
- * the clinical clause. The referral line does more work than it looks:
- * "אשתו קבעה את התור" is a sentence about a marriage, and a symptom list is
- * not.
+ * So you choose a person, you go in, and you find out who they are by
+ * talking to them. That is also the only version of this screen that reads
+ * as a game rather than as courseware, which is the brief.
  *
- * The phone reached this shape first. This is the same shape, and the
- * three things it needs that are not layout, the opening line, the count
- * sentence and the letter on the mark, come from the engine rather than
- * from a second copy of the phone's versions.
+ * Choosing is still the player's. The engine's `startBlindRun` draws a
+ * patient for you, and that is a different product: `initGame` takes
+ * `{ blind: true }` on a case the player picked, which is the half of blind
+ * intake this screen wants. The complaint comes back at the end, through
+ * `intakeReveal`, for every run including one that ended in dropout.
  */
 function Picker({ onPick }: { onPick: (id: string) => void }) {
   return (
@@ -92,32 +93,29 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
       </header>
       <section className="choices">
         {Object.values(CASES).map((c) => {
-          const opening = openingLine(c);
           const drawn = characterFor(c.id);
           return (
             <Button
               key={c.id}
               variant="case"
               onClick={() => onPick(c.id)}
-              // Without this the card is announced as four unrelated runs
-              // of text. Name and referral: who, and why they are here.
-              aria-label={`${c.name}, ${c.age}. ${c.referral}`}
+              aria-label={`${c.name}, ${c.age}`}
             >
               <span className="case-head">
                 {/*
                   The patient, in the posture they are in when you walk in.
-                  The posture comes from the case's own opening vitals and
-                  not from what would make a better picture; all three
-                  authored cases happen to start in the same band today,
-                  which is a fact about the content and not about this
-                  component.
+                  The posture comes from the case's own opening vitals, which
+                  is the one thing on this card that is about them rather
+                  than about the roster, and it is a body rather than a
+                  sentence: you can see that someone is sitting forward
+                  without being told what they have.
 
                   Without a drawing of this particular person, the lettered
                   mark. A stand-in face would be the app inventing what a
                   patient it has never been told about looks like.
                 */}
                 {drawn ? (
-                  <Figure character={drawn} posture={postureFor(c.initialVitals)} size={76} />
+                  <Figure character={drawn} posture={postureFor(c.initialVitals)} size={104} />
                 ) : (
                   <Presence name={c.name} />
                 )}
@@ -125,18 +123,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
                   <strong>
                     {c.name}, {c.age}
                   </strong>
-                  <span className="muted">{c.referral}</span>
                 </span>
-              </span>
-
-              {opening && <span className="case-quote">{`״${opening}״`}</span>}
-
-              <span className="case-clinical">
-                {c.mode === 'assessment'
-                  ? 'פגישת הערכה'
-                  : `קשת של ${c.sessions.length} פגישות`}
-                {' · '}
-                {c.presenting}
               </span>
             </Button>
           );
@@ -229,18 +216,81 @@ function CrisisNote() {
   );
 }
 
+/**
+ * The doorway: who is in the chair, before you say anything.
+ *
+ * Without this the first screen of a blind run was a card holding one
+ * button, because the briefing is withheld on session zero and nothing
+ * replaced it. An empty panel is the thing the contract says not to draw,
+ * and it looked like a bug rather than like restraint.
+ *
+ * Everything here comes from `blindIntake`, which is a positive allowlist:
+ * name, age, referral, and the shape of the appointment. The referral is
+ * why they are in the building, not what is wrong with them. "אמו קבעה את
+ * התור" is a sentence about a family, and the doc is explicit that you are
+ * never handed an anonymous person.
+ *
+ * The patient's own opening line is available here and deliberately not
+ * drawn: it is the first thing they say, and it should land in the
+ * transcript when they say it rather than be read in advance off a card.
+ */
+function Doorway({ patientCase }: { patientCase: PatientCase }) {
+  const intake = blindIntake(patientCase);
+  const drawn = characterFor(intake.caseId);
+  return (
+    <div className="doorway">
+      {drawn && <Figure character={drawn} posture={postureFor(patientCase.initialVitals)} size={150} />}
+      <p className="doorway-referral">{intake.referral}</p>
+      <p className="muted">
+        {intake.appointment.mode === 'assessment'
+          ? 'פגישת הערכה'
+          : `קשת של ${intake.appointment.sessions} פגישות`}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * What the card held back, once the run is over.
+ *
+ * The complaint and the topics are the answer to the question the hour was
+ * asking, so they come back at the end rather than never: a player who
+ * spent six sessions working out that Dana is not simply tired has earned
+ * the sentence that says so.
+ *
+ * `intakeRevealed` gates it, and it is true for a dropout as well as for a
+ * finished arc. Dropout is an outcome with a cause, not a loss condition,
+ * and withholding the answer from someone whose patient stopped coming
+ * would turn it into one.
+ */
+function Reveal({ state, patientCase }: { state: GameState; patientCase: PatientCase }) {
+  if (!intakeRevealed(state)) return null;
+  const { presenting, topics } = intakeReveal(patientCase);
+  return (
+    <section className="card reveal">
+      <h2>מה שלא היה כתוב</h2>
+      <p>{presenting}</p>
+      {topics.length > 0 && <p className="muted">{topics.join(' · ')}</p>}
+    </section>
+  );
+}
+
 function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
   const patientCase = useMemo(() => loadCase(caseId), [caseId]);
   const drawn = characterFor(caseId);
   const [state, dispatch] = useReducer(
     (s: GameState, a: Action) => reducer(s, a, patientCase),
     patientCase,
-    (c) => initGame(c, Math.floor(Math.random() * 1e9)),
+    // Blind, because the picker no longer says what is wrong with this
+    // person and a run that forgot would put it back in the briefing two
+    // screens later. `blind` lives in state rather than in the view so a
+    // save reloaded tomorrow is still blind.
+    (c) => initGame(c, Math.floor(Math.random() * 1e9), { blind: true }),
   );
 
   const choices = availableChoices(state, patientCase);
-  const plan = patientCase.sessions[state.sessionIndex];
   const assessment = isAssessment(patientCase);
+  const briefing = briefingFor(state, patientCase);
 
   /**
    * Fit the patient's authored line to what the player actually wrote.
@@ -287,14 +337,17 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
         <h1>
           {patientCase.name}, {patientCase.age}
         </h1>
-        <p className="muted">{patientCase.presenting}</p>
         <Button variant="ghost" size="sm" onClick={onExit}>
           ← לרשימת המקרים
         </Button>
       </header>
 
       {(state.phase === 'briefing' || state.phase === 'session_summary') && (
-        <section className="card">
+        <section
+          className={
+            'card' + (briefing === null && state.phase === 'briefing' ? ' card-doorway' : '')
+          }
+        >
           {state.sessionNotes.length > 0 && (
             <>
               <h2>אחרי הפגישה</h2>
@@ -305,8 +358,29 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
               </ul>
             </>
           )}
-          <h2>תדרוך</h2>
-          <p style={{ whiteSpace: 'pre-line' }}>{plan?.briefing}</p>
+          {/*
+            The doorway on the way in, the briefing on every session after.
+            They are two different moments and only one of them is ever on
+            screen: `briefingFor` returns null exactly when this is the
+            first time you have walked in.
+          */}
+          {briefing === null && state.phase === 'briefing' && (
+            <Doorway patientCase={patientCase} />
+          )}
+
+          {/*
+            Through `briefingFor`, never `plan.briefing`. On a blind run the
+            first briefing is withheld whole, because two of the authored
+            cases state the complaint in it outright, and a redacted card
+            over an unredacted briefing would be theatre. Null means render
+            nothing: no heading, no empty panel, no "null".
+          */}
+          {briefing !== null && (
+            <>
+              <h2>תדרוך</h2>
+              <p style={{ whiteSpace: 'pre-line' }}>{briefing}</p>
+            </>
+          )}
           <Button onClick={() => dispatch({ type: 'START_SESSION' })}>
             {assessment ? 'להתחיל' : `התחל פגישה ${state.sessionIndex + 1}`}
           </Button>
@@ -364,7 +438,12 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
       {state.phase === 'formulation' && <Formulation dispatch={dispatch} />}
       {state.phase === 'disposition' && <Disposition dispatch={dispatch} />}
-      {state.phase === 'debrief' && <Debrief state={state} />}
+      {state.phase === 'debrief' && (
+        <>
+          <Debrief state={state} />
+          <Reveal state={state} patientCase={patientCase} />
+        </>
+      )}
 
       {state.phase === 'case_closed' && (
         <section className="card">
@@ -376,6 +455,8 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
           </ul>
         </section>
       )}
+
+      {state.phase === 'case_closed' && <Reveal state={state} patientCase={patientCase} />}
     </main>
   );
 }

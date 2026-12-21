@@ -18,6 +18,8 @@ import {
   createClassifier,
   isAssessment,
   lastExchange,
+  blindIntake,
+  briefingFor,
   postureFor,
   readSignals,
   techniqueLabel,
@@ -71,7 +73,6 @@ export function Session({
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const plan = patientCase.sessions[state.sessionIndex];
 
   /**
    * Which transcript line is still having its wording fitted.
@@ -120,6 +121,10 @@ export function Session({
     );
   }
 
+  const briefing = briefingFor(state, patientCase);
+  const intake = blindIntake(patientCase);
+  const doorwayFigure = characterFor(patientCase.id);
+
   if (state.phase === 'briefing' || state.phase === 'session_summary') {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -135,10 +140,38 @@ export function Session({
               ))}
             </Card>
           )}
-          <Card padding="lg">
-            <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
-            <Text style={[t.type.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
-          </Card>
+          {/*
+            The doorway on the way in, the briefing on every session after.
+            `briefingFor` returns null exactly when this is the first time
+            you have walked in on a blind run, and null means draw nothing:
+            no label, no empty card, no "null".
+          */}
+          {briefing === null ? (
+            <Card padding="lg">
+              <View style={s.doorway}>
+                {doorwayFigure && (
+                  <Figure
+                    character={doorwayFigure}
+                    posture={postureFor(patientCase.initialVitals)}
+                    size={132}
+                  />
+                )}
+                <Text style={[t.type.body, rtl, { color: t.fg, textAlign: 'center' }]}>
+                  {intake.referral}
+                </Text>
+                <Text style={[t.type.footnote, rtl, { color: t.muted, textAlign: 'center' }]}>
+                  {intake.appointment.mode === 'assessment'
+                    ? 'פגישת הערכה'
+                    : `קשת של ${intake.appointment.sessions} פגישות`}
+                </Text>
+              </View>
+            </Card>
+          ) : (
+            <Card padding="lg">
+              <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
+              <Text style={[t.type.body, rtl, { color: t.fg }]}>{briefing}</Text>
+            </Card>
+          )}
           <Button
             label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
             onPress={() => dispatch({ type: 'START_SESSION' })}
@@ -445,6 +478,12 @@ function Composer({
 }
 
 const s = StyleSheet.create({
+  /* The doorway: centred on the figure, because the figure is the content.
+     This screen exists to show you who is sitting there before you speak. */
+  doorway: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   page: {
     padding: spacing.base,
     gap: spacing.base,
