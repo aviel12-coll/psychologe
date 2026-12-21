@@ -203,9 +203,16 @@ describe('the generated stylesheet', () => {
     // some palette. A hard-coded fallback added to the emitter in a hurry
     // lands here.
     const known = new Set<string>();
+    const walk = (value: unknown): void => {
+      if (typeof value === 'string') known.add(value);
+      else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+    };
     for (const name of THEME_NAMES) {
       for (const scheme of ['light', 'dark'] as Scheme[]) {
-        for (const value of Object.values(THEMES[name][scheme])) known.add(value);
+        walk(THEMES[name][scheme]);
+        // The drawn patient's palette, which is nested a patient deep and
+        // is the reason this walks rather than reading one level.
+        walk(THEMES[name].figure[scheme]);
       }
     }
 

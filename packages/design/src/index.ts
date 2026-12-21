@@ -22,3 +22,4 @@
  */
 export * from './themes';
 export * from './css';
+export * from './figure';

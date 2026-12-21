@@ -9,7 +9,10 @@ import {
   isThemeName,
   resolveTheme,
 } from '../src/themes';
+import { figureColours } from '../src/themes';
 import type { Palette, Role, Scheme, ThemeName } from '../src/themes';
+import { CHARACTER_IDS } from '../src/figure';
+import type { FigureTone } from '../src/figure';
 
 /**
  * What a theme is allowed to be.
@@ -328,4 +331,83 @@ describe('the registry', () => {
       expect(THEMES[name].label).not.toBe(name);
     }
   });
+});
+
+/**
+ * The drawn patient's palette.
+ *
+ * It sits outside `Palette` on purpose, so none of the floors above reach
+ * it, and it needs its own: a figure is not text and the WCAG numbers that
+ * govern a sentence are the wrong instrument for a pair of trousers. What
+ * it does need is that the drawing still reads as a person. These are the
+ * four ways it could stop.
+ *
+ * The one deliberately absent is the outline against the page. In dark mode
+ * the ink is darker than the background it sits on and the silhouette is
+ * carried by the fills instead, which is what a lit object on a dark ground
+ * actually looks like. Asserting an outline that the design does not use
+ * would be asserting a different design.
+ */
+describe('the figure palette', () => {
+  for (const { name, scheme } of CASES) {
+    describe(`${name} / ${scheme}`, () => {
+      const figure = THEMES[name].figure[scheme];
+      const palette = THEMES[name][scheme];
+
+      it('dresses every patient there is a drawing of', () => {
+        expect(Object.keys(figure.wears).sort()).toEqual([...CHARACTER_IDS].sort());
+      });
+
+      it('dresses no two patients alike', () => {
+        // Three people in the same shirt is three people the player cannot
+        // tell apart from across a case list, which is the whole job here.
+        const tops = CHARACTER_IDS.map((who) => figure.wears[who].top);
+        expect(new Set(tops).size).toBe(CHARACTER_IDS.length);
+      });
+
+      for (const who of CHARACTER_IDS) {
+        const c = figureColours(figure, who);
+
+        it(`${who}: the line is legible on skin`, () => {
+          // The eyes, the brows and the mouth are ink on skin, and they are
+          // a couple of pixels across on a case card. This is the one place
+          // in the figure where a text-grade ratio is the right one.
+          expect(contrast(c.ink, c.skin)).toBeGreaterThanOrEqual(4.5);
+        });
+
+        it(`${who}: the face is not the same tone as the clothes`, () => {
+          expect(contrast(c.skin, c.top)).toBeGreaterThanOrEqual(2);
+        });
+
+        it(`${who}: the hair reads against the face`, () => {
+          // Lowest for the one patient who is grey at 58, which is the
+          // point of him; it still has to be hair and not a highlight.
+          expect(contrast(c.skin, c.hair)).toBeGreaterThanOrEqual(1.8);
+        });
+
+        for (const ground of GROUNDS) {
+          it(`${who}: is visible on ${ground}`, () => {
+            // Some part of the figure has to separate from the surface it
+            // is drawn on. Not every part: a patient in trousers the colour
+            // of the page is still a patient, so long as the rest of them
+            // is not.
+            const best = Math.max(
+              contrast(c.skin, palette[ground]),
+              contrast(c.top, palette[ground]),
+              contrast(c.legs, palette[ground]),
+            );
+            expect(best).toBeGreaterThanOrEqual(3);
+          });
+        }
+      }
+
+      it('gives every role in the drawing a colour', () => {
+        const roles: FigureTone[] = ['ink', 'skin', 'hair', 'top', 'legs', 'chair'];
+        for (const who of CHARACTER_IDS) {
+          const c = figureColours(figure, who);
+          for (const role of roles) expect(c[role], `${who}/${role}`).toMatch(/^#[0-9a-f]{6}$/i);
+        }
+      });
+    });
+  }
 });
