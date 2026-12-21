@@ -12,9 +12,11 @@ import {
   FUNCTION_DOMAINS,
   IMPAIRMENT_LABEL,
   DISPOSITION_LABEL,
+  disclosableNote,
   dispositionLabel,
   IDEATION_LABEL,
   MECHANIC_NOTE,
+  reviewArc,
   PHQ9_ITEMS,
   ROLES,
   BACK_TO_ROLES,
@@ -57,6 +59,7 @@ import type {
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
+import { ArcEnding } from './ArcEnding';
 import { Button } from './Button';
 import { Figure } from './Figure';
 import { Presence } from './Presence';
@@ -404,6 +407,24 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
   const choices = availableChoices(state, patientCase);
   const role = roleForCase(patientCase);
   const assessment = isAssessment(patientCase);
+  /*
+    The arc's own account of the run, for a case that has no authored
+    feedback of its own. `caseDebrief` returns something exactly for the
+    cases that do, and its docstring is explicit that they "must not be
+    handed a second ending beside those", so the two are mutually exclusive
+    here rather than stacked. Itay is the case this is for: before it, his
+    ending was the last hour's notes and nothing else.
+  */
+  const arcEnding =
+    state.phase === 'case_closed' && !caseDebrief(state, patientCase)
+      ? reviewArc(state, patientCase)
+      : null;
+  /* About the patient, so it is the role's pair indexed by their gender and
+     not a sentence written here. */
+  const closedHeading =
+    state.outcome === 'dropout'
+      ? role.dropoutTitle[patientCase.voice ?? 'm']
+      : role.completedTitle;
   const briefing = briefingFor(state, patientCase);
 
   /**
@@ -563,16 +584,18 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
       {state.phase === 'case_closed' && (
         <>
-          <section className="card">
-            <h2>{state.outcome === 'dropout'
-                ? role.dropoutTitle[patientCase.voice ?? 'm']
-                : role.completedTitle}</h2>
-            <ul>
-              {state.sessionNotes.map((n, i) => (
-                <li key={i}>{n}</li>
-              ))}
-            </ul>
-          </section>
+          {arcEnding ? (
+            <ArcEnding review={arcEnding} role={role} heading={closedHeading} />
+          ) : (
+            <section className="card">
+              <h2>{closedHeading}</h2>
+              <ul>
+                {state.sessionNotes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <CaseFeedback state={state} patientCase={patientCase} />
         </>
       )}
@@ -884,12 +907,12 @@ function Debrief({ state, voice }: { state: GameState; voice: Voice }) {
               <td>אובדנות</td>
               <td>
                 העריכת {g.ideation.called} · בפועל {g.ideation.actual}
-                {g.ideation.disclosable < g.ideation.actual && (
-                  <>
-                    {' '}
-                    · היא הייתה מוכנה לומר לך {g.ideation.disclosable} בברית שבנית
-                  </>
-                )}
+                {/*
+                  The engine's sentence, not this screen's. Both apps used to
+                  write it themselves, both in the feminine, so a player doing
+                  Yigal, 58, was told היא הייתה מוכנה לומר לך.
+                */}
+                {disclosableNote(g, voice) && <> · {disclosableNote(g, voice)}</>}
               </td>
             </tr>
             <tr>
