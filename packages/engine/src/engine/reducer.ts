@@ -33,12 +33,24 @@ export const DROPOUT_ALLIANCE = 10;
  */
 export const BETWEEN_SESSIONS = { defenses: -8, distress: -10, alliance: -2 };
 
-export function initGame(patientCase: PatientCase, seed = 1): GameState {
+/**
+ * `options.blind` marks a run the player entered without being told who
+ * they were meeting, and `options.rngCursor` is for the entry point that
+ * drew the patient: that draw is the run's first, so the game must start
+ * after it rather than at zero, or the pick would be replayed as the first
+ * weighted branch of the session. See `intake.ts`.
+ */
+export function initGame(
+  patientCase: PatientCase,
+  seed = 1,
+  options: { blind?: boolean; rngCursor?: number } = {},
+): GameState {
   return {
     schemaVersion: SCHEMA_VERSION,
     seed,
-    rngCursor: 0,
+    rngCursor: options.rngCursor ?? 0,
     caseId: patientCase.id,
+    blind: options.blind ?? false,
     phase: 'briefing',
     sessionIndex: 0,
     nodeId: null,
