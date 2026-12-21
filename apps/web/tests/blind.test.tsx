@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
 import {
   CASES,
   ROLES,
@@ -32,6 +32,16 @@ import App from '../src/ui/App';
  */
 
 afterEach(cleanup);
+
+/**
+ * The app writes a save on every turn now, and jsdom keeps one
+ * `localStorage` for the whole file. Without this, the first test that
+ * opens a case leaves a save behind and every test after it opens on the
+ * resume screen rather than on the role picker, which is the app behaving
+ * correctly and the suite lying about what it rendered.
+ */
+beforeEach(() => localStorage.clear());
+
 
 /**
  * The picker is the second screen now: the first is the choice of role.
