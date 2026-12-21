@@ -5,6 +5,7 @@ import { evaluate } from './conditions';
 import { applyDelta, applyEffects, fireDueEffects } from './effects';
 import { pickWeighted } from './rng';
 import { summarize } from './signals';
+import { didNotFollowLine, dropoutNote, sessionMarker, timeUpNote } from './presentation';
 import { resolveTechnique } from './techniques';
 import { SCHEMA_VERSION } from './types';
 import type {
@@ -181,7 +182,7 @@ function performChoice(
   if (resolved.target === null) return closeSession(next, c);
   if (next.turnsRemaining <= 0) {
     return closeSession(
-      { ...next, sessionNotes: [...next.sessionNotes, 'השעה נגמרה באמצע משהו.'] },
+      { ...next, sessionNotes: [...next.sessionNotes, timeUpNote(c)] },
       c,
     );
   }
@@ -196,10 +197,7 @@ function performChoice(
  * so the player can try again.
  */
 function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameState {
-  const puzzled =
-    c.voice === 'f'
-      ? '(מצמצמת את העיניים) אני לא בטוחה שהבנתי מה אתה שואל.'
-      : '(מצמצם את העיניים) אני לא בטוח שהבנתי מה אתה שואל.';
+  const puzzled = didNotFollowLine(c);
 
   const next: GameState = {
     ...state,
@@ -255,7 +253,7 @@ function closeSession(state: GameState, c: PatientCase): GameState {
     sessionIndex: nextIndex,
     history: [...state.history, record],
     sessionNotes: droppedOut
-      ? [...notes, 'הוא לא קבע פגישה נוספת. התיק נשאר פתוח.']
+      ? [...notes, dropoutNote(c)]
       : notes,
   };
 }
@@ -284,7 +282,7 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
           ...state.transcript,
           {
             who: 'narration' as const,
-            text: isAssessment(c) ? '— אינטייק —' : `— פגישה ${state.sessionIndex + 1} —`,
+            text: isAssessment(c) ? '— אינטייק —' : sessionMarker(c, state.sessionIndex),
           },
         ],
       };

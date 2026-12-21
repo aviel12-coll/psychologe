@@ -126,6 +126,77 @@ export type SessionPlan = {
 
 export type CaseMode = 'arc' | 'assessment';
 
+/**
+ * Which practitioner the player is playing: 'therapist', 'teacher', ...
+ *
+ * A string rather than a union so a new role is a new entry in the content
+ * registry (`content/roles.ts`) and never an engine change. A case without
+ * one is a therapist's case, which is every case written before roles
+ * existed.
+ */
+export type RoleId = string;
+
+/**
+ * One observable line, gated on state. The data form of the bands in
+ * `signals.ts`, for a case whose person is not a patient in a chair: a
+ * fifteen-year-old at the back of a classroom does not turn a ring around
+ * his finger.
+ */
+export type SignalBand = {
+  when: Condition;
+  channel: 'body' | 'voice' | 'content' | 'frame';
+  text: string;
+};
+
+/**
+ * One line of end-of-run feedback, shown when `when` holds on the final
+ * state. Written by the case author, keyed mostly on flags the choices set,
+ * so the feedback is about what the player actually did rather than about
+ * four hidden numbers.
+ *
+ *  - `strength`: something that worked, and why.
+ *  - `growth`:   something worth doing differently, said as an alternative,
+ *                not as a verdict.
+ *  - `insight`:  what was going on for the other person, which the player
+ *                may or may not have found out.
+ */
+export type DebriefRule = {
+  when: Condition;
+  kind: 'strength' | 'growth' | 'insight';
+  text: string;
+};
+
+/**
+ * How a case speaks, for roles other than the therapist's.
+ *
+ * Every field is optional and every absent field falls back to the wording
+ * the engine always used, so a therapy case carries none of this and plays
+ * exactly as before. Strings, not functions: a case is data and has to stay
+ * JSON-serializable like everything else in this file.
+ */
+export type CasePresentation = {
+  /** Narration opening each session. `{n}` is the 1-based session number. */
+  sessionMarker?: string;
+  /** Session note when the turn budget runs out mid-scene. */
+  timeUpNote?: string;
+  /** Session note when the alliance falls to the dropout line. */
+  dropoutNote?: string;
+  /** What the other person says when nothing authored fits the player's words. */
+  didNotFollow?: string;
+  /** The role's own names for the eight moves ("פסיכואדוקציה" is not a teacher's word). */
+  techniqueLabels?: Partial<Record<TechniqueId, string>>;
+  /** Replaces the default observation bands entirely. */
+  signals?: SignalBand[];
+  /** End-of-run feedback. Absent means the case has none beyond the arc review. */
+  debrief?: {
+    /** Headline when every session was held. */
+    completed: string;
+    /** Headline when the alliance fell to the dropout line. */
+    dropout: string;
+    rules: DebriefRule[];
+  };
+};
+
 export type PatientCase = {
   id: string;
   name: string;
@@ -152,6 +223,10 @@ export type PatientCase = {
    * else.
    */
   alwaysAvailable?: Choice[];
+  /** Absent means 'therapist'. See `RoleId`. */
+  role?: RoleId;
+  /** Role-specific wording, signals and feedback. See `CasePresentation`. */
+  presentation?: CasePresentation;
 };
 
 /* ----------------------------------------------------------- state */

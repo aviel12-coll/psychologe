@@ -141,6 +141,36 @@ const vitals = z.object({
   defenses: z.number().min(0).max(100),
 });
 
+const signalBand = z.object({
+  when: condition,
+  channel: z.enum(['body', 'voice', 'content', 'frame']),
+  text: z.string().min(1),
+});
+
+const presentation = z
+  .object({
+    sessionMarker: z.string().min(1).optional(),
+    timeUpNote: z.string().min(1).optional(),
+    dropoutNote: z.string().min(1).optional(),
+    didNotFollow: z.string().min(1).optional(),
+    techniqueLabels: z.record(technique, z.string().min(1)).optional(),
+    signals: z.array(signalBand).min(1).optional(),
+    debrief: z
+      .object({
+        completed: z.string().min(1),
+        dropout: z.string().min(1),
+        rules: z.array(
+          z.object({
+            when: condition,
+            kind: z.enum(['strength', 'growth', 'insight']),
+            text: z.string().min(1),
+          }),
+        ),
+      })
+      .optional(),
+  })
+  .strict();
+
 export const patientCaseSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -162,6 +192,8 @@ export const patientCaseSchema = z.object({
   alwaysAvailable: z.array(choice).optional(),
   mode: z.enum(['arc', 'assessment']).optional(),
   voice: z.enum(['m', 'f']).optional(),
+  role: z.string().min(1).optional(),
+  presentation: presentation.optional(),
   truth: z
     .object({
       phq9: z.record(phq9Item, z.number().int().min(0).max(3)),
@@ -285,6 +317,44 @@ export function validateCase(input: unknown): { case: PatientCase; warnings: str
             errors.push(`choice "${ch.id}" credits a warning sign "${e.id}" that is not present`);
           }
         }
+      }
+    }
+  }
+
+  // A debrief line keyed on a flag no choice ever sets is feedback nobody can
+  // earn, and a typo in a flag name produces exactly that, silently.
+  {
+    const setFlags = new Set<string>();
+    const collect = (effects: Effect[] | undefined): void => {
+      for (const e of effects ?? []) {
+        if (e.kind === 'flag') for (const f of e.add ?? []) setFlags.add(f);
+        if (e.kind === 'delayed') collect(e.effects);
+      }
+    };
+    for (const n of Object.values(parsed.nodes)) for (const ch of n.choices) collect(ch.effects);
+    for (const ch of always) collect(ch.effects);
+
+    const flagsIn = (cond: Condition): string[] => {
+      switch (cond.op) {
+        case 'flag':
+          return [cond.flag];
+        case 'and':
+        case 'or':
+          return cond.of.flatMap(flagsIn);
+        case 'not':
+          return flagsIn(cond.of);
+        default:
+          return [];
+      }
+    };
+    const p = parsed.presentation;
+    const gated = [
+      ...(p?.debrief?.rules ?? []).map((r) => ({ where: 'debrief rule', cond: r.when })),
+      ...(p?.signals ?? []).map((b) => ({ where: 'signal band', cond: b.when })),
+    ];
+    for (const { where, cond } of gated) {
+      for (const f of flagsIn(cond)) {
+        if (!setFlags.has(f)) errors.push(`${where} reads flag "${f}" that no choice sets`);
       }
     }
   }
