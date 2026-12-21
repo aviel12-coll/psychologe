@@ -32,6 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Turns Pages on for the repository if it is off, and reports the
+      # base path the site will be served from. Without it the first run
+      # builds fine and then fails at deploy with "Pages is not enabled",
+      # which is a confusing way to learn you had a setting to flip.
+      - id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -50,7 +59,9 @@ jobs:
       - name: Build
         run: npm run build --workspace @therapy-sim/web
         env:
-          PAGES_BASE: /psychologe/
+          # From configure-pages, so renaming the repository does not
+          # silently serve a site with every asset 404ing.
+          PAGES_BASE: ${{ steps.pages.outputs.base_path }}/
 
       - uses: actions/upload-pages-artifact@v3
         with:
