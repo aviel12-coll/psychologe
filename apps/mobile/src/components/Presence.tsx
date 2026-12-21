@@ -2,27 +2,30 @@ import { StyleSheet, Text, View } from 'react-native';
 import { rtlCenter, useTheme } from '../theme';
 
 /**
- * A mark for a patient, and a deliberately plain one.
+ * A mark for a patient who has no drawing, and the small mark in a header.
  *
- * The problem it solves: in the case list a patient was one line of text, so
- * three very different people read as three rows of the same queue. A mark
- * gives the row an anchor and tells the three apart at a glance before any
- * of the words are read.
+ * This used to be what the case list showed for everybody, and the argument
+ * for it was that these people are fictional: inventing a face would be a
+ * picture standing in for someone who does not exist, and a wrong claim
+ * about what Yigal looks like is worse than no claim at all. Half of that
+ * survived and half of it did not. What was right is that nothing here may
+ * be, or be mistaken for, a photograph of a real person. What was wrong is
+ * the step from there to a letter on a plate: a flat drawing with a visible
+ * line and no modelling is not a likeness of anyone, and refusing to draw
+ * the patient at all left a game about reading a person showing the player
+ * a filing system.
  *
- * The problem it must not create: these people are fictional. There are no
- * photographs, and inventing a face - illustrated, generated, or a stock
- * portrait - would be a picture of a real human being used to stand for
- * someone who does not exist. So the mark is the first letter of the name on
- * a quiet plate, and nothing more. The plainness is the point: anything more
- * figurative starts making claims about a person, and a wrong claim about
- * what Yigal looks like is worse than no claim at all.
+ * So the three authored patients are drawn, in `packages/design`, and this
+ * is what is left for the two jobs the drawing cannot do. A patient with no
+ * drawing gets their initial, which is the one case where the old argument
+ * holds exactly: the app has been told nothing about this person, so a face
+ * borrowed from somebody else would be the invention it was always warning
+ * about. And the session header gets the small plate, because a header is a
+ * place for a label and the figure belongs in the signals band where the
+ * posture it draws is also written down.
  *
  * A rounded square rather than a circle, because a circle is the avatar
- * convention and the avatar convention is exactly the promise of a likeness
- * this is refusing to make.
- *
- * It appears in two places and they are the same mark on purpose: the person
- * you chose in the list is the person sitting in front of you in the header.
+ * convention and the avatar convention is the promise of a likeness.
  */
 export function Presence({ name, size = 'lg' }: { name: string; size?: 'lg' | 'sm' }) {
   const t = useTheme();
