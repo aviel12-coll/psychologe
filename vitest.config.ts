@@ -2,9 +2,14 @@ import { defineConfig } from 'vitest/config';
 import { fileURLToPath, URL } from 'node:url';
 
 /**
- * One test run for the whole repo. The engine is the only thing worth testing
- * at this level, and it is deliberately free of anything a browser or a phone
- * would bring — so these run in plain node, in under two seconds.
+ * One test run for the whole repo.
+ *
+ * Both packages run in plain node, and that is a claim their tests make rather
+ * than a convenience: the engine is free of anything a browser or a phone would
+ * bring, and the server's only runtime dependency is `fetch`, `Request` and
+ * `Response`, which node has had for years and Workers is built on. A test
+ * here that needed jsdom, or a Workers runtime, would mean something had
+ * reached for the platform it was supposed to be independent of.
  */
 export default defineConfig({
   resolve: {
@@ -14,6 +19,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['packages/engine/tests/**/*.test.ts'],
+    include: ['packages/engine/tests/**/*.test.ts', 'packages/server/tests/**/*.test.ts'],
   },
 });
