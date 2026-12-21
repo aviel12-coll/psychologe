@@ -98,6 +98,97 @@ p {
 }
 
 /*
+ * The patient, drawn.
+ *
+ * Every colour the figure has is here rather than on the SVG elements, so
+ * it follows the theme and so the test that forbids this file a colour of
+ * its own actually covers the drawing. The geometry names five tones; this
+ * is the whole of the mapping, and its twin on the phone is the `colour`
+ * record in `apps/mobile/src/components/Figure.tsx`.
+ *
+ * The tones are a monochrome ramp, which is what makes the same drawing
+ * work in both colour schemes. `skin` is the paper the figure is drawn on,
+ * `garment` is one step into the page and `trouser` is two, and all three
+ * keep that order when the scheme inverts. Hair is not a tone: it is ink,
+ * filled, which is how flat illustration has always drawn it.
+ */
+.figure {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.figure path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-nofill {
+  fill: none;
+}
+
+.fig-noline {
+  stroke: none;
+}
+
+/* The line, and every hair and beard, which are the same mass filled. */
+.fig-ink-fill {
+  fill: var(--fg-quiet);
+}
+
+.fig-ink-line {
+  stroke: var(--fg-quiet);
+}
+
+/* Paper: the face, the hands, the forearms. */
+.fig-skin-fill {
+  fill: var(--surface);
+}
+
+.fig-skin-line {
+  stroke: var(--surface);
+}
+
+/* One step into the page: the shirt. */
+.fig-garment-fill {
+  fill: var(--bg);
+}
+
+.fig-garment-line {
+  stroke: var(--bg);
+}
+
+/* Two steps in: the trousers, so a leg across a chest is still a leg. */
+.fig-trouser-fill {
+  fill: var(--sunken);
+}
+
+.fig-trouser-line {
+  stroke: var(--sunken);
+}
+
+/* Furniture. It never competes with the person sitting on it. */
+.fig-chair-fill {
+  fill: var(--line-strong);
+}
+
+.fig-chair-line {
+  stroke: var(--line-strong);
+}
+
+/* The figure, and the lines it cannot draw, side by side in the band. */
+.seen {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.seen-lines {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
  * A patient's mark: the first letter of the name on a quiet plate.
  *
  * A rounded square and not a circle. The circle is the avatar convention,

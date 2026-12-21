@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { THEMES, THEME_NAMES } from '@therapy-sim/design';
+import { THEMES, THEME_NAMES, characterFor } from '@therapy-sim/design';
 import type { ThemeName } from '@therapy-sim/design';
 import { setTheme, useThemeName } from './theme';
 import {
@@ -24,6 +24,7 @@ import {
   lastExchange,
   loadCase,
   openingLine,
+  postureFor,
   readSignals,
   reducer,
   techniqueLabel,
@@ -41,6 +42,7 @@ import type {
   Voice,
 } from '@therapy-sim/engine';
 import { Button } from './Button';
+import { Figure } from './Figure';
 import { Presence } from './Presence';
 
 /**
@@ -91,6 +93,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
       <section className="choices">
         {Object.values(CASES).map((c) => {
           const opening = openingLine(c);
+          const drawn = characterFor(c.id);
           return (
             <Button
               key={c.id}
@@ -101,7 +104,23 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
               aria-label={`${c.name}, ${c.age}. ${c.referral}`}
             >
               <span className="case-head">
-                <Presence name={c.name} />
+                {/*
+                  The patient, in the posture they are in when you walk in.
+                  The posture comes from the case's own opening vitals and
+                  not from what would make a better picture; all three
+                  authored cases happen to start in the same band today,
+                  which is a fact about the content and not about this
+                  component.
+
+                  Without a drawing of this particular person, the lettered
+                  mark. A stand-in face would be the app inventing what a
+                  patient it has never been told about looks like.
+                */}
+                {drawn ? (
+                  <Figure character={drawn} posture={postureFor(c.initialVitals)} size={76} />
+                ) : (
+                  <Presence name={c.name} />
+                )}
                 <span className="case-who">
                   <strong>
                     {c.name}, {c.age}
@@ -212,6 +231,7 @@ function CrisisNote() {
 
 function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
   const patientCase = useMemo(() => loadCase(caseId), [caseId]);
+  const drawn = characterFor(caseId);
   const [state, dispatch] = useReducer(
     (s: GameState, a: Action) => reducer(s, a, patientCase),
     patientCase,
@@ -295,14 +315,25 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
       {state.phase === 'in_session' && (
         <>
+          {/*
+            The figure sits inside the band and not above it, because it is
+            not an illustration of the room, it is one of the observations.
+            It draws the posture line; the rest of the list is voice and
+            content, which a body cannot show.
+          */}
           <section className="card signals">
             <h2>מה אתה רואה</h2>
-            <ul>
-              {readSignals(state, patientCase.voice).map((s, i) => (
-                <li key={i}>{s.text}</li>
-              ))}
-            </ul>
-            <p className="muted">נותרו {state.turnsRemaining} פניות</p>
+            <div className="seen">
+              {drawn && <Figure character={drawn} posture={postureFor(state.vitals)} size={108} />}
+              <div className="seen-lines">
+                <ul>
+                  {readSignals(state, patientCase.voice).map((s, i) => (
+                    <li key={i}>{s.text}</li>
+                  ))}
+                </ul>
+                <p className="muted">נותרו {state.turnsRemaining} פניות</p>
+              </div>
+            </div>
           </section>
 
           <section className="transcript">
