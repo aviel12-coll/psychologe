@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@therapy-sim/design": "*",
     "@therapy-sim/engine": "*",
     "@therapy-sim/server": "*",
     "react": "^18.3.1",

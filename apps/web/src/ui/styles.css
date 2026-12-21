@@ -1,35 +1,30 @@
 /*
- * The same visual language as the phone app: see `apps/mobile/src/theme.ts`,
- * which is where the reasoning lives. Every value below is the web spelling
- * of a token defined there, and the two are meant to be changed together.
+ * How this app looks. Not one of its colours.
  *
- * The web app is a development tool. It is styled anyway, because a tool that
- * looks like a different product is a tool you stop trusting to show you what
- * the product does.
+ * Every `var(--x)` below resolves to a value generated from
+ * `packages/design`, the registry the phone app reads too, by the Vite
+ * plugin in `../../vite.config.ts`. There is no palette in this file and
+ * `packages/design/tests/css.test.ts` fails if one appears, because the
+ * arrangement this replaces was two files holding the same token names by
+ * convention, and they drifted a whole redesign apart without anything
+ * noticing for two months.
+ *
+ * So: colour, corner radius and the weights that differ between themes come
+ * from the registry. Spacing and type sizes are set here, in rem, because
+ * they answer to a desktop viewport and the reader's own font setting
+ * rather than to a phone held at arm's length. That is the one place the
+ * two media are allowed to differ and `css.ts` in the registry says so from
+ * the other side.
+ *
+ * The web app is a development tool. It is styled anyway, because a tool
+ * that looks like a different product is a tool you stop trusting to show
+ * you what the product does.
  */
 
 :root {
+  /* The browser's own answer to a theme: form controls, scrollbars and the
+     canvas behind the page follow it without being told twice. */
   color-scheme: light dark;
-
-  /* Warm neutrals, not blue-greys: the difference between a quiet room and
-     a form at a clinic. */
-  --bg: #f7f5f2;
-  --surface: #ffffff;
-  --sunken: #efebe6;
-
-  --fg: #15130f;
-  --fg-quiet: #4a453e;
-  --muted: #6e675d;
-  --faint: #8a8278; /* decoration only: below AA, never a sentence */
-
-  --line: #e2dcd4;
-  --line-strong: #c9c1b6;
-
-  /* The player's own trace: their line, their selection, their read. */
-  --accent: #1c5450;
-  --on-accent: #f7f5f2;
-  /* Real help, and a gap between what was read and what was there. */
-  --danger: #8a2b1e;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -37,32 +32,6 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-
-  --radius: 8px;
-  --radius-sm: 4px;
-}
-
-/* Stepped against its own surfaces rather than inverted. Not pure white on
-   pure black: this is a reading app, and maximum contrast is the wrong
-   target for a page somebody holds for twenty minutes. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121110;
-    --surface: #1c1a18;
-    --sunken: #0c0b0a;
-
-    --fg: #f2efe9;
-    --fg-quiet: #c0b9af;
-    --muted: #938c83;
-    --faint: #6b655d;
-
-    --line: #2b2825;
-    --line-strong: #403b36;
-
-    --accent: #6fbdb4;
-    --on-accent: #0c1a19;
-    --danger: #e9a79b;
-  }
 }
 
 /*
@@ -89,6 +58,7 @@ main {
 h1 {
   font-size: 1.6rem;
   line-height: 1.3;
+  font-weight: var(--weight-title1);
   margin: 0;
 }
 
@@ -96,7 +66,7 @@ h1 {
 h2 {
   font-size: 0.85rem;
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-label);
   margin: 0 0 var(--space-2);
 }
 
@@ -116,8 +86,9 @@ p {
 /* ------------------------------------------------------------ surfaces */
 
 .card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: var(--card-border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--card-shadow);
   background: var(--surface);
   padding: var(--space-4);
   margin: var(--space-4) 0;
@@ -143,6 +114,7 @@ p {
   background: var(--sunken);
   border: 0;
   border-radius: 0;
+  box-shadow: none;
   margin-inline: calc(-1 * var(--space-4));
   padding: var(--space-3) var(--space-4);
   color: var(--muted);
@@ -251,7 +223,7 @@ p {
   background: transparent;
   color: var(--fg);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   cursor: pointer;
   transition:
@@ -474,7 +446,7 @@ table.domains td:first-child {
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
   resize: vertical;
 }
@@ -546,6 +518,74 @@ table.domains td:first-child {
   color: var(--danger);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* --------------------------------------------------------- appearance */
+
+/*
+ * Choosing a look, at the foot of the picker.
+ *
+ * Quieter than the crisis block above it and separated the same way, by a
+ * rule rather than a box, so the order down the page reads as what it is: a
+ * list of people, then real help, then a preference.
+ */
+.appearance {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.looks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.look {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+}
+
+.look:hover {
+  border-color: var(--line-strong);
+}
+
+/*
+ * The native radio, kept and tinted rather than hidden behind a drawn one.
+ *
+ * `accent-color` is the whole of the custom appearance here: the control
+ * goes on being the browser's own, which means it keeps its focus ring, its
+ * arrow-key behaviour and whatever the platform does for high contrast,
+ * none of which a span with a border would have.
+ */
+.look input {
+  accent-color: var(--accent);
+  margin: 0;
+  flex: 0 0 auto;
+  /* Optically on the first line of the label rather than its box. */
+  margin-top: 0.2em;
+}
+
+/* Chosen, marked on the box as well as the dot: the dot is 8px of colour
+   and this list is read at a glance. */
+.look:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.look-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.look-text .muted {
+  font-size: 0.85rem;
 }
 
 /* ------------------------------------------------------------- motion */

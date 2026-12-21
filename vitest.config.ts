@@ -31,6 +31,7 @@ import { fileURLToPath, URL } from 'node:url';
 export default defineConfig({
   resolve: {
     alias: {
+      '@therapy-sim/design': fileURLToPath(new URL('./packages/design/src/index.ts', import.meta.url)),
       '@therapy-sim/engine': fileURLToPath(new URL('./packages/engine/src/index.ts', import.meta.url)),
     },
   },
@@ -43,10 +44,11 @@ export default defineConfig({
     environmentMatchGlobs: [['apps/web/tests/**', 'jsdom']],
     include: [
       'packages/engine/tests/**/*.test.ts',
-      // The phone app's design registry. It is deliberately a module with
-      // no `react-native` import, which is exactly what lets it be tested
-      // here in plain node alongside everything else, in one command.
-      'apps/mobile/tests/**/*.test.ts',
+      // The design registry, shared by both apps. It is deliberately a
+      // module with no `react-native` import and no DOM, which is exactly
+      // what lets it be tested here in plain node alongside everything
+      // else, in one command, while guarding what both apps render.
+      'packages/design/tests/**/*.test.ts',
       'packages/server/tests/**/*.test.ts',
       'apps/web/tests/**/*.test.{ts,tsx}',
     ],

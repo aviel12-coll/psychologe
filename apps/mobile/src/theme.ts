@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
 import type { TextStyle, ViewStyle } from 'react-native';
-import { DEFAULT_THEME, isThemeName, resolveTheme } from './design/themes';
-import type { Design, Scheme, ThemeName } from './design/themes';
+import { DEFAULT_THEME, isThemeName, resolveTheme } from '@therapy-sim/design';
+import type { Design, Scheme, ThemeName } from '@therapy-sim/design';
 import { saveThemeName } from './storage';
 
-export type { Design, ThemeName } from './design/themes';
-export { THEMES, THEME_NAMES } from './design/themes';
+export type { Design, ThemeName } from '@therapy-sim/design';
+export { THEMES, THEME_NAMES } from '@therapy-sim/design';
 
 /**
  * Hebrew everywhere, so every text style carries its own direction.
@@ -81,7 +81,7 @@ export const duration = {
 /**
  * The lift a card gets under a theme whose `elevation` is `shadow`.
  *
- * It lives here rather than in `design/themes.ts` because it is a React
+ * It lives here rather than in `@therapy-sim/design` because it is a React
  * Native style object and that module is deliberately free of anything
  * platform-shaped. A theme chooses *whether* a card lifts; this is the one
  * way it lifts when it does.

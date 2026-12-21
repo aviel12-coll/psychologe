@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { THEMES, THEME_NAMES } from '@therapy-sim/design';
+import type { ThemeName } from '@therapy-sim/design';
+import { setTheme, useThemeName } from './theme';
 import {
   BAND_LABEL,
   CASES,
@@ -70,7 +73,54 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
         ))}
       </section>
       <CrisisNote />
+      <Appearance />
     </main>
+  );
+}
+
+/**
+ * Choosing how the app looks.
+ *
+ * Below the crisis note rather than above it, and that ordering is the
+ * whole of the thought: this screen is a list of people and then a set of
+ * numbers that work, and a preference does not get to come before either.
+ * It is on the page rather than behind a settings route because the web
+ * build has one route and no chrome to hang a control on, and a preference
+ * nobody can find is not one the player has.
+ *
+ * A radio group, not a toggle, because there will be a third theme and a
+ * toggle would have to be rebuilt as a list the day there is. Native
+ * inputs: they already answer arrow keys, already announce themselves as a
+ * group, and already tell the browser which one is chosen.
+ *
+ * Nothing here reads a colour. The component knows a theme has a name and
+ * a label, hands the name to `setTheme`, and every value on the page is
+ * already on the document under `data-theme`.
+ */
+function Appearance() {
+  const chosen = useThemeName();
+
+  return (
+    <section className="appearance">
+      <h2 id="appearance-label">מראה</h2>
+      <div className="looks" role="radiogroup" aria-labelledby="appearance-label">
+        {THEME_NAMES.map((id: ThemeName) => (
+          <label key={id} className="look">
+            <input
+              type="radio"
+              name="theme"
+              value={id}
+              checked={id === chosen}
+              onChange={() => setTheme(id)}
+            />
+            <span className="look-text">
+              <strong>{THEMES[id].label}</strong>
+              <span className="muted">{THEMES[id].note}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </section>
   );
 }
 

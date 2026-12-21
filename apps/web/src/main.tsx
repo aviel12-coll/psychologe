@@ -2,6 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setApiBase } from '@therapy-sim/engine';
 import App from './ui/App';
+// The palettes, generated from `packages/design` by the plugin in
+// `vite.config.ts`. It is a virtual module: there is no such file on disk,
+// which is the point. See the comment on the plugin.
+import 'virtual:design-tokens.css';
 import './ui/styles.css';
 
 /**
