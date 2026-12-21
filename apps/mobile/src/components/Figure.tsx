@@ -1,6 +1,6 @@
 import Svg, { Path } from 'react-native-svg';
-import { FIGURE_VIEWBOX, figureShapes } from '@therapy-sim/design';
-import type { CharacterId, FigureTone } from '@therapy-sim/design';
+import { FIGURE_VIEWBOX, figureColours, figureShapes } from '@therapy-sim/design';
+import type { CharacterId } from '@therapy-sim/design';
 import type { Posture } from '@therapy-sim/engine';
 import { useTheme } from '../theme';
 
@@ -27,10 +27,10 @@ import { useTheme } from '../theme';
  * the browser now consume exactly the same path strings, and the thing it
  * replaces is not a cheaper drawing but a worse one.
  *
- * The tones are the mapping the stylesheet does on the web, and the two
- * have to say the same thing. They are a monochrome ramp: `skin` is the
- * paper the figure is drawn on, `garment` one step into the page and
- * `trouser` two, an order that survives the scheme inverting.
+ * The colours come from `figureColours`, in the registry, which is the same
+ * function the web's generated stylesheet is built from. Neither renderer
+ * picks a colour, and three of the six roles belong to the patient rather
+ * than to the theme: their hair, their top, their legs.
  */
 export function Figure({
   character,
@@ -42,17 +42,7 @@ export function Figure({
   size: number;
 }) {
   const t = useTheme();
-
-  const colour: Record<FigureTone, string> = {
-    // The line, and every hair and beard, which are the same mass filled.
-    ink: t.fgQuiet,
-    // Paper: the face, the hands, the forearms.
-    skin: t.surface,
-    garment: t.bg,
-    trouser: t.sunken,
-    // Furniture. It never competes with the person sitting on it.
-    chair: t.lineStrong,
-  };
+  const colour = figureColours(t.figure, character);
 
   return (
     <Svg

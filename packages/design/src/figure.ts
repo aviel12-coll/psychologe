@@ -67,25 +67,27 @@ type P = readonly [number, number];
 export const FIGURE_VIEWBOX = { width: 100, height: 100 } as const;
 
 /**
- * Which token a shape takes.
+ * Which colour a shape takes, named for what it is rather than for a value.
  *
- * Four tones and no more, because the palette this has to survive is
- * monochrome and inverts between the two colour schemes. `skin` is the
- * paper the drawing is on, `garment` and `trouser` are one and two steps
- * into the page, and `ink` is the line. Fills that are a step darker than
- * paper in light mode are a step darker in dark mode too, which is the
- * property that lets the same drawing work in both without a second set of
- * tones.
+ * Six roles, and the theme's `FigurePalette` says what each one is. Nothing
+ * in this file is a colour, which is what lets one drawing serve two themes
+ * and two colour schemes; and nothing here is an interface token either,
+ * which is what lets the interface go on promising it is monochrome while
+ * the patient is not.
  *
- * Hair is not a tone: it is `ink`, filled. That is how flat illustration
- * has always drawn hair, and it means the strongest identity cue in the
- * figure is also the one shape guaranteed to be visible at any size and
- * against any background.
+ * `hair` is its own role and not the line filled. It was the line, back
+ * when the drawing had no colour, and the price was that hair inverted with
+ * the scheme: a patient went grey at dusk. Hair is part of who somebody is,
+ * so it is theirs now.
  *
- * `accent` is deliberately absent. The accent is the player's own trace,
- * and the patient is not that.
+ * `top` and `legs` rather than `shirt` and `trousers`, because the drawing
+ * does not know whether Noa's is a blouse or a cardigan and should not
+ * decide. Eyes and shoes are `ink`: they are the line, filled.
+ *
+ * The player's accent is deliberately absent. The accent is their own
+ * trace, and the patient is not that.
  */
-export type FigureTone = 'ink' | 'skin' | 'garment' | 'trouser' | 'chair';
+export type FigureTone = 'ink' | 'skin' | 'hair' | 'top' | 'legs' | 'chair';
 
 /**
  * One shape to draw: a path, what fills it, what outlines it.
@@ -449,7 +451,7 @@ function torso(p: Pose, bulk: number): FigureShape {
   const spine = [p.hip, lerp(p.hip, p.neck, 0.36), lerp(p.hip, p.neck, 0.72), p.neck];
   return {
     d: limb(spine, [19 * bulk, 20.5 * bulk, 21 * bulk, 11.5 * bulk]),
-    fill: 'garment',
+    fill: 'top',
     stroke: 'ink',
     width: OUTLINE,
   };
@@ -721,13 +723,13 @@ function headShapes(face: Face, posture: Posture, at: P, tilt: number): FigureSh
 
   out.push({ d: smooth(put(NOSE), false), stroke: 'ink', width: DETAIL });
 
-  out.push({ d: smooth(put(face.hair), true), fill: 'ink', stroke: 'ink', width: DETAIL });
+  out.push({ d: smooth(put(face.hair), true), fill: 'hair', stroke: 'ink', width: DETAIL });
 
   for (const extra of face.extras ?? []) {
     out.push(
       extra.stroke
-        ? { d: smooth(put(extra.points), extra.closed), stroke: 'ink', width: DETAIL }
-        : { d: smooth(put(extra.points), extra.closed), fill: 'ink', stroke: 'ink', width: DETAIL },
+        ? { d: smooth(put(extra.points), extra.closed), stroke: 'hair', width: DETAIL }
+        : { d: smooth(put(extra.points), extra.closed), fill: 'hair', stroke: 'ink', width: DETAIL },
     );
   }
 
@@ -820,13 +822,13 @@ export function figureShapes(character: CharacterId, posture: Posture): FigureSh
 
   return [
     ...CHAIR,
-    ...leg(behind, bulk, 'trouser'),
+    ...leg(behind, bulk, 'legs'),
     { d: neck, fill: 'skin', stroke: 'ink', width: OUTLINE },
-    ...leg(p, bulk, 'trouser'),
+    ...leg(p, bulk, 'legs'),
     torso(p, bulk),
     collar(face, p),
     ...headShapes(face, posture, p.head, p.tilt),
-    ...arm(p, bulk, 'garment'),
+    ...arm(p, bulk, 'top'),
   ];
 }
 

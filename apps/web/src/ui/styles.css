@@ -100,17 +100,17 @@ p {
 /*
  * The patient, drawn.
  *
- * Every colour the figure has is here rather than on the SVG elements, so
- * it follows the theme and so the test that forbids this file a colour of
- * its own actually covers the drawing. The geometry names five tones; this
- * is the whole of the mapping, and its twin on the phone is the `colour`
- * record in `apps/mobile/src/components/Figure.tsx`.
+ * No colour here, as everywhere else in this file: the figure's palette is
+ * in the registry, beside the interface one and bound by nothing it
+ * promises. That matters more here than anywhere, because the interface
+ * palette is monochrome but for the accent, and the patient is the one
+ * thing on this screen that is not.
  *
- * The tones are a monochrome ramp, which is what makes the same drawing
- * work in both colour schemes. `skin` is the paper the figure is drawn on,
- * `garment` is one step into the page and `trouser` is two, and all three
- * keep that order when the scheme inverts. Hair is not a tone: it is ink,
- * filled, which is how flat illustration has always drawn it.
+ * Three of the six roles are the patient's own, and they arrive through the
+ * `fig-who-` class the component puts on the `<svg>`: it points `--fig-hair`,
+ * `--fig-top` and `--fig-legs` at that patient's values, so every rule below
+ * is written once for everybody. Those rules are generated from the
+ * registry; see `characterBlocks()` in `packages/design/src/css.ts`.
  */
 .figure {
   display: block;
@@ -131,49 +131,56 @@ p {
   stroke: none;
 }
 
-/* The line, and every hair and beard, which are the same mass filled. */
+/* The line, and the eyes and shoes, which are the line filled. */
 .fig-ink-fill {
-  fill: var(--fg-quiet);
+  fill: var(--fig-ink);
 }
 
 .fig-ink-line {
-  stroke: var(--fg-quiet);
+  stroke: var(--fig-ink);
 }
 
-/* Paper: the face, the hands, the forearms. */
 .fig-skin-fill {
-  fill: var(--surface);
+  fill: var(--fig-skin);
 }
 
+/* The mouth, on the one face where a beard has already filled that part. */
 .fig-skin-line {
-  stroke: var(--surface);
+  stroke: var(--fig-skin);
 }
 
-/* One step into the page: the shirt. */
-.fig-garment-fill {
-  fill: var(--bg);
+/* Hair and beard. Theirs, not the theme's: see the note in the registry. */
+.fig-hair-fill {
+  fill: var(--fig-hair);
 }
 
-.fig-garment-line {
-  stroke: var(--bg);
+.fig-hair-line {
+  stroke: var(--fig-hair);
 }
 
-/* Two steps in: the trousers, so a leg across a chest is still a leg. */
-.fig-trouser-fill {
-  fill: var(--sunken);
+.fig-top-fill {
+  fill: var(--fig-top);
 }
 
-.fig-trouser-line {
-  stroke: var(--sunken);
+.fig-top-line {
+  stroke: var(--fig-top);
+}
+
+.fig-legs-fill {
+  fill: var(--fig-legs);
+}
+
+.fig-legs-line {
+  stroke: var(--fig-legs);
 }
 
 /* Furniture. It never competes with the person sitting on it. */
 .fig-chair-fill {
-  fill: var(--line-strong);
+  fill: var(--fig-chair);
 }
 
 .fig-chair-line {
-  stroke: var(--line-strong);
+  stroke: var(--fig-chair);
 }
 
 /* The figure, and the lines it cannot draw, side by side in the band. */

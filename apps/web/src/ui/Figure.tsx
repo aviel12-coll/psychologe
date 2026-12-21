@@ -12,11 +12,19 @@ import type { Posture } from '@therapy-sim/engine';
  * same shapes.
  *
  * No colour here, and none in the SVG attributes either: each shape gets a
- * class for its tone and the stylesheet resolves it to a theme token. That
- * is not fussiness. Colour written into an attribute would be invisible to
- * the test that holds this app to stating no colour of its own, and a
- * figure that ignored the theme is exactly what that test exists to
- * prevent.
+ * class for its role and the stylesheet resolves it to a custom property.
+ * That is not fussiness. Colour written into an attribute would be
+ * invisible to the test that holds this app to stating no colour of its
+ * own, and a figure that ignored the theme is exactly what that test exists
+ * to prevent.
+ *
+ * Three of the roles belong to the patient rather than to the theme: their
+ * hair, their top, their legs. Those arrive by the `fig-who-` class on the
+ * `<svg>`, which points `--fig-hair` and its two neighbours at that
+ * patient's own, so every rule inside is written once and knows nothing
+ * about who is being drawn. The class names and the properties are both
+ * generated from the registry, so a fourth patient cannot be drawn in
+ * nobody's clothes.
  *
  * ACCESSIBILITY
  *
@@ -33,8 +41,9 @@ import type { Posture } from '@therapy-sim/engine';
 const CLASS: Record<FigureTone, string> = {
   ink: 'fig-ink',
   skin: 'fig-skin',
-  garment: 'fig-garment',
-  trouser: 'fig-trouser',
+  hair: 'fig-hair',
+  top: 'fig-top',
+  legs: 'fig-legs',
   chair: 'fig-chair',
 };
 
@@ -49,7 +58,7 @@ export function Figure({
 }) {
   return (
     <svg
-      className="figure"
+      className={`figure fig-who-${character}`}
       width={size}
       height={size}
       viewBox={`0 0 ${FIGURE_VIEWBOX.width} ${FIGURE_VIEWBOX.height}`}
