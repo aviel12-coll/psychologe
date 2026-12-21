@@ -652,7 +652,227 @@ const YIGAL: Face = {
   build: { bulk: 1.14, head: 0.86 },
 };
 
-const FACES: Record<CharacterId, Face> = { itay: ITAY, noa: NOA, yigal: YIGAL };
+/**
+ * Avi, 23, eighteen months out of the army and between jobs.
+ *
+ * Cropped close, the way it was cut for him and has been ever since. The
+ * hair sits nearer the skull than anyone else's here, which is the whole
+ * cue: at card size he is the one with no hair silhouette at all, and that
+ * reads young and unfussed rather than styled.
+ *
+ * Nothing in the drawing is prickly. He is written as the patient whose
+ * irritability a player misreads as character, and a figure drawn to look
+ * difficult would hand that over before he opens his mouth.
+ */
+const AVI: Face = {
+  hair: [
+    [-10.4, -6.4],
+    [-11.2, -9.6],
+    [-6, -13.6],
+    [1, -14],
+    [7.6, -11.6],
+    [11.2, -5.6],
+    [11.4, 0],
+    [9.4, -2.6],
+    [6.6, -7.4],
+    [1, -10],
+    [-4.6, -9.6],
+    [-8.6, -8.6],
+  ],
+  neckline: [
+    [-5.5, 3.5],
+    [0, 7],
+    [5.5, 3.5],
+  ],
+  build: { bulk: 0.95, head: 0.84 },
+};
+
+/**
+ * Bracha, 71, widowed seven months ago after forty-eight years.
+ *
+ * Short and set, with the volume a weekly appointment puts in it. She is
+ * the one patient who is entirely cooperative, and the hair agrees: it is
+ * the only head here that has been arranged on purpose.
+ *
+ * Drawn smaller in the body and slightly smaller in the head than the
+ * other adults. Her case is the one where the judgement is the whole task,
+ * so nothing about the figure is allowed to look frail enough to answer
+ * the question for the player.
+ */
+const BRACHA: Face = {
+  hair: [
+    [-10.2, -6.6],
+    [-12.4, -10.2],
+    [-6.5, -15],
+    [1.5, -15.2],
+    [9, -12.4],
+    [13, -5.4],
+    [12.6, 2.4],
+    [9.6, -0.6],
+    [6.4, -6.4],
+    [0.5, -9],
+    [-5, -8.4],
+    [-8.8, -8],
+  ],
+  extras: [
+    // One set curl in front of the ear, which is what keeps the mass from
+    // reading as a cap pulled on.
+    { points: [[-9.4, -4], [-11.4, -1], [-9.8, 1.6]], closed: false, stroke: true },
+  ],
+  neckline: [
+    [-5, 3],
+    [-2, 6],
+    [0, 3.2],
+    [2, 6],
+    [5, 3],
+  ],
+  build: { bulk: 0.92, head: 0.82 },
+};
+
+/**
+ * Dana, 31, four months after her daughter was born.
+ *
+ * Hair up and off her neck, high and quick, with what did not make it into
+ * the knot left at the front. Noa's knot is low at the nape and tidy;
+ * this one is above the ear and is not, and at sixteen pixels that
+ * difference in where the mass sits is the whole of what tells them apart.
+ *
+ * It is also the only thing in the drawing that is allowed to look tired.
+ * She is written as the patient who is doing everything right at enormous
+ * cost, and a figure that looked exhausted would be the app answering the
+ * question the functioning axis exists to ask.
+ */
+const DANA: Face = {
+  hair: [
+    [-10.6, -5.2],
+    [-11.6, -9.2],
+    [-6, -14],
+    [1.5, -14.2],
+    [8.4, -11.4],
+    [12, -5],
+    [11.8, 1.6],
+    [8.8, -0.4],
+    [5.4, -5.4],
+    [-0.5, -8],
+    [-5.8, -7],
+    [-9.4, -6.6],
+  ],
+  extras: [
+    // The knot, high and behind rather than low at the nape.
+    { points: oval(10.6, -9.4, 4.4, 4, 12), closed: true },
+    // What got away from it, at the temple.
+    { points: [[-10.2, -5.8], [-12.4, -2], [-11, 2.4]], closed: false, stroke: true },
+  ],
+  neckline: [
+    [-6, 3],
+    [0, 7.5],
+    [6, 3],
+  ],
+  build: { bulk: 0.95, head: 0.82 },
+};
+
+/**
+ * Ran, 52, twenty-two years in warehouse logistics, let go in February.
+ *
+ * Thinning on top and kept short, no beard. He and Yigal are the two
+ * middle-aged men and they have to be told apart at a glance, so the beard
+ * is Yigal's alone and Ran keeps a bare jaw.
+ *
+ * He is the case where the room looks fine, and the figure is drawn to
+ * look fine: tidy, upright, unremarkable. That is not a decoration on the
+ * case, it is the case. A player who reads the affect instead of asking
+ * the plain questions leaves with a signed form, and the drawing has to be
+ * one of the things that lets them make that mistake.
+ */
+const RAN: Face = {
+  hair: [
+    [-6.5, -8.6],
+    [-3.5, -11.6],
+    [2, -12.8],
+    [7.6, -11.2],
+    [11.6, -5.2],
+    [11.6, 2],
+    [9, 0],
+    [7, -4.4],
+    [2.5, -7.2],
+    [-3, -7.4],
+  ],
+  neckline: [
+    [-6, 3],
+    [-2.5, 7],
+    [0, 3.5],
+    [2.5, 7],
+    [6, 3],
+  ],
+  build: { bulk: 1.06, head: 0.85 },
+};
+
+/**
+ * Shira, 16, referred by the school counsellor.
+ *
+ * Long, and that is the only silhouette in this set that leaves the head
+ * entirely: it falls past the jaw onto the shoulder, so she is the one
+ * patient recognisable at card size from the outline alone. Drawn with a
+ * larger head on a smaller body than the adults, which is most of what
+ * reads as sixteen.
+ *
+ * She is drawn in the same short sleeves as everyone else, deliberately.
+ * Long sleeves would be a true detail about her and the wrong thing to
+ * put in a picture: the cuts on her arm are what the hour is for the
+ * player to ask about, and the mouth above is drawn level in every posture
+ * for exactly the same reason. The figure reports the body, not the file.
+ */
+const SHIRA: Face = {
+  hair: [
+    [-10.8, -4],
+    [-12, -9],
+    [-6, -14.4],
+    [2, -14.6],
+    [9, -11.6],
+    [12.6, -4.4],
+    [12.4, 3],
+    [9.6, 1],
+    [5.6, -4.6],
+    [-0.5, -7.4],
+    [-6, -6.8],
+    [-9.6, -5.6],
+  ],
+  extras: [
+    // The length, down the back and over the shoulder. Drawn with the head
+    // and therefore after the trunk, which is the order that puts hair in
+    // front of a shoulder instead of behind it.
+    {
+      points: [
+        [10.4, -2],
+        [13.6, 4],
+        [13.8, 11],
+        [11.6, 17.4],
+        [6.6, 18.6],
+        [7.4, 12.6],
+        [7.6, 5.6],
+        [6.4, 0.4],
+      ],
+      closed: true,
+    },
+  ],
+  neckline: [
+    [-5, 3.5],
+    [0, 7],
+    [5, 3.5],
+  ],
+  build: { bulk: 0.84, head: 0.88 },
+};
+
+const FACES: Record<CharacterId, Face> = {
+  avi: AVI,
+  bracha: BRACHA,
+  dana: DANA,
+  itay: ITAY,
+  noa: NOA,
+  ran: RAN,
+  shira: SHIRA,
+  yigal: YIGAL,
+};
 
 /**
  * Who there is a drawing of.
@@ -661,9 +881,26 @@ const FACES: Record<CharacterId, Face> = { itay: ITAY, noa: NOA, yigal: YIGAL };
  * authored for a particular person who has an age, a trade and a reason for
  * being in the room. A fourth patient gets a fourth face, drawn for them.
  */
-export type CharacterId = 'itay' | 'noa' | 'yigal';
+export type CharacterId =
+  | 'avi'
+  | 'bracha'
+  | 'dana'
+  | 'itay'
+  | 'noa'
+  | 'ran'
+  | 'shira'
+  | 'yigal';
 
-export const CHARACTER_IDS: readonly CharacterId[] = ['itay', 'noa', 'yigal'];
+export const CHARACTER_IDS: readonly CharacterId[] = [
+  'avi',
+  'bracha',
+  'dana',
+  'itay',
+  'noa',
+  'ran',
+  'shira',
+  'yigal',
+];
 
 /**
  * The drawing for a case, or nothing.
