@@ -1,3 +1,5 @@
+import { RoleField, roleWords } from './roles';
+import type { RoleWords } from './roles';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 // The SDK's zod helper is typed against the v4 API, which this version of
@@ -32,24 +34,29 @@ const RequestSchema = z.object({
     .max(10)
     .optional(),
   voice: z.enum(['m', 'f']).optional(),
+  role: RoleField,
 });
 
 const ResultSchema = z.object({
   text: z.string().describe('The rewritten line, in Hebrew, in the patient voice.'),
 });
 
-const SYSTEM = `אתה מנסח מחדש שורת דיאלוג של מטופל בסימולציית אימון.
+/** The rules, with the two parties named for the case's role. */
+export function systemFor(w: RoleWords): string {
+  const player = w.player;
+  const other = w.other.m;
+  return `אתה מנסח מחדש שורת דיאלוג של ${other} בסימולציית אימון.
 
-נותנים לך שורה שנכתבה מראש, ואת מה שהמטפל אמר בפועל. התפקיד שלך הוא לנסח
-את אותה שורה בדיוק כך שתתחבר למילים של המטפל.
+נותנים לך שורה שנכתבה מראש, ואת מה ש${player} אמר בפועל. התפקיד שלך הוא לנסח
+את אותה שורה בדיוק כך שתתחבר למילים של ${player}.
 
 חוקים מוחלטים:
-- אסור להוסיף מידע חדש על המטופל. לא תסמין, לא זיכרון, לא פרט ביוגרפי,
+- אסור להוסיף מידע חדש על ${other}. לא תסמין, לא זיכרון, לא פרט ביוגרפי,
   לא שם, לא אבחנה.
 - אסור לשנות את מידת החשיפה. אם השורה המקורית מודה במשהו חלקית — הניסוח
   החדש מודה בדיוק באותה מידה, לא יותר.
-- אסור לענות על שאלה שהשורה המקורית לא עונה עליה. אם המטפל שאל משהו אחר,
-  המטופל מתייחס לשאלה בקצרה ואז אומר את מה שהשורה אומרת.
+- אסור לענות על שאלה שהשורה המקורית לא עונה עליה. אם ${player} שאל משהו אחר,
+  ${other} מתייחס לשאלה בקצרה ואז אומר את מה שהשורה אומרת.
 - אסור להמציא תוכן קליני: שיטות, תוכניות, אמצעים, המלצות.
 - אותו אורך בערך, אותו מִשלב, גוף ראשון, עברית.
 
@@ -58,29 +65,32 @@ const SYSTEM = `אתה מנסח מחדש שורת דיאלוג של מטופל �
 
 אם אי אפשר לחבר בלי להפר חוק — החזר את השורה המקורית כמעט כפי שהיא.
 עדיפה שורה שנשמעת מעט מנותקת על פני שורה שממציאה.`;
+}
 
 export async function respond(body: unknown): Promise<{ text: string }> {
   const input = RequestSchema.parse(body);
   const client = new Anthropic();
 
+  const w = roleWords(input.role);
+  const other = w.other[input.voice ?? 'm'];
   const history = (input.history ?? [])
-    .map((e) => `${e.who === 'therapist' ? 'מטפל' : e.who === 'patient' ? 'מטופל' : '—'}: ${e.text}`)
+    .map((e) => `${e.who === 'therapist' ? w.player : e.who === 'patient' ? other : '—'}: ${e.text}`)
     .join('\n');
 
   const started = Date.now();
   const response = await client.messages.parse({
     model: RESPOND_MODEL,
     max_tokens: 1000,
-    system: SYSTEM,
+    system: systemFor(w),
     output_config: { effort: 'low', format: zodOutputFormat(ResultSchema) },
     messages: [
       {
         role: 'user',
         content:
           (history ? `הקשר:\n${history}\n\n` : '') +
-          `המטפל אמר עכשיו: "${input.playerLine}"\n\n` +
-          `השורה שנכתבה מראש למטופל${input.voice === 'f' ? 'ת' : ''}: "${input.authored}"\n\n` +
-          'נסח אותה מחדש כך שתתחבר למה שהמטפל אמר, בלי להוסיף כלום.',
+          `${w.player} אמר עכשיו: "${input.playerLine}"\n\n` +
+          `השורה שנכתבה מראש ל${other.slice(1)}: "${input.authored}"\n\n` +
+          `נסח אותה מחדש כך שתתחבר למה ש${w.player} אמר, בלי להוסיף כלום.`,
       },
     ],
   });

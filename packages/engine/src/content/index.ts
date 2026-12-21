@@ -7,9 +7,20 @@ import { noa } from './patients/noa';
 import { ran } from './patients/ran';
 import { shira } from './patients/shira';
 import { yigal } from './patients/yigal';
+import { alon } from './students/alon';
 import { validateCase } from './schema';
 
-export const CASES: Record<string, PatientCase> = { avi, bracha, dana, itay, noa, ran, shira, yigal };
+export const CASES: Record<string, PatientCase> = {
+  avi,
+  bracha,
+  dana,
+  itay,
+  noa,
+  ran,
+  shira,
+  yigal,
+  alon,
+};
 
 export function loadCase(id: string): PatientCase {
   const found = CASES[id];
@@ -17,6 +28,7 @@ export function loadCase(id: string): PatientCase {
   return validateCase(found).case;
 }
 
-export { avi, bracha, dana, itay, noa, ran, shira, yigal, validateCase };
+export { avi, bracha, dana, itay, noa, ran, shira, yigal, alon, validateCase };
 export * from './crisis';
 export * from './picker';
+export * from './roles';

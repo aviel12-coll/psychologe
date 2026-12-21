@@ -814,6 +814,55 @@ table.domains td:first-child {
 
 /* ------------------------------------------------------------- motion */
 
+/* -------------------------------------------------------------- roles */
+
+/*
+ * A role card on the first screen: the role's name, and a "not yet" marker
+ * beside it for a role with no cases. The marker is quiet type, not a badge,
+ * because it is information about the product and not a call to act.
+ */
+.role-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.role-soon {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.role-blurb {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* ----------------------------------------------------------- feedback */
+
+/*
+ * The authored ending of a run. The headline is the one sentence the run
+ * comes down to, so it is set larger than the lists under it and above them.
+ */
+.feedback-headline {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--fg);
+}
+
+.feedback h2 {
+  margin-top: var(--space-4);
+}
+
+/* Label then count on one line, the count quiet so it reads as a tally of
+   moves rather than as a result. */
+.tally li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
 /*
  * Last in the file so it wins without `!important`.
  *
