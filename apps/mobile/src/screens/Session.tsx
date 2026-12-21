@@ -22,7 +22,7 @@ import {
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
-import { HIT, rtl, useTheme, spacing, radius, typography } from '../theme';
+import { HIT, rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Presence } from '../components/Presence';
@@ -99,13 +99,13 @@ export function Session({
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
-          <Text style={[s.closedTitle, rtl, { color: t.fg }]}>
+          <Text style={[t.type.title2, s.closedTitle, rtl, { color: t.fg }]}>
             {state.outcome === 'dropout' ? 'הטיפול נפסק' : 'סוף הקשת'}
           </Text>
           {state.sessionNotes.length > 0 && (
             <Card padding="lg">
               {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
+                <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
                   • {n}
                 </Text>
               ))}
@@ -124,17 +124,17 @@ export function Session({
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
           {state.sessionNotes.length > 0 && (
             <Card padding="lg">
-              <Text style={[s.label, rtl, { color: t.muted }]}>אחרי הפגישה</Text>
+              <Text style={[t.type.label, rtl, { color: t.muted }]}>אחרי הפגישה</Text>
               {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
+                <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
                   • {n}
                 </Text>
               ))}
             </Card>
           )}
           <Card padding="lg">
-            <Text style={[s.label, rtl, { color: t.muted }]}>תדרוך</Text>
-            <Text style={[s.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
+            <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
+            <Text style={[t.type.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
           </Card>
           <Button
             label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
@@ -167,7 +167,7 @@ export function Session({
           accessibilityLabel={signals.map((sig) => sig.text).join(' ')}
         >
           {signals.map((sig, i) => (
-            <Text key={i} style={[s.signal, rtl, { color: t.muted }]}>
+            <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
               {sig.text}
             </Text>
           ))}
@@ -276,12 +276,12 @@ function Header({
           hitSlop={spacing.sm}
           style={({ pressed }) => [
             s.headerTap,
-            { backgroundColor: pressed ? t.pressed : 'transparent' },
+            { borderRadius: t.radius.sm, backgroundColor: pressed ? t.pressed : 'transparent' },
           ]}
         >
           {/* Written with the arrow first so the RTL paragraph puts it at the
               start edge, pointing out of the screen the way back does. */}
-          <Text style={[s.headerAction, rtl, { color: t.fgQuiet }]}>→ יציאה</Text>
+          <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>→ יציאה</Text>
         </Pressable>
         <HelpButton onPress={onCrisis} />
       </View>
@@ -289,10 +289,10 @@ function Header({
       <View style={s.headerPerson}>
         <Presence name={patientCase.name} size="sm" />
         <View style={s.headerPersonText}>
-          <Text style={[s.headerName, rtl, { color: t.fg }]}>
+          <Text style={[t.type.headline, rtl, { color: t.fg }]}>
             {patientCase.name}, {patientCase.age}
           </Text>
-          <Text style={[s.headerWhere, rtl, { color: t.muted }]}>
+          <Text style={[t.type.micro, rtl, { color: t.muted }]}>
             {turns ? `${where} · ${turns}` : where}
           </Text>
         </View>
@@ -451,16 +451,6 @@ const s = StyleSheet.create({
     minWidth: HIT,
     justifyContent: 'center',
     alignItems: 'flex-end',
-    borderRadius: radius.sm,
-  },
-  headerAction: {
-    ...typography.callout,
-  },
-  headerName: {
-    ...typography.headline,
-  },
-  headerWhere: {
-    ...typography.micro,
   },
   /*
    * Set into the page rather than boxed on top of it: it is not a readout,
@@ -473,9 +463,6 @@ const s = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
     gap: spacing.xs,
-  },
-  signal: {
-    ...typography.footnote,
   },
   transcript: {
     flex: 1,
@@ -497,14 +484,7 @@ const s = StyleSheet.create({
     paddingBottom: spacing.md,
     gap: spacing.xl,
   },
-  label: {
-    ...typography.label,
-  },
-  body: {
-    ...typography.body,
-  },
   closedTitle: {
-    ...typography.title2,
     marginBottom: spacing.xs,
   },
   composer: {

@@ -43,6 +43,10 @@ export default defineConfig({
     environmentMatchGlobs: [['apps/web/tests/**', 'jsdom']],
     include: [
       'packages/engine/tests/**/*.test.ts',
+      // The phone app's design registry. It is deliberately a module with
+      // no `react-native` import, which is exactly what lets it be tested
+      // here in plain node alongside everything else, in one command.
+      'apps/mobile/tests/**/*.test.ts',
       'packages/server/tests/**/*.test.ts',
       'apps/web/tests/**/*.test.{ts,tsx}',
     ],

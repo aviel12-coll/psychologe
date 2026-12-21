@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, ActivityIndicator } from 'react-native';
 import type { ViewStyle, TextStyle } from 'react-native';
-import { HIT, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
+import { HIT, rtlCenter, useTheme, spacing } from '../theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -28,6 +28,7 @@ export function Button({
 
   const containerStyle: ViewStyle = {
     ...s.base,
+    borderRadius: t.radius.md,
     ...(fullWidth && { width: '100%' }),
     ...(size === 'sm' && s.sizeSm),
     ...(size === 'md' && s.sizeMd),
@@ -36,9 +37,9 @@ export function Button({
 
   const textBaseStyle: TextStyle = {
     ...rtlCenter,
-    ...(size === 'sm' && typography.callout),
-    ...(size === 'md' && typography.bodyMedium),
-    ...(size === 'lg' && typography.headline),
+    ...(size === 'sm' && t.type.callout),
+    ...(size === 'md' && t.type.bodyMedium),
+    ...(size === 'lg' && t.type.headline),
     fontWeight: '600',
   };
 
@@ -126,7 +127,6 @@ export function Button({
 
 const s = StyleSheet.create({
   base: {
-    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

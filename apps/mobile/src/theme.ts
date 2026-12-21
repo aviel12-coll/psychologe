@@ -1,5 +1,12 @@
+import { useSyncExternalStore } from 'react';
 import { useColorScheme } from 'react-native';
-import type { TextStyle } from 'react-native';
+import type { TextStyle, ViewStyle } from 'react-native';
+import { DEFAULT_THEME, isThemeName, resolveTheme } from './design/themes';
+import type { Design, Scheme, ThemeName } from './design/themes';
+import { saveThemeName } from './storage';
+
+export type { Design, ThemeName } from './design/themes';
+export { THEMES, THEME_NAMES } from './design/themes';
 
 /**
  * Hebrew everywhere, so every text style carries its own direction.
@@ -44,165 +51,14 @@ export const rtlCenter: TextStyle = { textAlign: 'center', writingDirection: 'rt
 export const HIT = 44;
 
 /**
- * The tokens, and the single place they are defined.
+ * Spacing, and the reason it is not part of a theme.
  *
- * These are the same values as `apps/web/src/ui/styles.css`, which is the
- * other spelling of this file; the two are meant to be changed together. For
- * a while they were not. A wellness-inspired redesign replaced this palette
- * with soft purples, and the web kept the warm neutrals, so the comment at
- * the top of styles.css saying "the reasoning lives in theme.ts" stopped
- * being true. This file is that reasoning again.
- *
- * Warm neutrals, not blue-greys: the difference between a quiet room and a
- * form at a clinic. Two colours carry meaning and nothing else does.
- */
-export type Theme = {
-  /** The page. */
-  bg: string;
-  /** A card or a bar sitting on the page. */
-  surface: string;
-  /** Set *into* the page: the room behind the conversation, not a panel. */
-  sunken: string;
-
-  /** Body text and anything the player is meant to read closely. */
-  fg: string;
-  /** The player's own turn in the transcript: present, one step back. */
-  fgQuiet: string;
-  /** Observations, metadata, the clinical clause. Still a sentence. */
-  muted: string;
-  /** Decoration only. Below AA at body size, so never a sentence. */
-  faint: string;
-
-  /** A hairline. The only separator this design uses. */
-  line: string;
-  /** A hairline that has to be seen against `sunken`, or a control's edge. */
-  lineStrong: string;
-
-  /**
-   * The player's own trace, and nothing else: the rule beside their turn,
-   * the option they selected, their reading in the summary, the focused
-   * field. Buttons are ink, not accent - a button is a control, not a
-   * trace, and colouring all of them empties the accent of the one thing
-   * it is for.
-   */
-  accent: string;
-  onAccent: string;
-
-  /**
-   * Real help, and in the summary a gap between what was read and what was
-   * there. Reserved: this is the one colour that must still mean something
-   * when somebody is reaching for it while upset.
-   */
-  danger: string;
-
-  /** A pressed state, applied as a wash rather than a colour change. */
-  pressed: string;
-};
-
-const light: Theme = {
-  bg: '#f7f5f2',
-  surface: '#ffffff',
-  sunken: '#efebe6',
-
-  fg: '#15130f',
-  fgQuiet: '#4a453e',
-  muted: '#6e675d',
-  faint: '#8a8278',
-
-  line: '#e2dcd4',
-  lineStrong: '#c9c1b6',
-
-  accent: '#1c5450',
-  onAccent: '#f7f5f2',
-
-  danger: '#8a2b1e',
-
-  pressed: 'rgba(21, 19, 15, 0.06)',
-};
-
-/**
- * Stepped against its own surfaces rather than inverted, and not pure white
- * on pure black: this is a reading app, and maximum contrast is the wrong
- * target for a screen somebody holds for twenty minutes.
- */
-const dark: Theme = {
-  bg: '#121110',
-  surface: '#1c1a18',
-  sunken: '#0c0b0a',
-
-  fg: '#f2efe9',
-  fgQuiet: '#c0b9af',
-  muted: '#938c83',
-  faint: '#6b655d',
-
-  line: '#2b2825',
-  lineStrong: '#403b36',
-
-  accent: '#6fbdb4',
-  onAccent: '#0c1a19',
-
-  danger: '#e9a79b',
-
-  pressed: 'rgba(242, 239, 233, 0.08)',
-};
-
-export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
-}
-
-/**
- * Typography.
- *
- * Three rules here are specifically Hebrew, and all three were broken at
- * some point in this file's history:
- *
- * 1. No `letterSpacing`. Hebrew has no capitals, so the small widely-tracked
- *    label of Latin interfaces has nothing to be the small widely-tracked
- *    version *of*; it just pulls a word apart.
- * 2. No `textTransform: 'uppercase'`. A no-op on Hebrew letters, and it
- *    mangles any digits or Latin that share the line.
- * 3. Line height around 1.6 where Latin wants 1.3. Hebrew sets a solid band
- *    at full x-height - no ascenders, no descenders, no case - so lines set
- *    tight run together into a grey block. Display sizes take 1.4, because
- *    the band is already tall enough there to separate itself.
- *
- * Italics are not in this scale at all. There is no italic Hebrew, and the
- * system answers `fontStyle: 'italic'` with a synthetic slant that reads as
- * a rendering fault.
- */
-export const typography = {
-  hero: { fontSize: 32, fontWeight: '700' as const, lineHeight: 45 },
-  title1: { fontSize: 28, fontWeight: '600' as const, lineHeight: 39 },
-  title2: { fontSize: 24, fontWeight: '600' as const, lineHeight: 34 },
-  title3: { fontSize: 20, fontWeight: '600' as const, lineHeight: 28 },
-
-  /**
-   * The patient's own line, and the only thing set at this size.
-   *
-   * Same size as `title3` and deliberately not the same style: a heading is
-   * a label you scan, this is prose you read, and the leading is what says
-   * which. It is the largest type in the session because the person talking
-   * is the largest thing in the room.
-   */
-  read: { fontSize: 20, fontWeight: '400' as const, lineHeight: 32 },
-
-  headline: { fontSize: 17, fontWeight: '600' as const, lineHeight: 24 },
-  body: { fontSize: 16, fontWeight: '400' as const, lineHeight: 26 },
-  bodyMedium: { fontSize: 16, fontWeight: '500' as const, lineHeight: 26 },
-  callout: { fontSize: 15, fontWeight: '400' as const, lineHeight: 24 },
-  subheadline: { fontSize: 14, fontWeight: '400' as const, lineHeight: 22 },
-  footnote: { fontSize: 13, fontWeight: '400' as const, lineHeight: 21 },
-  caption: { fontSize: 12, fontWeight: '400' as const, lineHeight: 19 },
-
-  /** A section heading. Weight, not tracking - see above. */
-  label: { fontSize: 11, fontWeight: '600' as const, lineHeight: 18 },
-  /** The quietest line on a card, where the clinical clause goes. */
-  micro: { fontSize: 11, fontWeight: '400' as const, lineHeight: 18 },
-};
-
-/**
- * Spacing. An 8pt grid, with 4 and 12 because a hairline-based design needs
- * steps smaller than the grid between a label and the thing it labels.
+ * A theme is a look: the palette, the type, the corners, how a card lifts
+ * off the page. Spacing is the layout grid underneath all of that, and a
+ * theme that moved it would not be restyling the app, it would be relaying
+ * it out - every safe-area calculation, every composer inset and every
+ * keyboard offset in this app is expressed against these numbers. Switching
+ * the look should change what the app looks like, not where things are.
  */
 export const spacing = {
   xs: 4,
@@ -215,26 +71,109 @@ export const spacing = {
   xxxl: 40,
 };
 
-/**
- * Corner radius. Small, and the same everywhere but the presence plate.
- *
- * There are no drop shadows in this design. A card is told apart from the
- * page by a hairline and by the page being a different warmth, which is
- * quieter than a shadow and does not have to be re-tuned for dark mode,
- * where a shadow is invisible anyway.
- */
-export const radius = {
-  sm: 4,
-  md: 8,
-  lg: 8,
-  /** The presence plate: a rounded square, not a circle. See Presence.tsx. */
-  plate: 14,
-  full: 9999,
-};
-
 /** Animation durations (ms). Nothing in this app animates for longer. */
 export const duration = {
   fast: 150,
   base: 200,
   slow: 300,
 };
+
+/**
+ * The lift a card gets under a theme whose `elevation` is `shadow`.
+ *
+ * It lives here rather than in `design/themes.ts` because it is a React
+ * Native style object and that module is deliberately free of anything
+ * platform-shaped. A theme chooses *whether* a card lifts; this is the one
+ * way it lifts when it does.
+ */
+export const CARD_SHADOW: ViewStyle = {
+  shadowColor: '#000',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.08,
+  shadowRadius: 8,
+  elevation: 3,
+};
+
+/* ------------------------------------------------------- which theme */
+
+/**
+ * The chosen theme, held outside React.
+ *
+ * A context provider would work and would mean wrapping the tree and
+ * threading a value that every screen already reaches for through
+ * `useTheme`. An external store gives the same thing with no wiring: a
+ * screen that wants the design asks for it, and a screen that does not is
+ * unaffected. `useSyncExternalStore` is what makes that safe under
+ * concurrent rendering rather than merely working most of the time.
+ *
+ * The choice is one word in storage. It is not game state, so it is not in
+ * the save file: wiping your progress should not change what the app looks
+ * like, and switching the look should not touch your progress.
+ */
+let chosen: ThemeName = DEFAULT_THEME;
+const listeners = new Set<() => void>();
+
+function subscribe(onChange: () => void): () => void {
+  listeners.add(onChange);
+  return () => {
+    listeners.delete(onChange);
+  };
+}
+
+function snapshot(): ThemeName {
+  return chosen;
+}
+
+function announce(): void {
+  for (const listener of [...listeners]) listener();
+}
+
+/**
+ * Apply what was read from storage at launch.
+ *
+ * Separate from `setTheme` because it must not write back: a launch that
+ * re-saved the value it just read would turn a read failure into a silent
+ * reset to the default. An unrecognised name - a theme that was removed, a
+ * truncated write - falls through to the default rather than painting the
+ * app with undefined colours.
+ */
+export function hydrateTheme(stored: string | null): void {
+  if (!isThemeName(stored) || stored === chosen) return;
+  chosen = stored;
+  announce();
+}
+
+/** Choose a theme, and remember it. */
+export function setTheme(name: ThemeName): void {
+  if (name === chosen) return;
+  chosen = name;
+  announce();
+  // Persisting is fire and forget on purpose: the app has already changed
+  // colour, and a storage failure should cost the preference next launch,
+  // never the tap.
+  void saveThemeName(name);
+}
+
+/** The chosen theme's name. For the picker; screens want `useTheme`. */
+export function useThemeName(): ThemeName {
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+/**
+ * Everything a screen needs to draw itself.
+ *
+ * The palette is spread flat on the returned object, so `t.fg` and `t.line`
+ * mean exactly what they have always meant, and the new parts - `t.type`
+ * for the scale, `t.radius`, `t.elevation` - have to be reached for by
+ * name. No screen ever sees a theme's *name*: a component that branched on
+ * one would be a component the next theme has to be taught about.
+ *
+ * Light and dark are orthogonal to all of this. A theme carries both, and
+ * the system's setting picks between them, so adding a theme never means
+ * thinking about dark mode separately.
+ */
+export function useTheme(): Design {
+  const name = useThemeName();
+  const scheme: Scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return resolveTheme(name, scheme);
+}

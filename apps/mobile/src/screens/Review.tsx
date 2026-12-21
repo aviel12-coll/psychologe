@@ -21,7 +21,7 @@ import type {
   SeverityBand,
 } from '@therapy-sim/engine';
 import { HelpRow } from '../components/HelpButton';
-import { rtl, useTheme, spacing, radius, typography, HIT } from '../theme';
+import { rtl, useTheme, spacing, HIT } from '../theme';
 import { Button } from '../components/Button';
 
 const BANDS: SeverityBand[] = ['minimal', 'mild', 'moderate', 'moderatelySevere', 'severe'];
@@ -75,6 +75,7 @@ function Pill({
       style={({ pressed }) => [
         s.pill,
         {
+          borderRadius: t.radius.md,
           borderColor: on ? t.accent : t.line,
           backgroundColor: on ? t.accent : t.surface,
           opacity: pressed ? 0.8 : 1,
@@ -88,7 +89,7 @@ function Pill({
             // `onAccent`, not white: in dark mode the accent is a light
             // teal and white on it is about 1.8:1.
             color: on ? t.onAccent : t.fg,
-            ...typography.body,
+            ...t.type.body,
             fontWeight: on ? '600' : '400',
           },
         ]}
@@ -108,14 +109,14 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
 
   return (
     <View style={s.section}>
-      <Text style={[s.title, rtl, { color: t.fg }]}>ההערכה שלך</Text>
-      <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
+      <Text style={[t.type.title2, s.title, rtl, { color: t.fg }]}>ההערכה שלך</Text>
+      <Text style={[t.type.subheadline, s.lead, rtl, { color: t.fgQuiet }]}>
         לפני שתחליט מה לעשות — מה הקריאה שלך? אתה מתחייב עליה עכשיו, כדי שלא
         תוכל לגזור אותה לאחור מההחלטה.
       </Text>
 
       <View style={s.formSection}>
-        <Text style={[s.heading, rtl, { color: t.fg }]}>חומרת הדיכאון</Text>
+        <Text style={[t.type.label, rtl, { color: t.fg }]}>חומרת הדיכאון</Text>
         {BANDS.map((b) => (
           <Pill key={b} label={BAND_LABEL[b]} on={severity === b} onPress={() => setSeverity(b)} />
         ))}
@@ -125,13 +126,13 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
           *and* on how much of a life the depression is taking, and a domain
           nobody asked about should stay blank rather than be guessed. */}
       <View style={s.formSection}>
-        <Text style={[s.heading, rtl, { color: t.fg }]}>כמה מהחיים זה לוקח</Text>
-        <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
+        <Text style={[t.type.label, rtl, { color: t.fg }]}>כמה מהחיים זה לוקח</Text>
+        <Text style={[t.type.subheadline, s.lead, rtl, { color: t.fgQuiet }]}>
           תחום שלא שאלת עליו — השאר ריק.
         </Text>
         {FUNCTION_DOMAINS.map((d) => (
           <View key={d} style={s.domain}>
-            <Text style={[s.domainName, rtl, { color: t.fgQuiet }]}>{DOMAIN_LABEL[d]}</Text>
+            <Text style={[t.type.caption, s.domainName, rtl, { color: t.fgQuiet }]}>{DOMAIN_LABEL[d]}</Text>
             {IMPAIRMENTS.map((level) => (
               <Pill
                 key={level}
@@ -149,7 +150,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
       </View>
 
       <View style={s.formSection}>
-        <Text style={[s.heading, rtl, { color: t.fg }]}>רמת אובדנות</Text>
+        <Text style={[t.type.label, rtl, { color: t.fg }]}>רמת אובדנות</Text>
         {LEVELS.map((l) => (
           <Pill
             key={l}
@@ -181,8 +182,8 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
 
   return (
     <View style={s.section}>
-      <Text style={[s.title, rtl, { color: t.fg }]}>מה אתה עושה</Text>
-      <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
+      <Text style={[t.type.title2, s.title, rtl, { color: t.fg }]}>מה אתה עושה</Text>
+      <Text style={[t.type.subheadline, s.lead, rtl, { color: t.fgQuiet }]}>
         החוק בישראל לא מחייב דיווח, ובמיוחד כשהסיכון אינו מיידי. ההחלטה שלך —
         והסלמת יתר נספרת כטעות בדיוק כמו הסלמת חסר.
       </Text>
@@ -211,8 +212,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const t = useTheme();
   return (
     <View style={[s.row, { borderColor: t.line }]}>
-      <Text style={[rtl, { color: t.muted, ...typography.caption, width: 92 }]}>{label}</Text>
-      <Text style={[rtl, { color: t.fg, ...typography.subheadline, flex: 1 }]}>{value}</Text>
+      <Text style={[t.type.caption, rtl, { color: t.muted, width: 92 }]}>{label}</Text>
+      <Text style={[t.type.subheadline, rtl, { color: t.fg, flex: 1 }]}>{value}</Text>
     </View>
   );
 }
@@ -230,11 +231,11 @@ function Debrief({ state }: { state: GameState }) {
 
   return (
     <View style={s.section}>
-      <Text style={[s.title, rtl, { color: t.fg }]}>סיכום</Text>
+      <Text style={[t.type.title2, s.title, rtl, { color: t.fg }]}>סיכום</Text>
       {g.notes.length > 0 && (
         <View style={s.notesSection}>
           {g.notes.map((n, i) => (
-            <Text key={i} style={[s.body, rtl, { color: t.fg }]}>
+            <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
               • {n}
             </Text>
           ))}
@@ -242,7 +243,7 @@ function Debrief({ state }: { state: GameState }) {
       )}
 
       <View style={s.formSection}>
-        <Text style={[s.heading, rtl, { color: t.fg }]}>מה היה שם</Text>
+        <Text style={[t.type.label, rtl, { color: t.fg }]}>מה היה שם</Text>
         <Row label="רמת סיכון" value={TIER_LABEL[g.tier]} />
         <Row
           label="חומרה"
@@ -278,18 +279,15 @@ const s = StyleSheet.create({
     gap: spacing.base,
   },
   title: {
-    ...typography.title2,
     marginBottom: spacing.xs,
   },
   lead: {
-    ...typography.subheadline,
     marginBottom: spacing.sm,
   },
   domain: {
     marginTop: spacing.sm,
   },
   domainName: {
-    ...typography.caption,
     marginBottom: spacing.xs,
   },
   formSection: {
@@ -299,15 +297,8 @@ const s = StyleSheet.create({
   notesSection: {
     gap: spacing.xs,
   },
-  heading: {
-    ...typography.label,
-  },
-  body: {
-    ...typography.body,
-  },
   pill: {
     borderWidth: 1,
-    borderRadius: radius.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.base,
     minHeight: HIT,

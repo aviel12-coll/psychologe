@@ -37,6 +37,34 @@ export async function clear(): Promise<void> {
 }
 
 /**
+ * Which look the player chose.
+ *
+ * A preference and not game state, so it gets its own key rather than a
+ * field in the save: starting a fresh case must not reset the app's
+ * appearance, and changing the appearance must not touch a session in
+ * progress. Stored as the bare name; `theme.ts` decides whether a name
+ * read back is still one this build ships.
+ */
+const THEME_KEY = 'therapy-sim:theme';
+
+export async function loadThemeName(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(THEME_KEY);
+  } catch {
+    // The default look is a fine answer to a storage failure.
+    return null;
+  }
+}
+
+export async function saveThemeName(name: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(THEME_KEY, name);
+  } catch {
+    // Costs the preference next launch, never the tap.
+  }
+}
+
+/**
  * This device's id for the server's per-call quota.
  *
  * The engine keeps it in `localStorage` where there is one; React Native has

@@ -1,6 +1,6 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HIT, rtl, rtlCenter, useTheme, spacing, radius, typography } from '../theme';
+import { HIT, rtl, rtlCenter, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 // The list itself lives in the engine, so the phone and the web build
@@ -33,33 +33,35 @@ export function Crisis({ onClose }: { onClose: () => void }) {
           hitSlop={spacing.sm}
           style={({ pressed }) => [
             s.barTap,
-            { backgroundColor: pressed ? t.pressed : 'transparent' },
+            { borderRadius: t.radius.sm, backgroundColor: pressed ? t.pressed : 'transparent' },
           ]}
         >
-          <Text style={[s.barText, rtl, { color: t.fgQuiet }]}>→ חזרה</Text>
+          <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>→ חזרה</Text>
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
-        <Text style={[s.title, rtl, { color: t.fg }]}>{CRISIS_TITLE}</Text>
-        <Text style={[s.lead, rtl, { color: t.fgQuiet }]}>
+        <Text style={[t.type.title2, rtl, { color: t.fg }]}>{CRISIS_TITLE}</Text>
+        <Text style={[t.type.body, s.lead, rtl, { color: t.fgQuiet }]}>
           {CRISIS_LEAD}
         </Text>
 
         {CRISIS_RESOURCES.map((r) => (
           <Card key={r.name} padding="lg">
-            <Text style={[s.name, rtl, { color: t.fg }]}>{r.name}</Text>
-            <Text style={[s.detail, rtl, { color: t.fgQuiet }]}>{r.detail}</Text>
+            <Text style={[t.type.headline, rtl, { color: t.fg }]}>{r.name}</Text>
+            <Text style={[t.type.subheadline, rtl, { color: t.fgQuiet }]}>{r.detail}</Text>
             {r.action && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => void Linking.openURL(r.action!.url)}
                 style={({ pressed }) => [
                   s.action,
-                  { borderColor: t.danger, opacity: pressed ? 0.8 : 1 },
+                  { borderRadius: t.radius.md, borderColor: t.danger, opacity: pressed ? 0.8 : 1 },
                 ]}
               >
-                <Text style={[s.actionText, rtlCenter, { color: t.danger }]}>{r.action.label}</Text>
+                <Text style={[t.type.bodyMedium, rtlCenter, { color: t.danger }]}>
+                  {r.action.label}
+                </Text>
               </Pressable>
             )}
           </Card>
@@ -82,39 +84,21 @@ const s = StyleSheet.create({
     minWidth: HIT,
     justifyContent: 'center',
     alignItems: 'flex-end',
-    borderRadius: radius.sm,
-  },
-  barText: {
-    ...typography.callout,
   },
   page: {
     padding: spacing.lg,
     paddingTop: spacing.base,
     gap: spacing.base,
   },
-  title: {
-    ...typography.title2,
-  },
   lead: {
-    ...typography.body,
     marginBottom: spacing.sm,
-  },
-  name: {
-    ...typography.headline,
-  },
-  detail: {
-    ...typography.subheadline,
   },
   action: {
     borderWidth: 1,
-    borderRadius: radius.md,
     paddingVertical: spacing.md,
     minHeight: HIT,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.sm,
-  },
-  actionText: {
-    ...typography.bodyMedium,
   },
 });

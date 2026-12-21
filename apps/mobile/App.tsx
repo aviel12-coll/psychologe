@@ -17,8 +17,20 @@ import { Disclaimer } from './src/screens/Disclaimer';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
-import { clear, deviceId, load, save } from './src/storage';
-import { rtl, useTheme, spacing, typography } from './src/theme';
+import { clear, deviceId, load, loadThemeName, save } from './src/storage';
+import {
+  HIT,
+  rtl,
+  rtlCenter,
+  hydrateTheme,
+  setTheme,
+  spacing,
+  useTheme,
+  useThemeName,
+  THEMES,
+  THEME_NAMES,
+} from './src/theme';
+import type { ThemeName } from './src/theme';
 
 /**
  * Where the phone finds a server.
@@ -87,17 +99,24 @@ function Root() {
         new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 3000)),
       ]);
 
-    void Promise.all([withTimeout(load(), null), withTimeout(deviceId(), '')]).then(
-      ([state, id]) => {
-        if (cancelled) return;
-        // Before any screen that could send a request: without a persisted id
-        // the server counts a fresh allowance every launch, which is the same
-        // as having no quota.
-        if (id) setDeviceId(id);
-        setSaved(state && CASES[state.caseId] ? state : null);
-        setScreen('disclaimer');
-      },
-    );
+    void Promise.all([
+      withTimeout(load(), null),
+      withTimeout(deviceId(), ''),
+      withTimeout(loadThemeName(), null),
+    ]).then(([state, id, theme]) => {
+      if (cancelled) return;
+      // Before any screen that could send a request: without a persisted id
+      // the server counts a fresh allowance every launch, which is the same
+      // as having no quota.
+      if (id) setDeviceId(id);
+      // Before the first screen is drawn, so the app never flashes the
+      // default look on its way to the one that was chosen. The read is
+      // already inside the same timeout as the others: a look is not worth
+      // a launch either.
+      hydrateTheme(theme);
+      setSaved(state && CASES[state.caseId] ? state : null);
+      setScreen('disclaimer');
+    });
 
     return () => {
       cancelled = true;
@@ -232,8 +251,8 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
     >
       <HelpRow onPress={onCrisis} />
       <View style={s.pickerHead}>
-        <Text style={[s.title, rtl, { color: t.fg }]}>מי מחכה</Text>
-        <Text style={[s.titleNote, rtl, { color: t.muted }]}>
+        <Text style={[t.type.title1, rtl, { color: t.fg }]}>מי מחכה</Text>
+        <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
           {CASE_COUNT_LINE[Object.keys(CASES).length] ?? 'אתה בוחר עם מי לשבת.'}
         </Text>
       </View>
@@ -252,19 +271,21 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
               <View style={s.caseHead}>
                 <Presence name={c.name} />
                 <View style={s.caseHeadText}>
-                  <Text style={[s.caseName, rtl, { color: t.fg }]}>
+                  <Text style={[t.type.headline, rtl, { color: t.fg }]}>
                     {c.name}, {c.age}
                   </Text>
-                  <Text style={[s.caseReferral, rtl, { color: t.muted }]}>{c.referral}</Text>
+                  <Text style={[t.type.caption, rtl, { color: t.muted }]}>{c.referral}</Text>
                 </View>
               </View>
 
               {opening && (
-                <Text style={[s.caseQuote, rtl, { color: t.fg }]}>{`״${opening}״`}</Text>
+                <Text style={[t.type.quote, s.caseQuote, rtl, { color: t.fg }]}>
+                  {`״${opening}״`}
+                </Text>
               )}
 
               <View style={[s.caseRule, { backgroundColor: t.line }]} />
-              <Text style={[s.caseClinical, rtl, { color: t.muted }]}>
+              <Text style={[t.type.micro, rtl, { color: t.muted }]}>
                 {c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`}
                 {' · '}
                 {c.presenting}
@@ -273,7 +294,67 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
           </Pressable>
         );
       })}
+      <Appearance />
     </ScrollView>
+  );
+}
+
+/**
+ * Choosing how the app looks.
+ *
+ * It sits at the foot of the case list rather than behind a settings icon,
+ * because this app has no settings: one preference does not earn a screen,
+ * and a gear in the corner of a list of people is the wrong thing to put
+ * next to them. It is below the cards, so it is found rather than offered.
+ *
+ * The selected row is marked with a rule in the accent, which is the same
+ * mark the player's own turn carries in the transcript. That is not a
+ * coincidence being reused: a chosen theme is the player's trace on the
+ * app, which is exactly what the accent is reserved for.
+ *
+ * No screen anywhere branches on *which* theme is chosen; this is the only
+ * component in the app that knows a theme has a name, and all it does with
+ * one is print its label and hand it back.
+ */
+function Appearance() {
+  const t = useTheme();
+  const chosen = useThemeName();
+
+  return (
+    <View style={s.appearance}>
+      <Text style={[t.type.label, rtl, { color: t.muted }]}>מראה</Text>
+      {THEME_NAMES.map((id: ThemeName) => {
+        const on = id === chosen;
+        return (
+          <Pressable
+            key={id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${THEMES[id].label}. ${THEMES[id].note}`}
+            onPress={() => setTheme(id)}
+            style={({ pressed }) => [
+              s.look,
+              {
+                backgroundColor: pressed ? t.pressed : t.surface,
+                borderColor: t.line,
+                borderRadius: t.radius.md,
+              },
+            ]}
+          >
+            {/* Always drawn, transparent when unselected, so choosing does
+                not shift the row it is on. Reversed row, so it is on the
+                right: see the note in theme.ts. */}
+            <View
+              style={[s.lookRule, { backgroundColor: on ? t.accent : 'transparent' }]}
+            />
+            <View style={s.lookText}>
+              <Text style={[t.type.bodyMedium, rtl, { color: t.fg }]}>{THEMES[id].label}</Text>
+              <Text style={[t.type.micro, rtl, { color: t.muted }]}>{THEMES[id].note}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -342,12 +423,7 @@ const s = StyleSheet.create({
   pickerHead: {
     marginBottom: spacing.xs,
   },
-  title: {
-    ...typography.title1,
-  },
-  titleNote: {
-    ...typography.footnote,
-  },
+
   /* The plate and the name sit on one line; the quote runs the full measure
      of the card below them, which is what gives it the room to be read. */
   caseHead: {
@@ -359,16 +435,7 @@ const s = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  caseName: {
-    ...typography.headline,
-  },
-  caseReferral: {
-    ...typography.caption,
-  },
   caseQuote: {
-    ...typography.headline,
-    fontWeight: '400',
-    lineHeight: 27,
     marginTop: spacing.md,
   },
   caseRule: {
@@ -376,9 +443,25 @@ const s = StyleSheet.create({
     marginTop: spacing.md + 2,
     marginBottom: spacing.sm + 2,
   },
-  /* Last on the card, and the quietest thing on it. The clinical material
-     is a layer on a character, and here that ordering is literal. */
-  caseClinical: {
-    ...typography.micro,
+  appearance: {
+    marginTop: spacing.xl,
+    gap: spacing.sm,
+  },
+  look: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderWidth: 1,
+    minHeight: HIT,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.base,
+  },
+  lookRule: {
+    width: 3,
+    alignSelf: 'stretch',
+  },
+  lookText: {
+    flex: 1,
+    minWidth: 0,
   },
 });
