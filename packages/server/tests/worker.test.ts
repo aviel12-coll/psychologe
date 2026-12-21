@@ -112,6 +112,23 @@ afterEach(() => {
   else process.env.ANTHROPIC_API_KEY = savedKey;
 });
 
+describe('the environment these tests run in', () => {
+  it('is plain node, with no DOM anywhere near it', () => {
+    // The header above claims this; `vitest.config.ts` arranges it by leaving
+    // node as the default and naming only `apps/web/tests` as the jsdom
+    // exception. Asserting it here means widening that glob, or flipping the
+    // default to jsdom because the web tests needed one, fails in the server
+    // package instead of quietly weakening what these tests prove.
+    expect((globalThis as { document?: unknown }).document).toBeUndefined();
+    expect((globalThis as { window?: unknown }).window).toBeUndefined();
+    // And the things the Worker genuinely does rely on are all present.
+    expect(typeof fetch).toBe('function');
+    expect(typeof Request).toBe('function');
+    expect(typeof Response).toBe('function');
+    expect(typeof ReadableStream).toBe('function');
+  });
+});
+
 describe('the CORS preflight', () => {
   it('answers 204 with no body', async () => {
     const response = await worker.fetch(new Request('https://x.workers.dev/api/classify', {

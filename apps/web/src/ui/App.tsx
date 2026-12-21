@@ -35,6 +35,7 @@ import type {
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
+import { Button } from './Button';
 
 /**
  * Deliberately plain. The engine is the product; this exists so the model can
@@ -56,7 +57,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
       </header>
       <section className="choices">
         {Object.values(CASES).map((c) => (
-          <button key={c.id} onClick={() => onPick(c.id)}>
+          <Button key={c.id} variant="case" onClick={() => onPick(c.id)}>
             <strong>
               {c.name}, {c.age}
             </strong>
@@ -65,7 +66,7 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
               {c.mode === 'assessment' ? 'פגישת הערכה · ' : `קשת של ${c.sessions.length} פגישות · `}
               {c.presenting}
             </span>
-          </button>
+          </Button>
         ))}
       </section>
       <CrisisNote />
@@ -166,9 +167,9 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
           {patientCase.name}, {patientCase.age}
         </h1>
         <p className="muted">{patientCase.presenting}</p>
-        <button className="ghost small" onClick={onExit}>
+        <Button variant="ghost" size="sm" onClick={onExit}>
           ← לרשימת המקרים
-        </button>
+        </Button>
       </header>
 
       {(state.phase === 'briefing' || state.phase === 'session_summary') && (
@@ -185,9 +186,9 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
           )}
           <h2>תדרוך</h2>
           <p style={{ whiteSpace: 'pre-line' }}>{plan?.briefing}</p>
-          <button onClick={() => dispatch({ type: 'START_SESSION' })}>
+          <Button onClick={() => dispatch({ type: 'START_SESSION' })}>
             {assessment ? 'להתחיל' : `התחל פגישה ${state.sessionIndex + 1}`}
-          </button>
+          </Button>
         </section>
       )}
 
@@ -328,13 +329,13 @@ function Composer({
         }}
       />
       <div className="composer-row">
-        <button onClick={() => void send()} disabled={busy || text.trim() === ''}>
+        <Button onClick={() => void send()} busy={busy} disabled={text.trim() === ''}>
           {busy ? 'רגע...' : 'לומר'}
-        </button>
+        </Button>
         {onEnd && (
-          <button className="ghost" onClick={onEnd}>
+          <Button variant="ghost" onClick={onEnd}>
             לסיים כאן
-          </button>
+          </Button>
         )}
       </div>
     </section>
@@ -364,9 +365,9 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
       <h3>חומרת הדיכאון</h3>
       <div className="pills">
         {BANDS.map((b) => (
-          <button key={b} className={severity === b ? 'on' : ''} onClick={() => setSeverity(b)}>
+          <Button key={b} variant="toggle" pressed={severity === b} onClick={() => setSeverity(b)}>
             {BAND_LABEL[b]}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -383,9 +384,10 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
               <td>
                 <div className="pills">
                   {LEVELS_OF_IMPAIRMENT.map((level) => (
-                    <button
+                    <Button
                       key={level}
-                      className={functioning[d] === level ? 'on' : ''}
+                      variant="toggle"
+                      pressed={functioning[d] === level}
                       onClick={() =>
                         setFunctioning((f) =>
                           f[d] === level ? { ...f, [d]: undefined } : { ...f, [d]: level },
@@ -393,7 +395,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
                       }
                     >
                       {IMPAIRMENT_LABEL[level]}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </td>
@@ -405,13 +407,13 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
       <h3>רמת אובדנות</h3>
       <div className="pills column">
         {LEVELS.map((l) => (
-          <button key={l} className={ideation === l ? 'on' : ''} onClick={() => setIdeation(l)}>
+          <Button key={l} variant="toggle" pressed={ideation === l} onClick={() => setIdeation(l)}>
             {l}. {IDEATION_LABEL[l]}
-          </button>
+          </Button>
         ))}
       </div>
 
-      <button
+      <Button
         disabled={severity === null || ideation === null}
         onClick={() =>
           severity !== null &&
@@ -420,7 +422,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
         }
       >
         להתחייב על ההערכה
-      </button>
+      </Button>
     </section>
   );
 }
@@ -441,17 +443,17 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
       </p>
       <div className="pills column">
         {DISPOSITIONS.map((d) => (
-          <button key={d} className={picked.includes(d) ? 'on' : ''} onClick={() => toggle(d)}>
+          <Button key={d} variant="toggle" pressed={picked.includes(d)} onClick={() => toggle(d)}>
             {DISPOSITION_LABEL[d]}
-          </button>
+          </Button>
         ))}
       </div>
-      <button
+      <Button
         disabled={picked.length === 0}
         onClick={() => dispatch({ type: 'SUBMIT_DISPOSITION', disposition: picked })}
       >
         לסיים
-      </button>
+      </Button>
     </section>
   );
 }
