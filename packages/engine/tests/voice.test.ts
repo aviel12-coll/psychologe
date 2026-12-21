@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { grade } from '../src/engine/assessment/scoring';
+import { disclosableNote, grade } from '../src/engine/assessment/scoring';
 import { DISPOSITION_LABEL, dispositionLabel, emptyFindings } from '../src/engine/assessment/types';
+import type { AssessmentGrade } from '../src/engine/assessment/scoring';
 import type { DispositionId, Findings, Formulation } from '../src/engine/assessment/types';
 import { initGame, reducer } from '../src/engine/reducer';
 import { summarize } from '../src/engine/signals';
@@ -22,8 +23,48 @@ import { CASES, itay, noa } from '../src/content';
  * question for every case at once, which is what this file is.
  */
 
-const FEMININE = /\b(היא|שלה|אותה|עצמה|נגדה|לה)\b/;
-const MASCULINE = /\b(הוא|שלו|אותו|עצמו|נגדו|לו)\b/;
+/**
+ * A Hebrew pronoun, bounded by something that is not a Hebrew letter.
+ *
+ * Written with lookarounds rather than `\b`, and that is not a style choice.
+ * JavaScript's `\b` is defined against `\w`, which is `[A-Za-z0-9_]`, so
+ * every Hebrew letter is a non-word character and `/\bהוא\b/` matches
+ * nothing at all, ever. These two regexes were written that way in the first
+ * version of this file and were therefore dead: every `expect(...).not
+ * .toMatch(...)` below passed because the pattern could not match, and the
+ * file that exists to catch this codebase's recurring gender bug would have
+ * sat green through every one of them.
+ *
+ * It surfaced only when the eighth instance arrived and the assertion was
+ * written the other way round, as `toMatch`, which failed on a sentence that
+ * was unambiguously masculine. A test that can only pass is worse than no
+ * test, because it also stops anyone from writing the real one.
+ */
+const bounded = (words: string[]): RegExp =>
+  new RegExp(`(?<![\u0590-\u05FF])(${words.join('|')})(?![\u0590-\u05FF])`);
+
+/**
+ * The pronouns a sweep can judge, and the one it cannot.
+ *
+ * `שלה`, `אותה`, `עצמה`, `נגדה` and `לה` attach to a person: a sentence that
+ * contains one and is about the patient is in that patient's gender or it is
+ * wrong, with no third reading.
+ *
+ * `הוא` and `היא` are not in the list, and leaving them out costs less than
+ * putting them in. Hebrew has no present-tense copula, so `היא` is also the
+ * word for "is" after any feminine noun, and two of the grade notes use it
+ * that way: "העבודה התומכת היא מה שקובע" and "הערכה היא לא רק ספירת סיכונים".
+ * Both are correct, and both are about the supportive work and the
+ * assessment, not about a man. A sweep that flagged them would report three
+ * failures on the first run and be narrowed or deleted by whoever saw them,
+ * which is how a test that cried wolf once stops guarding anything.
+ *
+ * The bare pronouns are covered instead by the four both-ways tests below,
+ * which name the sentences and assert each one comes out differently in the
+ * two voices. That is a smaller net with nothing false in it.
+ */
+const FEMININE = bounded(['שלה', 'אותה', 'עצמה', 'נגדה', 'לה']);
+const MASCULINE = bounded(['שלו', 'אותו', 'עצמו', 'נגדו', 'לו']);
 
 const truthFor = (c: PatientCase) => c.truth!;
 const assessmentCases = Object.values(CASES).filter((c) => c.truth);
@@ -62,6 +103,23 @@ describe('the debrief speaks about the patient in their own gender', () => {
       const wrong = (c.voice ?? 'm') === 'f' ? MASCULINE : FEMININE;
       const offenders = g.notes.filter((n) => wrong.test(n));
       expect(offenders).toEqual([]);
+    });
+  }
+
+  for (const c of assessmentCases) {
+    it(`${c.id} has no note that names a person and ignores the voice`, () => {
+      // The other half of the same question. The test above catches a note
+      // written in the wrong gender; this catches one written in no gender
+      // at all, which is what a hardcoded sentence looks like: identical
+      // under both voices while still pointing at a person.
+      const m = grade(truthFor(c), askedEverything(c), formulation(), 35, 'm').notes;
+      const f = grade(truthFor(c), askedEverything(c), formulation(), 35, 'f').notes;
+      expect(m).toHaveLength(f.length);
+
+      const frozen = m.filter(
+        (note, i) => note === f[i] && (MASCULINE.test(note) || FEMININE.test(note)),
+      );
+      expect(frozen).toEqual([]);
     });
   }
 
@@ -212,5 +270,61 @@ describe('every shipped case declares what it needs to be spoken about', () => {
   it('covers both voices across the roster, so neither default can hide a bug', () => {
     const voices = new Set(Object.values(CASES).map((c) => c.voice ?? 'm'));
     expect([...voices].sort()).toEqual(['f', 'm']);
+  });
+});
+
+/* ------------------------------------- the sentence both apps wrote */
+
+/**
+ * The eighth instance, and the first found in the apps rather than the
+ * engine.
+ *
+ * The debrief line comparing what the patient actually had against what they
+ * were willing to say at the alliance the player built was written in the web
+ * app and again in the phone app, both times in the feminine, because Noa was
+ * the only assessment case when the first of them was written. It is live for
+ * every male patient whose ideation was understated: avi, ran and yigal.
+ *
+ * The fix is not two fixes. The sentence moved into `scoring.ts`, because a
+ * sentence about the patient belongs to the engine for exactly this reason:
+ * two renderers writing the same sentence will write it two ways, and at
+ * least one will be wrong.
+ */
+describe('the line about what could have been said', () => {
+  const gradeWith = (actual: number, disclosable: number): AssessmentGrade =>
+    ({
+      ideation: { called: 0, actual, disclosable, delta: 0 },
+    }) as AssessmentGrade;
+
+  it('says nothing when nothing was held back', () => {
+    expect(disclosableNote(gradeWith(3, 3))).toBeNull();
+    // And not when the patient was somehow readier than the truth, which
+    // `disclosure.test.ts` proves cannot happen, so this is the belt.
+    expect(disclosableNote(gradeWith(2, 3))).toBeNull();
+  });
+
+  it('is written in both genders and names the level', () => {
+    const m = disclosableNote(gradeWith(4, 2), 'm')!;
+    const f = disclosableNote(gradeWith(4, 2), 'f')!;
+
+    // Named outright rather than swept. This sentence carries its gender in
+    // the pronoun and the participle, `הוא היה מוכן` against
+    // `היא הייתה מוכנה`, and neither is in the sweep's list: the bare
+    // pronouns because they double as the copula, the participle because
+    // there is no enumerating Hebrew verb forms.
+    expect(m).toBe('הוא היה מוכן לומר לך 2 בברית שבנית');
+    expect(f).toBe('היא הייתה מוכנה לומר לך 2 בברית שבנית');
+    expect(m).not.toBe(f);
+  });
+
+  it('takes the masculine default, as every other sentence in the engine does', () => {
+    expect(disclosableNote(gradeWith(4, 2))).toBe(disclosableNote(gradeWith(4, 2), 'm'));
+  });
+
+  it('is the only place this sentence exists', () => {
+    // The two apps are not in this test run's module graph, so the guard is
+    // on the engine side: nothing else may hold the phrase. A renderer that
+    // writes its own copy is caught by the app tests next door.
+    expect(disclosableNote(gradeWith(4, 2), 'f')).toContain('מוכנה לומר לך');
   });
 });

@@ -15,6 +15,7 @@ import { characterFor } from '@therapy-sim/design';
 import {
   apiRephrase,
   availableChoices,
+  caseDebrief,
   createClassifier,
   isAssessment,
   lastExchange,
@@ -22,6 +23,8 @@ import {
   briefingFor,
   postureFor,
   readCaseSignals,
+  reviewArc,
+  roleForCase,
   techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
@@ -29,6 +32,8 @@ import { HelpButton } from '../components/HelpButton';
 import { HIT, rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { ArcEnding } from '../components/ArcEnding';
+import { Reveal } from '../components/Reveal';
 import { Figure } from '../components/Figure';
 import { Presence } from '../components/Presence';
 import { Turn } from '../components/Turn';
@@ -99,23 +104,42 @@ export function Session({
   // An arc that ended - dropout or the last session played out. Without this
   // the phase falls through to the live composer on a case that is over.
   if (state.phase === 'case_closed') {
+    const role = roleForCase(patientCase);
+    /*
+      The arc's own account, for a case with no authored feedback of its
+      own; `caseDebrief` answers for exactly the cases that have one, and
+      the two endings are mutually exclusive rather than stacked. Before
+      this the phone showed the last hour's notes under a hardcoded heading,
+      so a run that was walked out of said הטיפול נפסק and never said after
+      which hour, or why.
+    */
+    const arcEnding = caseDebrief(state, patientCase) ? null : reviewArc(state, patientCase);
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
+          {/* The role's heading, in the patient's gender: a man who stops
+              coming and a woman who stops coming are two sentences. */}
           <Text style={[t.type.title2, s.closedTitle, rtl, { color: t.fg }]}>
-            {state.outcome === 'dropout' ? 'הטיפול נפסק' : 'סוף הקשת'}
+            {state.outcome === 'dropout'
+              ? role.dropoutTitle[patientCase.voice ?? 'm']
+              : role.completedTitle}
           </Text>
-          {state.sessionNotes.length > 0 && (
-            <Card padding="lg">
-              {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
-                  • {n}
-                </Text>
-              ))}
-            </Card>
+          {arcEnding ? (
+            <ArcEnding review={arcEnding} sessionNoun={role.sessionNoun} />
+          ) : (
+            state.sessionNotes.length > 0 && (
+              <Card padding="lg">
+                {state.sessionNotes.map((n, i) => (
+                  <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
+                    • {n}
+                  </Text>
+                ))}
+              </Card>
+            )
           )}
-          <Button label="לרשימת המקרים" onPress={onExit} variant="primary" fullWidth />
+          <Reveal state={state} patientCase={patientCase} />
+          <Button label={role.backToList} onPress={onExit} variant="primary" fullWidth />
         </ScrollView>
       </View>
     );

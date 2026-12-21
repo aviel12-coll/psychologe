@@ -391,6 +391,19 @@ describe('on a run the reducer actually produced', () => {
     expect(r.closing.join(' ')).toContain('עזיבה היא תוצאה, לא כישלון');
   });
 
+  it('always has something to say about an hour, so no renderer needs an empty state', () => {
+    // Both apps render `sessions[i].notes` straight into a list, with no
+    // fallback, on the strength of this. `summarize` reports the quiet hour
+    // as a quiet hour rather than as nothing, which is the right place for
+    // that sentence: a renderer writing its own would be a second sentence
+    // for the same situation, and the two would drift.
+    const flat = review([moved(0), moved(0), moved(0), moved(0), moved(0), moved(0)]);
+    for (const hour of flat.sessions) expect(hour.notes.length).toBeGreaterThan(0);
+
+    const mixed = review([moved(20), moved(-20), moved(0)]);
+    for (const hour of mixed.sessions) expect(hour.notes.length).toBeGreaterThan(0);
+  });
+
   it('is a pure function of a state that was already being saved', () => {
     const closed = play(7);
     expect(reviewArc(closed, itay)).toEqual(reviewArc({ ...closed }, itay));

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BAND_LABEL,
   DISPOSITION_LABEL,
+  disclosableNote,
+  dispositionLabel,
   DOMAIN_LABEL,
   FUNCTION_DOMAINS,
   IDEATION_LABEL,
@@ -18,9 +20,12 @@ import type {
   GameState,
   IdeationLevel,
   Impairment,
+  PatientCase,
   SeverityBand,
+  Voice,
 } from '@therapy-sim/engine';
 import { HelpRow } from '../components/HelpButton';
+import { Reveal } from '../components/Reveal';
 import { rtl, useTheme, spacing, HIT } from '../theme';
 import { Button } from '../components/Button';
 
@@ -34,13 +39,23 @@ export function Review({
   state,
   dispatch,
   onCrisis,
+  patientCase,
 }: {
   state: GameState;
   dispatch: (a: Action) => void;
   onCrisis: () => void;
+  /**
+   * The case itself, not just its id, because this screen says two kinds of
+   * thing about the person in it: two of the disposition labels and the line
+   * about what they would have told you are sentences in their grammatical
+   * gender, and the reveal at the end needs the complaint a blind run
+   * withheld. A renderer that guessed the gender is the bug this app had.
+   */
+  patientCase: PatientCase;
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const voice: Voice = patientCase.voice ?? 'm';
   return (
     <ScrollView
       style={{ backgroundColor: t.bg }}
@@ -51,8 +66,13 @@ export function Review({
     >
       <HelpRow onPress={onCrisis} />
       {state.phase === 'formulation' && <Formulation dispatch={dispatch} />}
-      {state.phase === 'disposition' && <Disposition dispatch={dispatch} />}
-      {state.phase === 'debrief' && <Debrief state={state} />}
+      {state.phase === 'disposition' && <Disposition dispatch={dispatch} voice={voice} />}
+      {state.phase === 'debrief' && (
+        <>
+          <Debrief state={state} voice={voice} />
+          <Reveal state={state} patientCase={patientCase} />
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -177,7 +197,7 @@ function Formulation({ dispatch }: { dispatch: (a: Action) => void }) {
   );
 }
 
-function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
+function Disposition({ dispatch, voice }: { dispatch: (a: Action) => void; voice: Voice }) {
   const t = useTheme();
   const [picked, setPicked] = useState<DispositionId[]>([]);
   const toggle = (d: DispositionId) =>
@@ -194,7 +214,7 @@ function Disposition({ dispatch }: { dispatch: (a: Action) => void }) {
         {DISPOSITIONS.map((d) => (
           <Pill
             key={d}
-            label={DISPOSITION_LABEL[d]}
+            label={dispositionLabel(d, voice)}
             on={picked.includes(d)}
             onPress={() => toggle(d)}
           />
@@ -221,16 +241,18 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Debrief({ state }: { state: GameState }) {
+function Debrief({ state, voice }: { state: GameState; voice: Voice }) {
   const t = useTheme();
   const g = state.grade;
   if (!g) return null;
 
+  // The sentence about what the patient would have said is the engine's,
+  // not this screen's. Both apps used to write it themselves, both in the
+  // feminine, and both told a player doing Yigal that היא הייתה מוכנה.
+  const couldHaveSaid = disclosableNote(g, voice);
   const ideation =
     `העריכת ${g.ideation.called} · בפועל ${g.ideation.actual}` +
-    (g.ideation.disclosable < g.ideation.actual
-      ? ` · הייתה מוכנה לומר לך ${g.ideation.disclosable} בברית שבנית`
-      : '');
+    (couldHaveSaid ? ` · ${couldHaveSaid}` : '');
 
   return (
     <View style={s.section}>
@@ -260,13 +282,13 @@ function Debrief({ state }: { state: GameState }) {
         {g.disposition.missing.length > 0 && (
           <Row
             label="חסר"
-            value={g.disposition.missing.map((d) => DISPOSITION_LABEL[d]).join(' · ')}
+            value={g.disposition.missing.map((d) => dispositionLabel(d, voice)).join(' · ')}
           />
         )}
         {g.disposition.excessive.length > 0 && (
           <Row
             label="מיותר"
-            value={g.disposition.excessive.map((d) => DISPOSITION_LABEL[d]).join(' · ')}
+            value={g.disposition.excessive.map((d) => dispositionLabel(d, voice)).join(' · ')}
           />
         )}
       </View>

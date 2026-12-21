@@ -394,7 +394,11 @@ function Play({
   const reviewing =
     state.phase === 'formulation' || state.phase === 'disposition' || state.phase === 'debrief';
 
-  if (reviewing) return <Review state={state} dispatch={dispatch} onCrisis={onCrisis} />;
+  if (reviewing) {
+    return (
+      <Review state={state} dispatch={dispatch} onCrisis={onCrisis} patientCase={patientCase} />
+    );
+  }
 
   return (
     <Session
