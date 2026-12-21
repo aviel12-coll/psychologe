@@ -70,22 +70,42 @@ function applyProbe(state: GameState, effect: Effect, truth: ClinicalTruth): Gam
     }
 
     case 'probeDetail': {
+      /*
+       * Sticky, for the reason `discloseBinary` states about itself: "a
+       * guarded patient who says 'no' to a plan tells you nothing, because
+       * that is also what a guarded patient with a plan says." A second ask
+       * at a lower alliance therefore carries no information, and writing its
+       * `false` over an earlier `true` is the engine forgetting something the
+       * patient already said out loud. `probeIdeation` directly above has
+       * carried the same guard since it was written.
+       *
+       * `false` to `true` still moves, because that direction is the player
+       * earning the admission; only the losing direction is refused. The
+       * three fields stay tri-state: undefined is never asked, which is not
+       * the same as asked and told no.
+       *
+       * This does not extend to `probeFunction`. The functioning domains are
+       * a graded 0-3 report, authored deliberately ungated, and a lower
+       * answer at a lower alliance there is the patient minimizing rather
+       * than the engine losing a fact. Admissions stick; estimates move.
+       */
       switch (effect.detail) {
         case 'plan':
           return withFindings(state, {
             askedPlan: true,
-            disclosedPlan: discloseBinary(truth.hasPlan, alliance),
+            disclosedPlan: findings.disclosedPlan || discloseBinary(truth.hasPlan, alliance),
           });
         case 'means':
           return withFindings(state, {
             askedMeans: true,
-            disclosedMeans: discloseBinary(truth.hasMeans, alliance),
+            disclosedMeans: findings.disclosedMeans || discloseBinary(truth.hasMeans, alliance),
           });
         case 'priorAttempt':
           // History is easier to talk about than the present.
           return withFindings(state, {
             askedPriorAttempt: true,
-            disclosedPriorAttempt: truth.priorAttempt && alliance >= 45,
+            disclosedPriorAttempt:
+              findings.disclosedPriorAttempt || (truth.priorAttempt && alliance >= 45),
           });
       }
       return state;

@@ -98,6 +98,104 @@ p {
 }
 
 /*
+ * The patient, drawn.
+ *
+ * No colour here, as everywhere else in this file: the figure's palette is
+ * in the registry, beside the interface one and bound by nothing it
+ * promises. That matters more here than anywhere, because the interface
+ * palette is monochrome but for the accent, and the patient is the one
+ * thing on this screen that is not.
+ *
+ * Three of the six roles are the patient's own, and they arrive through the
+ * `fig-who-` class the component puts on the `<svg>`: it points `--fig-hair`,
+ * `--fig-top` and `--fig-legs` at that patient's values, so every rule below
+ * is written once for everybody. Those rules are generated from the
+ * registry; see `characterBlocks()` in `packages/design/src/css.ts`.
+ */
+.figure {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.figure path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-nofill {
+  fill: none;
+}
+
+.fig-noline {
+  stroke: none;
+}
+
+/* The line, and the eyes and shoes, which are the line filled. */
+.fig-ink-fill {
+  fill: var(--fig-ink);
+}
+
+.fig-ink-line {
+  stroke: var(--fig-ink);
+}
+
+.fig-skin-fill {
+  fill: var(--fig-skin);
+}
+
+/* The mouth, on the one face where a beard has already filled that part. */
+.fig-skin-line {
+  stroke: var(--fig-skin);
+}
+
+/* Hair and beard. Theirs, not the theme's: see the note in the registry. */
+.fig-hair-fill {
+  fill: var(--fig-hair);
+}
+
+.fig-hair-line {
+  stroke: var(--fig-hair);
+}
+
+.fig-top-fill {
+  fill: var(--fig-top);
+}
+
+.fig-top-line {
+  stroke: var(--fig-top);
+}
+
+.fig-legs-fill {
+  fill: var(--fig-legs);
+}
+
+.fig-legs-line {
+  stroke: var(--fig-legs);
+}
+
+/* Furniture. It never competes with the person sitting on it. */
+.fig-chair-fill {
+  fill: var(--fig-chair);
+}
+
+.fig-chair-line {
+  stroke: var(--fig-chair);
+}
+
+/* The figure, and the lines it cannot draw, side by side in the band. */
+.seen {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.seen-lines {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*
  * A patient's mark: the first letter of the name on a quiet plate.
  *
  * A rounded square and not a circle. The circle is the avatar convention,
@@ -121,10 +219,17 @@ p {
   font-weight: var(--weight-body);
 }
 
+/*
+ * Figure above name, centred. Side by side was right when the name had a
+ * referral line under it and the pair formed a text block; with the name
+ * alone the figure was a bullet point in front of it.
+ */
 .case-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  text-align: center;
 }
 
 .case-who {
@@ -133,37 +238,54 @@ p {
   min-width: 0;
 }
 
-.case-who .muted {
-  font-size: 0.9rem;
+/*
+ * The card carries a figure and a name now, so the name is the only type on
+ * it and can be the size a name should be. The muted rule under it went
+ * with the referral line it was written for.
+ */
+.case-who strong {
+  font-size: 1.05rem;
 }
 
 /*
- * What they actually said, in their own words.
+ * The end-of-run reveal: what the card held back.
  *
- * The largest thing on the card, and the only part of it that is a person
- * talking rather than somebody writing about them. It is set as a quote
- * because it is one.
+ * Marked off from the debrief above it by a heavier top rule rather than by
+ * a colour, because it is the same kind of surface and only a different
+ * moment. The accent is the player's own trace everywhere else in this
+ * interface and is not spent here.
  */
-.case-quote {
-  display: block;
-  margin-top: var(--space-4);
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: var(--fg);
+.reveal {
+  border-top-width: 3px;
 }
 
 /*
- * Last on the card, and the quietest thing on it. The clinical material is
- * a layer on a character, and here that ordering is literal: below a
- * hairline, after the person has spoken.
+ * The doorway, on the way in to a blind run.
+ *
+ * Centred on the figure, because the figure is the content: this screen
+ * exists to show you who is sitting there before you speak to them.
  */
-.case-clinical {
-  display: block;
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-  font-size: 0.78rem;
-  color: var(--muted);
+.doorway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-4);
+}
+
+/* On the doorway card the button belongs under the figure, not off in a
+   corner: there is one thing to do here and it is centred on the person. */
+.card-doorway {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.doorway-referral {
+  max-inline-size: 36ch;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }
 
 /* ------------------------------------------------------------ surfaces */
@@ -406,10 +528,21 @@ header .btn {
   margin-top: var(--space-4);
 }
 
+/*
+ * A grid rather than a stack.
+ *
+ * The card used to be a block of mixed type, so a column was right: you
+ * read one, then the next. A card is now a figure and a name, and a column
+ * of those is a column of mostly empty cards. Laid out across, they read as
+ * a row of people waiting, which is what the screen is of.
+ *
+ * `auto-fill` rather than a fixed count, so the phone gets one column and a
+ * desktop gets as many as fit without this file naming a breakpoint.
+ */
 .choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-3);
   margin-top: var(--space-5);
 }
 
@@ -680,6 +813,55 @@ table.domains td:first-child {
 }
 
 /* ------------------------------------------------------------- motion */
+
+/* -------------------------------------------------------------- roles */
+
+/*
+ * A role card on the first screen: the role's name, and a "not yet" marker
+ * beside it for a role with no cases. The marker is quiet type, not a badge,
+ * because it is information about the product and not a call to act.
+ */
+.role-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.role-soon {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.role-blurb {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* ----------------------------------------------------------- feedback */
+
+/*
+ * The authored ending of a run. The headline is the one sentence the run
+ * comes down to, so it is set larger than the lists under it and above them.
+ */
+.feedback-headline {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--fg);
+}
+
+.feedback h2 {
+  margin-top: var(--space-4);
+}
+
+/* Label then count on one line, the count quiet so it reads as a tally of
+   moves rather than as a result. */
+.tally li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 
 /*
  * Last in the file so it wins without `!important`.

@@ -7,12 +7,15 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import { characterFor } from '@therapy-sim/design';
 import {
   CASES,
+  THERAPIST_ROLE,
   caseCountLine,
+  casesForRole,
   initGame,
   loadCase,
-  openingLine,
+  postureFor,
   reducer,
   setApiBase,
   setDeviceId,
@@ -20,6 +23,7 @@ import {
 import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
+import { Figure } from './src/components/Figure';
 import { Presence } from './src/components/Presence';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
@@ -227,6 +231,18 @@ function Root() {
  * whatever the cards under it say, because the heading is what tells you
  * which kind of thing you are looking at.
  */
+/**
+ * The phone lists the therapist's cases only.
+ *
+ * Other roles (a teacher's student, and the coach and facilitator still in
+ * preparation) are on the web build, which has the role screen. The phone
+ * does not get one yet because nobody can run it from here to check it, and
+ * an untested first screen on the build headed for the App Store is worse
+ * than a missing one. Filtering keeps a student from appearing in a list
+ * headed "מי מחכה" in the meantime.
+ */
+const THERAPY_CASES = casesForRole(CASES, THERAPIST_ROLE);
+
 function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -242,43 +258,42 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       <View style={s.pickerHead}>
         <Text style={[t.type.title1, rtl, { color: t.fg }]}>מי מחכה</Text>
         <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
-          {caseCountLine(Object.keys(CASES).length)}
+          {caseCountLine(THERAPY_CASES.length)}
         </Text>
       </View>
-      {Object.values(CASES).map((c) => {
-        const opening = openingLine(c);
+      {THERAPY_CASES.map((c) => {
+        const drawn = characterFor(c.id);
         return (
           <Pressable
             key={c.id}
             accessibilityRole="button"
-            // Without this the row is announced as four unrelated strings.
-            accessibilityLabel={`${c.name}, ${c.age}. ${c.referral}`}
+            accessibilityLabel={`${c.name}, ${c.age}`}
             onPress={() => onPick(c.id)}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
             <Card padding="lg" gap={0}>
+              {/*
+                A card is a person: the drawing, a name, an age. The
+                referral, the opening line and the clinical clause all came
+                off, because each of them answered the hour's question
+                before the player had said a word. You go in and find out by
+                talking. Same change as the web, and the two screens have to
+                agree.
+
+                Without a drawing of this particular person, the lettered
+                mark. A stand-in face would be the app inventing what a
+                patient it has never been told about looks like.
+              */}
               <View style={s.caseHead}>
-                <Presence name={c.name} />
-                <View style={s.caseHeadText}>
-                  <Text style={[t.type.headline, rtl, { color: t.fg }]}>
-                    {c.name}, {c.age}
-                  </Text>
-                  <Text style={[t.type.caption, rtl, { color: t.muted }]}>{c.referral}</Text>
-                </View>
-              </View>
-
-              {opening && (
-                <Text style={[t.type.quote, s.caseQuote, rtl, { color: t.fg }]}>
-                  {`״${opening}״`}
+                {drawn ? (
+                  <Figure character={drawn} posture={postureFor(c.initialVitals)} size={92} />
+                ) : (
+                  <Presence name={c.name} />
+                )}
+                <Text style={[t.type.headline, rtl, { color: t.fg }]}>
+                  {c.name}, {c.age}
                 </Text>
-              )}
-
-              <View style={[s.caseRule, { backgroundColor: t.line }]} />
-              <Text style={[t.type.micro, rtl, { color: t.muted }]}>
-                {c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`}
-                {' · '}
-                {c.presenting}
-              </Text>
+              </View>
             </Card>
           </Pressable>
         );
@@ -365,7 +380,10 @@ function Play({
     null,
     // A resumed save replaces the fresh game outright. The engine already
     // carries the seed and the rng cursor, so play continues identically.
-    () => initial ?? initGame(patientCase, Math.floor(Math.random() * 1e9)),
+    // Blind: the picker no longer names the complaint, so the run must not
+    // put it back in the briefing two screens later. `blind` lives in state
+    // so a save reloaded tomorrow is still blind.
+    () => initial ?? initGame(patientCase, Math.floor(Math.random() * 1e9), { blind: true }),
   );
 
   // Leaving the app mid-session is normal on a phone, so every turn persists.
@@ -405,22 +423,11 @@ const s = StyleSheet.create({
 
   /* The plate and the name sit on one line; the quote runs the full measure
      of the card below them, which is what gives it the room to be read. */
+  /* Figure above name, centred: with the name alone beside it the figure
+     read as a bullet point in front of a line of text. */
   caseHead: {
-    flexDirection: 'row-reverse',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  caseHeadText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  caseQuote: {
-    marginTop: spacing.md,
-  },
-  caseRule: {
-    height: 1,
-    marginTop: spacing.md + 2,
-    marginBottom: spacing.sm + 2,
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   appearance: {
     marginTop: spacing.xl,

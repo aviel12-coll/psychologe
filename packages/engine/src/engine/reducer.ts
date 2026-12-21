@@ -2,9 +2,10 @@ import { emptyFindings } from './assessment/types';
 import { CONFIDENCE_FLOOR, phrasingAdjustment } from './input/types';
 import { grade } from './assessment/scoring';
 import { evaluate } from './conditions';
-import { applyDelta, applyEffects, fireDueEffects } from './effects';
+import { applyDelta, applyEffects, clamp100, fireDueEffects } from './effects';
 import { pickWeighted } from './rng';
 import { summarize } from './signals';
+import { didNotFollowLine, dropoutNote, sessionMarker, timeUpNote } from './presentation';
 import { resolveTechnique } from './techniques';
 import { SCHEMA_VERSION } from './types';
 import type {
@@ -19,7 +20,19 @@ import type {
 
 export const isAssessment = (c: PatientCase): boolean => c.mode === 'assessment' && !!c.truth;
 
-/** Below this, the patient stops coming. */
+/**
+ * At or below this, the patient stops coming.
+ *
+ * "At or below", because the check is `<=` and at exactly 10 they do not
+ * rebook. The comment used to say "below this", which is one point out. The
+ * wording is what changed: the threshold is balance, it has been played
+ * against as it stands, and quietly moving a number by one to match a comment
+ * is not a correctness fix.
+ *
+ * It is also only read in the arc branch of `closeSession`. An assessment
+ * case returns before it, so no one-session intake can end in dropout: the
+ * player still has to commit a read.
+ */
 export const DROPOUT_ALLIANCE = 10;
 
 /**
@@ -162,9 +175,19 @@ function performChoice(
 
   if (choice.topic && delta.alliance) {
     const current = next.topicTrust[choice.topic] ?? 50;
+    // Through clamp100 for the same reason the `topicTrust` effect in
+    // effects.ts goes through it: this is the field's other writer, and the
+    // two disagreeing about its range is the bug. Unclamped, repeated work on
+    // one topic could carry it past 100 or below 0, where `atLeast(topic(x),
+    // 56)` in the content becomes a gate that can never shut or never open,
+    // and it also accumulated raw floating-point drift, so a topic sat at
+    // 66.39999999999999 while every vital beside it was rounded to two places.
     next = {
       ...next,
-      topicTrust: { ...next.topicTrust, [choice.topic]: current + delta.alliance },
+      topicTrust: {
+        ...next.topicTrust,
+        [choice.topic]: clamp100(current + delta.alliance),
+      },
     };
   }
 
@@ -181,7 +204,7 @@ function performChoice(
   if (resolved.target === null) return closeSession(next, c);
   if (next.turnsRemaining <= 0) {
     return closeSession(
-      { ...next, sessionNotes: [...next.sessionNotes, 'השעה נגמרה באמצע משהו.'] },
+      { ...next, sessionNotes: [...next.sessionNotes, timeUpNote(c)] },
       c,
     );
   }
@@ -196,10 +219,7 @@ function performChoice(
  * so the player can try again.
  */
 function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameState {
-  const puzzled =
-    c.voice === 'f'
-      ? '(מצמצמת את העיניים) אני לא בטוחה שהבנתי מה אתה שואל.'
-      : '(מצמצם את העיניים) אני לא בטוח שהבנתי מה אתה שואל.';
+  const puzzled = didNotFollowLine(c);
 
   const next: GameState = {
     ...state,
@@ -241,7 +261,7 @@ function closeSession(state: GameState, c: PatientCase): GameState {
     };
   }
 
-  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals, c.voice)];
+  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals, c.voice, c.presentation?.summaryLines)];
   const nextIndex = state.sessionIndex + 1;
 
   const droppedOut = state.vitals.alliance <= DROPOUT_ALLIANCE;
@@ -255,7 +275,7 @@ function closeSession(state: GameState, c: PatientCase): GameState {
     sessionIndex: nextIndex,
     history: [...state.history, record],
     sessionNotes: droppedOut
-      ? [...notes, 'הוא לא קבע פגישה נוספת. התיק נשאר פתוח.']
+      ? [...notes, dropoutNote(c)]
       : notes,
   };
 }
@@ -279,12 +299,11 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
         turnsRemaining: plan.turnBudget,
         recentTechniques: [],
         sessionNotes: [],
-        sessionStartVitals: { ...state.vitals },
         transcript: [
           ...state.transcript,
           {
             who: 'narration' as const,
-            text: isAssessment(c) ? '— אינטייק —' : `— פגישה ${state.sessionIndex + 1} —`,
+            text: isAssessment(c) ? '— אינטייק —' : sessionMarker(c, state.sessionIndex),
           },
         ],
       };
@@ -294,6 +313,12 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
         next = { ...next, vitals: applyDelta(next.vitals, BETWEEN_SESSIONS) };
       }
       next = fireDueEffects(next);
+      // The snapshot is taken here and nowhere earlier: after the week apart
+      // and after last week's delayed consequences have landed, so the
+      // end-of-session diff measures the hour rather than the gap before it.
+      // There used to be a second assignment above, before the decay, which
+      // nothing could read (no StatRef reaches sessionStartVitals and node
+      // variants resolve after this line) and which read like the real one.
       next = { ...next, sessionStartVitals: { ...next.vitals } };
       return enterNode(next, c, plan.entryNode);
     }
@@ -366,6 +391,7 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
           state.findings,
           { ...state.read, disposition: action.disposition },
           state.allianceAtAssessment ?? state.vitals.alliance,
+          c.voice,
         ),
       };
     }

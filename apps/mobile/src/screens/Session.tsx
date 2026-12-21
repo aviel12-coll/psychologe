@@ -11,20 +11,25 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { characterFor } from '@therapy-sim/design';
 import {
   apiRephrase,
   availableChoices,
   createClassifier,
   isAssessment,
   lastExchange,
-  readSignals,
-  techniqueLabel,
+  blindIntake,
+  briefingFor,
+  postureFor,
+  readCaseSignals,
+  techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
 import { HIT, rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { Figure } from '../components/Figure';
 import { Presence } from '../components/Presence';
 import { Turn } from '../components/Turn';
 import { Input } from '../components/Input';
@@ -68,7 +73,6 @@ export function Session({
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const plan = patientCase.sessions[state.sessionIndex];
 
   /**
    * Which transcript line is still having its wording fitted.
@@ -117,6 +121,10 @@ export function Session({
     );
   }
 
+  const briefing = briefingFor(state, patientCase);
+  const intake = blindIntake(patientCase);
+  const doorwayFigure = characterFor(patientCase.id);
+
   if (state.phase === 'briefing' || state.phase === 'session_summary') {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -132,10 +140,38 @@ export function Session({
               ))}
             </Card>
           )}
-          <Card padding="lg">
-            <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
-            <Text style={[t.type.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
-          </Card>
+          {/*
+            The doorway on the way in, the briefing on every session after.
+            `briefingFor` returns null exactly when this is the first time
+            you have walked in on a blind run, and null means draw nothing:
+            no label, no empty card, no "null".
+          */}
+          {briefing === null ? (
+            <Card padding="lg">
+              <View style={s.doorway}>
+                {doorwayFigure && (
+                  <Figure
+                    character={doorwayFigure}
+                    posture={postureFor(patientCase.initialVitals)}
+                    size={132}
+                  />
+                )}
+                <Text style={[t.type.body, rtl, { color: t.fg, textAlign: 'center' }]}>
+                  {intake.referral}
+                </Text>
+                <Text style={[t.type.footnote, rtl, { color: t.muted, textAlign: 'center' }]}>
+                  {intake.appointment.mode === 'assessment'
+                    ? 'פגישת הערכה'
+                    : `קשת של ${intake.appointment.sessions} פגישות`}
+                </Text>
+              </View>
+            </Card>
+          ) : (
+            <Card padding="lg">
+              <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
+              <Text style={[t.type.body, rtl, { color: t.fg }]}>{briefing}</Text>
+            </Card>
+          )}
           <Button
             label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
             onPress={() => dispatch({ type: 'START_SESSION' })}
@@ -147,7 +183,8 @@ export function Session({
     );
   }
 
-  const signals = orderByChannel(readSignals(state, patientCase.voice));
+  const signals = orderByChannel(readCaseSignals(state, patientCase));
+  const drawn = characterFor(patientCase.id);
 
   return (
     // The view starts at the top of the window, so the keyboard's overlap is
@@ -162,15 +199,29 @@ export function Session({
       {signals.length > 0 && (
         <View
           style={[s.signals, { backgroundColor: t.sunken }]}
-          // Read as one observation rather than as a list of readings.
+          // Read as one observation rather than as a list of readings. The
+          // figure adds nothing here: it draws the posture line, which is
+          // already in this label, and a screen reader saying it twice is
+          // worse than a screen reader not seeing a picture.
           accessibilityRole="text"
           accessibilityLabel={signals.map((sig) => sig.text).join(' ')}
         >
-          {signals.map((sig, i) => (
-            <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
-              {sig.text}
-            </Text>
-          ))}
+          {/*
+            The figure sits inside the band and not above it, because it is
+            not an illustration of the room, it is one of the observations.
+            It draws the posture line; the rest of the list is voice and
+            content, which a body cannot show.
+          */}
+          <View style={s.seen}>
+            {drawn && <Figure character={drawn} posture={postureFor(state.vitals)} size={92} />}
+            <View style={s.seenLines}>
+              {signals.map((sig, i) => (
+                <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
+                  {sig.text}
+                </Text>
+              ))}
+            </View>
+          </View>
         </View>
       )}
 
@@ -189,7 +240,7 @@ export function Session({
             who={entry.who}
             tag={
               entry.who === 'therapist' && entry.technique !== null
-                ? techniqueLabel(entry.technique)
+                ? techniqueLabelFor(entry.technique, patientCase)
                 : undefined
             }
             settling={i === settling}
@@ -427,6 +478,12 @@ function Composer({
 }
 
 const s = StyleSheet.create({
+  /* The doorway: centred on the figure, because the figure is the content.
+     This screen exists to show you who is sitting there before you speak. */
+  doorway: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   page: {
     padding: spacing.base,
     gap: spacing.base,
@@ -466,6 +523,17 @@ const s = StyleSheet.create({
   signals: {
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
+    gap: spacing.xs,
+  },
+  // `row-reverse` rather than `start`/`end`: this app's RTL is done by
+  // reversing rows, and the two logical properties do not behave here.
+  seen: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  seenLines: {
+    flex: 1,
     gap: spacing.xs,
   },
   transcript: {

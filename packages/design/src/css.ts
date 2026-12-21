@@ -1,3 +1,5 @@
+import { CHARACTER_IDS } from './figure';
+import type { Worn } from './themes';
 import {
   THEMES,
   THEME_NAMES,
@@ -70,6 +72,24 @@ function declarations(def: ThemeDefinition, scheme: Scheme): string[] {
     out.push(`--${cssName(key)}: ${palette[key]};`);
   }
 
+  /*
+   * The drawn patient's own colours.
+   *
+   * Flattened one patient at a time, `--fig-itay-top` and the rest, because
+   * CSS has no record type and the alternative is a rule per patient per
+   * theme per scheme. Which patient's set is in force is decided by the
+   * class on the figure itself; see `characterBlocks()` below.
+   */
+  const fig = def.figure[scheme];
+  out.push(`--fig-ink: ${fig.ink};`);
+  out.push(`--fig-skin: ${fig.skin};`);
+  out.push(`--fig-chair: ${fig.chair};`);
+  for (const who of CHARACTER_IDS) {
+    for (const role of WORN) {
+      out.push(`--fig-${who}-${role}: ${fig.wears[who][role]};`);
+    }
+  }
+
   for (const key of Object.keys(def.radius) as (keyof typeof def.radius)[]) {
     out.push(`--radius-${cssName(key)}: ${def.radius[key]}px;`);
   }
@@ -100,6 +120,31 @@ function declarations(def: ThemeDefinition, scheme: Scheme): string[] {
   out.push(`--card-shadow: ${def.elevation === "shadow" ? SHADOW : "none"};`);
 
   return out;
+}
+
+/** The roles that differ from patient to patient. */
+const WORN: readonly (keyof Worn)[] = ['hair', 'top', 'legs'];
+
+/**
+ * One rule per patient, pointing the generic roles at that patient's own.
+ *
+ * The stylesheet asks for `var(--fig-hair)` and never for Noa's hair, so
+ * the shape rules are written once and know nothing about who is being
+ * drawn. The figure carries a class for its patient, that class redirects
+ * three properties, and everything inside inherits them.
+ *
+ * Outside the theme blocks, because this is not a colour. It is the wiring
+ * between a role and whoever is wearing it, and it is the same wiring under
+ * every theme and both schemes.
+ */
+function characterBlocks(): string[] {
+  return CHARACTER_IDS.map((who) =>
+    block(
+      `.fig-who-${who}`,
+      WORN.map((role) => `--fig-${role}: var(--fig-${who}-${role});`),
+      '',
+    ),
+  );
 }
 
 function block(selector: string, lines: string[], indent: string): string {
@@ -158,6 +203,8 @@ export function themesCss(): string {
   }
   parts.push("}");
 
+  parts.push(...characterBlocks());
+
   return parts.join("\n") + "\n";
 }
 
@@ -179,6 +226,9 @@ export function definedProperties(): Set<string> {
       }
     }
   }
+  // Defined by `characterBlocks()` rather than by a theme, and the only
+  // names the figure's own rules are allowed to ask for.
+  for (const role of WORN) names.add(`--fig-${role}`);
   return names;
 }
 

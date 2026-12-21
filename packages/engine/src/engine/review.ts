@@ -111,10 +111,10 @@ export type TechniqueTally = { id: TechniqueId; label: string; count: number };
 /**
  * Where the arc arrived, on the two axes the arc is actually about.
  *
- *  - `nowhere`       — pleasant, or not, and nothing shifted.
- *  - `allianceOnly`  — he trusted you and never looked at anything.
- *  - `insightAtCost` — he saw it, and the relationship paid for it.
- *  - `insightHeld`   — he saw it and was still in the room afterwards.
+ *  - `nowhere`:       pleasant, or not, and nothing shifted.
+ *  - `allianceOnly`:  he trusted you and never looked at anything.
+ *  - `insightAtCost`: he saw it, and the relationship paid for it.
+ *  - `insightHeld`:   he saw it and was still in the room afterwards.
  *
  * Four named situations, not four rungs. `insightHeld` is the hardest to
  * reach and `nowhere` is the emptiest hour, but `allianceOnly` and
@@ -302,15 +302,31 @@ export function reviewArc(state: GameState, c: PatientCase): ArcReview | null {
 
   /* The turning points. Strict comparison, so the earliest session wins a
      tie: when two hours moved him equally it was the first one that did
-     the work and the second that repeated it. */
+     the work and the second that repeated it.
+
+     The running best is kept as a value rather than looked up again through
+     the index that was stored. `index` is a session number, because that is
+     what the closing lines say out loud ("הפגישה השלישית"), while `sessions`
+     is an array, and an earlier version of this loop compared
+     `sessions[opened]`, silently treating the one as the other. Today that
+     is the same slot: the reducer appends one record per session from zero,
+     so position and session number agree. It is still two different things
+     spelled the same way, and the day a save arrives whose history does not
+     start at zero the comparison would read the wrong session, or
+     dereference nothing at all. Comparing the delta directly needs no such
+     invariant. */
   let opened: number | null = null;
+  let openedBy = 0;
   let cost: number | null = null;
+  let costBy = 0;
   for (const s of sessions) {
-    if (s.delta.alliance >= SESSION_MOVED && (opened === null || s.delta.alliance > sessions[opened]!.delta.alliance)) {
+    if (s.delta.alliance >= SESSION_MOVED && (opened === null || s.delta.alliance > openedBy)) {
       opened = s.index;
+      openedBy = s.delta.alliance;
     }
-    if (s.delta.alliance <= -SESSION_MOVED && (cost === null || s.delta.alliance < sessions[cost]!.delta.alliance)) {
+    if (s.delta.alliance <= -SESSION_MOVED && (cost === null || s.delta.alliance < costBy)) {
       cost = s.index;
+      costBy = s.delta.alliance;
     }
   }
 

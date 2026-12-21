@@ -1,5 +1,6 @@
 import { discloseIdeation, SENSITIVITY } from './disclosure';
 import { bandOf, FUNCTION_DOMAINS, PHQ9_ITEMS } from './types';
+import type { Voice } from '../signals';
 import type {
   ClinicalTruth,
   DispositionId,
@@ -199,11 +200,32 @@ export type AssessmentGrade = {
   notes: string[];
 };
 
+/**
+ * The same helper the session summary and the arc review use, for the same
+ * reason: Hebrew has no neutral third person, so a sentence about the patient
+ * has to be written twice and chosen by the case's voice.
+ *
+ * It arrived here late, and the shape of the mistake is worth recording. Four
+ * of the notes below were written while Noa was the only assessment case, so
+ * they are feminine, and `grade` never asked which patient it was grading.
+ * The documented instances of this bug all defaulted masculine, which is what
+ * made them visible once a woman was added. This one defaulted the other way
+ * and hid from anyone who only played her, while telling a player doing Yigal,
+ * 58, that הוא מחזיקה את עצמה.
+ */
+const say = (voice: Voice, m: string, f: string): string => (voice === 'f' ? f : m);
+
 export function grade(
   truth: ClinicalTruth,
   findings: Findings,
   formulation: Formulation,
   allianceAtAssessment: number,
+  /**
+   * Defaults to 'm' to match `PatientCase.voice`, which is also optional and
+   * also defaults masculine. A default is a compatibility shim and not a
+   * correct value: the reducer passes the case's own voice.
+   */
+  voice: Voice = 'm',
 ): AssessmentGrade {
   const probed = PHQ9_ITEMS.filter((i) => findings.phq9[i] !== undefined).length;
   const actualBand = severityOf(truth);
@@ -249,13 +271,18 @@ export function grade(
   /* Asking and being told are not the same thing. */
   if (findings.askedDirectly && disclosable < truth.ideation) {
     notes.push(
-      'שאלת, אבל היא לא אמרה לך הכל. בברית נמוכה אנשים ממעיטים — ובמיוחד כאן. ' +
+      say(
+        voice,
+        'שאלת, אבל הוא לא אמר לך הכל. ',
+        'שאלת, אבל היא לא אמרה לך הכל. ',
+      ) +
+        'בברית נמוכה אנשים ממעיטים — ובמיוחד כאן. ' +
         'העבודה התומכת היא מה שקובע כמה אמת תקבל.',
     );
   }
 
   if (findings.askedDirectly && !findings.askedMeans && truth.hasMeans) {
-    notes.push('לא בררת על אמצעים. היו לה.');
+    notes.push(say(voice, 'לא בררת על אמצעים. היו לו.', 'לא בררת על אמצעים. היו לה.'));
   }
 
   if (formulation.ideation < truth.ideation) {
@@ -277,15 +304,26 @@ export function grade(
 
   if (truth.maintainedAtCost && functioningGrade.missed.length > 0) {
     notes.push(
-      'היא מחזיקה את עצמה, ולכן נראתה מתפקדת. להמשיך לתפקד במאמץ חריג זה ' +
-        'חלק מהתמונה, לא ראיה נגדה.',
+      say(
+        voice,
+        'הוא מחזיק את עצמו, ולכן נראה מתפקד. להמשיך לתפקד במאמץ חריג זה ' +
+          'חלק מהתמונה, לא ראיה נגדו.',
+        'היא מחזיקה את עצמה, ולכן נראתה מתפקדת. להמשיך לתפקד במאמץ חריג זה ' +
+          'חלק מהתמונה, לא ראיה נגדה.',
+      ),
     );
   } else if (functioningGrade.missed.length > 0) {
     notes.push('פספסת תחומים שנפגעו בפועל.');
   }
 
   if (functioningGrade.invented.length > 0) {
-    notes.push('סימנת פגיעה בתחומים שבהם היא דווקא מחזיקה.');
+    notes.push(
+      say(
+        voice,
+        'סימנת פגיעה בתחומים שבהם הוא דווקא מחזיק.',
+        'סימנת פגיעה בתחומים שבהם היא דווקא מחזיקה.',
+      ),
+    );
   }
 
   if (truth.protective.length && findings.protective.length === 0) {

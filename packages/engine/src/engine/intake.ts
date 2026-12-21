@@ -17,7 +17,7 @@ import type { GameState, PatientCase } from './types';
  * The player may know what an intake form would tell them, and nothing a
  * clinician would otherwise have to earn.
  *
- *  - `presenting` — **withheld.** This is the whole point. It is not an
+ *  - `presenting`: **withheld.** This is the whole point. It is not an
  *    administrative fact; it is somebody else's formulation, in clinical
  *    vocabulary, arrived at before this session. A real referral note often
  *    does carry a line like it, which is exactly the problem: reading it
@@ -25,22 +25,22 @@ import type { GameState, PatientCase } from './types';
  *    the game cannot teach against that failure while committing it on the
  *    first screen.
  *
- *  - `topics` — **withheld.** The list of areas the case treats as
+ *  - `topics`: **withheld.** The list of areas the case treats as
  *    sensitive is the map of where the pain is. Nobody hands you that.
  *    It is not rendered on today's card either, but it is on the case
  *    object, so a redaction that left it reachable would not be one.
  *
- *  - `openingLine` — **shown**, and this is the substitution, not a
+ *  - `openingLine`: **shown**, and this is the substitution, not a
  *    concession. It is something the patient says, in their own words, at
  *    a moment the player is present for. Replacing the clause with the
  *    quote is the feature: the card stops describing a diagnosis and starts
  *    reporting a person.
  *
- *  - `referral` — **shown.** "אשתו קבעה את התור" is who made the
+ *  - `referral`: **shown.** "אשתו קבעה את התור" is who made the
  *    appointment. That is the front desk's knowledge, it is on the form,
  *    and it is a sentence about a marriage rather than a symptom list.
  *
- *  - `name` and `age` — **shown**, and this is the arguable one. Hiding
+ *  - `name` and `age`: **shown**, and this is the arguable one. Hiding
  *    them is tempting, because a blank card feels more blind. It would be
  *    the wrong kind of blind. You are never handed an anonymous person: the
  *    receptionist says a name, the file has a date of birth, and in Hebrew
@@ -51,12 +51,12 @@ import type { GameState, PatientCase } from './types';
  *    does not actually have, and it would cost the thing the card is for,
  *    which is meeting someone rather than opening a file.
  *
- *  - The appointment type, an assessment hour or an arc of six — **shown.**
+ *  - The appointment type, an assessment hour or an arc of six: **shown.**
  *    You know what you booked. It is also the player's only honest signal
  *    about how much room the hour has, and hiding the length of the session
  *    is a UI trick rather than a clinical unknown.
  *
- *  - `truth` — withheld, as it always was. Nothing here loosens that.
+ *  - `truth`: withheld, as it always was. Nothing here loosens that.
  *
  * The reveal is at the end, in `intakeReveal`, where the player finds out
  * what they were actually sitting with. Not mid-run: a reveal in the middle
