@@ -37,6 +37,20 @@ import {
 } from '../protocol';
 import { DAILY_CALL_LIMIT, MemoryQuotaStore, type QuotaStore, type QuotaVerdict } from '../quota';
 
+/**
+ * The usage line is silenced here, not disabled.
+ *
+ * Every stubbed model call emits one, and with the SDK mocked they are all
+ * zeros, so they would add a dozen lines of noise to a run that is checking
+ * something else entirely. usage.test.ts asserts the line's contents, which
+ * is where that belongs. Silencing it per file rather than globally keeps a
+ * stray console.log somewhere else visible.
+ */
+beforeEach(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+
 const DEVICE = 'a1b2c3d4-0000-4000-8000-000000000000';
 
 /** A classify body that passes every check, so a test can break one thing. */

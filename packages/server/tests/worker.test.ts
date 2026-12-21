@@ -13,6 +13,20 @@ import { DEVICE_HEADER, MAX_BODY_BYTES } from '../protocol';
 import { DAILY_CALL_LIMIT } from '../quota';
 
 /**
+ * The usage line is silenced here, not disabled.
+ *
+ * Every stubbed model call emits one, and with the SDK mocked they are all
+ * zeros, so they would add a dozen lines of noise to a run that is checking
+ * something else entirely. usage.test.ts asserts the line's contents, which
+ * is where that belongs. Silencing it per file rather than globally keeps a
+ * stray console.log somewhere else visible.
+ */
+beforeEach(() => {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+
+/**
  * The Worker entry point, run in plain node.
  *
  * It needs no Workers runtime because it touches almost none of one: `fetch`,
