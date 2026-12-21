@@ -9,3 +9,10 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/**
+ * The generated token stylesheet. It has no file on disk, so TypeScript has
+ * nothing to find unless it is declared: see the `designTokens` plugin in
+ * `vite.config.ts` for what it contains and why it is not checked in.
+ */
+declare module 'virtual:design-tokens.css';

@@ -4,6 +4,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "paths": {
+      "@therapy-sim/design": ["../../packages/design/src/index.ts"],
       "@therapy-sim/engine": ["../../packages/engine/src/index.ts"]
     }
   },

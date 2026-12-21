@@ -8,8 +8,8 @@ import {
   buildScale,
   isThemeName,
   resolveTheme,
-} from '../src/design/themes';
-import type { Palette, Role, Scheme, ThemeName } from '../src/design/themes';
+} from '../src/themes';
+import type { Palette, Role, Scheme, ThemeName } from '../src/themes';
 
 /**
  * What a theme is allowed to be.

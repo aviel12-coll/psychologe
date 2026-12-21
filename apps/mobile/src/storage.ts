@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SAVE_KEY, deserialize, serialize } from '@therapy-sim/engine';
 import type { GameState } from '@therapy-sim/engine';
+import { THEME_STORAGE_KEY } from '@therapy-sim/design';
 
 /**
  * The phone's half of saving. Everything portable (the format, the version,
@@ -45,11 +46,11 @@ export async function clear(): Promise<void> {
  * progress. Stored as the bare name; `theme.ts` decides whether a name
  * read back is still one this build ships.
  */
-const THEME_KEY = 'therapy-sim:theme';
+
 
 export async function loadThemeName(): Promise<string | null> {
   try {
-    return await AsyncStorage.getItem(THEME_KEY);
+    return await AsyncStorage.getItem(THEME_STORAGE_KEY);
   } catch {
     // The default look is a fine answer to a storage failure.
     return null;
@@ -58,7 +59,7 @@ export async function loadThemeName(): Promise<string | null> {
 
 export async function saveThemeName(name: string): Promise<void> {
   try {
-    await AsyncStorage.setItem(THEME_KEY, name);
+    await AsyncStorage.setItem(THEME_STORAGE_KEY, name);
   } catch {
     // Costs the preference next launch, never the tap.
   }

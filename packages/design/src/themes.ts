@@ -2,11 +2,18 @@
  * The design registry: every look the app can wear, and the line between
  * what a look may change and what it may not.
  *
- * Nothing here imports from `react-native`. That is the reason this file
- * exists apart from `theme.tsx`: a palette and a type scale are data, and
- * data that can be imported into plain node is data a test can walk. The
- * contrast guarantees below are not a promise in a comment, they are
- * `tests/themes.test.ts` failing the build.
+ * This is the only place in the repository where a colour is written down.
+ * The phone reads it through `apps/mobile/src/theme.ts`; the web reads it
+ * through `css.ts`, which turns it into custom properties at build time, and
+ * `apps/web/src/ui/styles.css` is held by test to stating no colour of its
+ * own. The arrangement is deliberate and it replaces an earlier one: the two
+ * apps used to carry the same token names by convention, and they sat a
+ * redesign apart for two months without anything noticing.
+ *
+ * Nothing here imports from `react-native`, or from anything else. That is
+ * what lets Metro, Vite and vitest all read it, and it is why the contrast
+ * guarantees below are not a promise in a comment but `tests/themes.test.ts`
+ * failing the build.
  *
  * ---------------------------------------------------------------------
  * WHAT A THEME MAY CHANGE, AND WHAT IT MAY NOT
@@ -43,7 +50,13 @@
  *
  * Spacing is shared for a different reason: it is the layout grid, and a
  * theme that moved it would be relaying out the app rather than restyling
- * it. See `theme.tsx`.
+ * it. See `apps/mobile/src/theme.ts`.
+ *
+ * On the web the same line is drawn in the same place, but it has to be
+ * drawn differently: CSS has no type system to withhold a property, so
+ * `packages/design/tests/css.test.ts` holds the stylesheet to declaring no
+ * `letter-spacing`, no `text-transform` and no italic. A browser answers an
+ * italic request on Hebrew with the same synthetic slant a phone does.
  */
 
 /**
@@ -212,9 +225,13 @@ export function buildScale(sizes: TypeSizes): TypeScale {
 
 /**
  * Warm neutrals, not blue-greys: the difference between a quiet room and a
- * form at a clinic. The same values as `apps/web/src/ui/styles.css`, which
- * is the other spelling of this palette; the two are meant to be changed
- * together.
+ * form at a clinic.
+ *
+ * These values used to be written out a second time in the web app's
+ * stylesheet, under a comment promising the two would be changed together.
+ * They were not, and the promise is the part that failed rather than the
+ * people. The web now derives them from here; there is nothing to keep in
+ * step by hand.
  */
 const room: ThemeDefinition = {
   id: 'room',
@@ -404,6 +421,18 @@ export const THEME_NAMES: readonly ThemeName[] = ['room', 'wellness'];
  * to when a stored name is not one we ship any more.
  */
 export const DEFAULT_THEME: ThemeName = 'room';
+
+/**
+ * Where the choice is kept, on both platforms.
+ *
+ * One constant rather than the same string typed into `AsyncStorage` on the
+ * phone and `localStorage` on the web. The two stores are different stores
+ * and nothing syncs between them, so this buys no shared state; it buys the
+ * guarantee that if the key ever changes, it cannot change in one app only.
+ * That is the same failure this whole package exists to make impossible,
+ * at a smaller scale.
+ */
+export const THEME_STORAGE_KEY = 'therapy-sim:theme';
 
 export type Scheme = 'light' | 'dark';
 
