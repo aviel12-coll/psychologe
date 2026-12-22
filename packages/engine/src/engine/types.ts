@@ -78,6 +78,7 @@ export type TechniqueId =
   /* facilitator */
   | 'invite'
   | 'surfaceConflict'
+  | 'structure'
   | 'commonGround';
 
 /* ------------------------------------------------------ conditions */

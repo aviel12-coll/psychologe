@@ -36,6 +36,16 @@ export const TOPIC_LABEL: Record<string, Localized> = {
   /* the classroom */
   exponents: { he: 'חזקות', en: 'exponents' },
   rules: { he: 'כללים', en: 'the rules' },
+
+  /* the coaching room */
+  theJob: { he: 'התפקיד', en: 'the job' },
+  time: { he: 'זמן', en: 'time' },
+  beingFound: { he: 'להיחשף', en: 'being found out' },
+
+  /* the group */
+  theLaunch: { he: 'ההשקה', en: 'the launch' },
+  theWarning: { he: 'האזהרה', en: 'the warning' },
+  theRoom: { he: 'החדר', en: 'the room' },
 };
 
 /** The topic's name in this language, or the id when nobody named it. */

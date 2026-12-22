@@ -187,6 +187,7 @@ const CUES: Record<Lang, CueTable> = {
     commitment: ['מה תעשה', 'עד הפעם הבאה', 'מתחייב'],
     invite: ['מה את חושבת', 'לא שמענו', 'אתה שקט'],
     surfaceConflict: ['שתי עמדות', 'אתם לא מסכימים', 'יש כאן מחלוקת'],
+    structure: ['כל אחד כותב', 'שתי דקות', 'בוא נעשה את זה אחרת', 'נעצור רגע'],
     commonGround: ['שניכם', 'כולם מסכימים', 'מה שמשותף'],
   },
   en: {
@@ -217,6 +218,7 @@ const CUES: Record<Lang, CueTable> = {
     commitment: ['what will you do', 'by next time', 'commit'],
     invite: ['what do you think', 'we have not heard', 'you have been quiet'],
     surfaceConflict: ['two views', 'you disagree', 'there is a disagreement'],
+    structure: ['everyone writes', 'two minutes', 'do this differently', 'write it down first'],
     commonGround: ['you both', 'everyone agrees', 'what you share'],
   },
 };

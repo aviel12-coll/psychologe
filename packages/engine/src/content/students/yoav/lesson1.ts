@@ -6,9 +6,10 @@ import type { DialogueNode } from '../../../engine/types';
 /**
  * Lesson 1: the mistake is not the mistake.
  *
- * Yoav subtracts the exponents when he divides, and he also adds them when
- * he adds. Both of those are the same belief: that the rules are arbitrary
- * and the job is to remember which one goes where. A teacher who corrects
+ * Yoav adds the exponents when he divides, because adding them is what you
+ * do when you multiply and the two problems look alike to him. Underneath
+ * that is one belief: that the rules are arbitrary and the job is to
+ * remember which one goes where. A teacher who corrects
  * the arithmetic fixes today's exercise. A teacher who gets him to say the
  * belief out loud gets the rest of the year.
  *

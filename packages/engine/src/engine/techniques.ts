@@ -330,6 +330,37 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
     fatigue: 0.4,
   },
 
+  structure: {
+    id: 'structure',
+    label: { he: 'שינוי הצורה', en: 'Change the form' },
+    blurb: {
+      he: 'לעצור את הדיבור ולתת לכולם לכתוב, לפני שמישהו שוב מדבר ראשון.',
+      en: 'Stop the talking and have everyone write, before anyone speaks first again.',
+    },
+    /*
+     * The one thing a facilitator can do that none of the other three can.
+     *
+     * A therapist, a teacher and a coach are all in a conversation and can
+     * only change what is said in it. A facilitator owns the shape of the
+     * room, and can decide that for the next two minutes nobody talks at
+     * all. That is why this move drops guard hardest of anything in the
+     * file: the quiet person is not being addressed, which is precisely
+     * what makes them able to answer.
+     *
+     * Invented, like every number here, and marked as such in SOURCES.md
+     * beside the other eleven. The thing it is modelled on is real and
+     * old (writing before discussion, so the room does not simply hear
+     * from whoever is quickest), but the figures are game balance.
+     */
+    base: { defenses: -9, insight: 4, alliance: 2 },
+    modifiers: [
+      // Stopping a room to do an exercise while something urgent is live
+      // reads as hiding behind process, and it is.
+      { when: atLeast(distress, 70), delta: { alliance: -5, distress: 4, insight: 0 }, replace: true },
+    ],
+    fatigue: 0.5,
+  },
+
   commonGround: {
     id: 'commonGround',
     label: { he: 'סימון מה משותף', en: 'Name the common ground' },

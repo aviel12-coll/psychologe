@@ -210,7 +210,7 @@ export const ROLES: Record<Role, RoleProfile> = {
       he: 'בחדר יש יותר מקול אחד, ואחד מהם תופס את כולו.',
       en: 'There is more than one voice in the room, and one of them is taking all of it.',
     },
-    techniques: [...SHARED_TECHNIQUES, 'invite', 'surfaceConflict', 'commonGround'],
+    techniques: [...SHARED_TECHNIQUES, 'invite', 'surfaceConflict', 'structure', 'commonGround'],
     ended: {
       he:
         'משתתף שנשר מקבוצה כמעט תמיד שתק לפני שהוא הלך. השתיקה היא מה ' +
