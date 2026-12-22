@@ -28,7 +28,7 @@ const RequestSchema = z.object({
   playerLine: z.string().min(1).max(2000),
   /** A little preceding transcript, oldest first. */
   history: z
-    .array(z.object({ who: z.enum(['patient', 'therapist', 'narration']), text: z.string() }))
+    .array(z.object({ who: z.enum(['person', 'player', 'narration']), text: z.string() }))
     .max(10)
     .optional(),
   voice: z.enum(['m', 'f']).optional(),
@@ -64,7 +64,7 @@ export async function respond(body: unknown): Promise<{ text: string }> {
   const client = new Anthropic();
 
   const history = (input.history ?? [])
-    .map((e) => `${e.who === 'therapist' ? 'מטפל' : e.who === 'patient' ? 'מטופל' : '—'}: ${e.text}`)
+    .map((e) => `${e.who === 'player' ? 'מטפל' : e.who === 'person' ? 'מטופל' : '—'}: ${e.text}`)
     .join('\n');
 
   const started = Date.now();

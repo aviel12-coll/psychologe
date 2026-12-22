@@ -13,7 +13,7 @@ import { loadCase } from '../src/content';
 import { availableChoices, initGame, reducer } from '../src/engine/reducer';
 import type { GameState } from '../src/engine/types';
 
-const patientCase = loadCase(process.argv[2] ?? 'itay');
+const caseFile = loadCase(process.argv[2] ?? 'itay');
 const LIMIT = 500_000;
 
 type Best = { score: number; state: GameState; path: string[] };
@@ -36,22 +36,22 @@ function walk(state: GameState, path: string[]): void {
     return;
   }
   if (state.phase === 'briefing' || state.phase === 'session_summary') {
-    walk(reducer(state, { type: 'START_SESSION' }, patientCase), path);
+    walk(reducer(state, { type: 'START_SESSION' }, caseFile), path);
     return;
   }
-  const options = availableChoices(state, patientCase);
+  const options = availableChoices(state, caseFile);
   if (options.length === 0) {
-    walk(reducer(state, { type: 'END_SESSION' }, patientCase), path);
+    walk(reducer(state, { type: 'END_SESSION' }, caseFile), path);
     return;
   }
   for (const option of options) {
-    walk(reducer(state, { type: 'CHOOSE', choiceId: option.id }, patientCase), [...path, option.id]);
+    walk(reducer(state, { type: 'CHOOSE', choiceId: option.id }, caseFile), [...path, option.id]);
   }
 }
 
-walk(initGame(patientCase, 1), []);
+walk(initGame(caseFile, 1), []);
 
-console.log(`\nceiling for "${patientCase.id}": ${terminals} terminal states`);
+console.log(`\nceiling for "${caseFile.id}": ${terminals} terminal states`);
 if (truncated) {
   console.log(
     `  NOTE: stopped at the ${LIMIT} cap, so this is a lower bound on the\n` +

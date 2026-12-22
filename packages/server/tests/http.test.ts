@@ -221,7 +221,7 @@ describe('the input limits', () => {
   });
 
   it('refuses a transcript longer than MAX_HISTORY', async () => {
-    const history = Array.from({ length: 11 }, () => ({ who: 'patient', text: 'כן' }));
+    const history = Array.from({ length: 11 }, () => ({ who: 'person', text: 'כן' }));
     const result = await call({ route: 'respond', rawBody: respondBody({ history }) });
     expect(result.status).toBe(400);
   });

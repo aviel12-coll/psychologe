@@ -111,7 +111,7 @@ export type Choice = {
 
 export type DialogueNode = {
   id: string;
-  speaker: 'patient' | 'narration';
+  speaker: 'person' | 'narration';
   text: string;
   /** First matching variant replaces `text`. Lets one node serve many states. */
   variants?: { when: Condition; text: string }[];
@@ -126,7 +126,7 @@ export type SessionPlan = {
 
 export type CaseMode = 'arc' | 'assessment';
 
-export type PatientCase = {
+export type Case = {
   id: string;
   name: string;
   age: number;
@@ -157,7 +157,7 @@ export type PatientCase = {
 /* ----------------------------------------------------------- state */
 
 export type TranscriptEntry =
-  | { who: 'patient' | 'narration'; text: string }
+  | { who: 'person' | 'narration'; text: string }
   /**
    * `technique` is null when the turn matched nothing the case authors wrote.
    *
@@ -167,7 +167,7 @@ export type TranscriptEntry =
    * is that nobody could name one: the patient says she did not understand
    * the question, and directly above it the game calls it an open question.
    */
-  | { who: 'therapist'; text: string; technique: TechniqueId | null };
+  | { who: 'player'; text: string; technique: TechniqueId | null };
 
 export type DelayedEffect = { fireAtSession: number; effects: Effect[]; note?: string };
 

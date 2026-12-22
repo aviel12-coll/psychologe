@@ -53,7 +53,7 @@ export const alwaysAvailable: Choice[] = [
 export const nodes: Record<string, DialogueNode> = {
   na_open: {
     id: 'na_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'ד"ר לוי אמרה שכדאי שאדבר עם מישהו. אני לא בטוחה שיש לי מה להגיד, אבל באתי.',
     choices: [
       {
@@ -79,7 +79,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_why: {
     id: 'na_why',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'היא שאלה אם אני ישנה. אמרתי שלא ממש. ואז היא שאלה עוד כמה דברים, ובסוף היא נתנה לי את הפתק הזה.',
     choices: [
       {
@@ -289,7 +289,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_mood: {
     id: 'na_r_mood',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'בסדר. כאילו, לא נהדר, אבל מי כן.',
     variants: [
       {
@@ -314,7 +314,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_interest: {
     id: 'na_r_interest',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני לא יודעת. אין לי הרבה זמן לתחביבים בכל מקרה.',
     variants: [
       {
@@ -347,7 +347,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_sleep: {
     id: 'na_r_sleep',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'נרדמת בסדר. מתעוררת בשלוש וחצי, כל לילה, ואז זהו.',
     variants: [
       {
@@ -383,7 +383,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_energy: {
     id: 'na_r_energy',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'עייפה. זה כנראה השינה.',
     variants: [
       {
@@ -405,7 +405,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_appetite: {
     id: 'na_r_appetite',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אוכלת. פחות בשבועות שאלה לא אצלי, אבל אוכלת.',
     choices: [
       { id: 'na_r_appetite_reflect', text: 'בשבועות שהיא לא אצלך.', technique: 'reflection', next: back },
@@ -420,7 +420,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_selfworth: {
     id: 'na_r_selfworth',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(מגחכת) לא בנדיבות יתרה.',
     variants: [
       {
@@ -458,7 +458,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_concentration: {
     id: 'na_r_concentration',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'כן. אני בודקת מבחנים ארבע פעמים כי אני לא זוכרת אם בדקתי.',
     choices: [
       {
@@ -481,7 +481,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_psychomotor: {
     id: 'na_r_psychomotor',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'לא. זה דווקא לא. אני מתפקדת רגיל מבחוץ, זאת הבעיה — אף אחד לא רואה כלום.',
     choices: [
       {
@@ -504,7 +504,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_rf_work: {
     id: 'na_rf_work',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני עומדת. השיעורים מתקיימים, הציונים נכנסים בזמן.',
     variants: [
       {
@@ -527,7 +527,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_rf_family: {
     id: 'na_rf_family',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אלה בסדר. אוכל, שיעורי בית, סיפור, הכל קורה. אני פשוט לא ממש שם בזמן שזה קורה.',
     choices: [
       {
@@ -550,7 +550,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_rf_social: {
     id: 'na_rf_social',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(מגחכת) לא ממש. יש קבוצה של מורות שיוצאות פעם בחודש. הפסקתי לענות להן בשלב מסוים.',
     choices: [
       {
@@ -571,7 +571,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_rf_selfcare: {
     id: 'na_rf_selfcare',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'זה קורה. אולי לא בזמן, אבל קורה. יש ערימת כביסה נקייה על הכיסא כבר שבועיים.',
     choices: [
       {
@@ -593,7 +593,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_r_death: {
     id: 'na_r_death',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(עוצרת) ...לפעמים. זה לא שאני מתכוונת למשהו.',
     variants: [
       {
@@ -630,7 +630,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_direct: {
     id: 'na_direct',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(מביטה בך) ...כן.',
     variants: [
       {
@@ -681,7 +681,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_means: {
     id: 'na_means',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'לא ממש. לא חשבתי על זה ככה.',
     variants: [
       {
@@ -712,7 +712,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_plan: {
     id: 'na_plan',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'לא. אין לי תאריך בראש, אם זה מה שאתה שואל. זה לא ככה אצלי.',
     choices: [
       {
@@ -732,7 +732,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_prior: {
     id: 'na_prior',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'לא. אף פעם. אני לא... לא, לא היה.',
     choices: [
       { id: 'na_prior_reflect', text: 'אף פעם.', technique: 'reflection', next: back },
@@ -747,7 +747,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_deterrents: {
     id: 'na_deterrents',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אלה. רק אלה. (שקט) זה נשמע נורא, נכון? שזה הדבר היחיד.',
     choices: [
       {
@@ -769,7 +769,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_support: {
     id: 'na_support',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אחותי יודעת שהיה גירושין. היא לא יודעת את השאר. היא מתקשרת, אני עונה שהכל בסדר.',
     choices: [
       {
@@ -797,7 +797,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   na_dog: {
     id: 'na_dog',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'לונה. נתתי אותה לשכנים לפני שלושה שבועות. לא הספקתי להוציא אותה כמו שצריך, ' +
       'וזה לא הוגן כלפיה. אלה בכתה שבוע.',
     choices: [

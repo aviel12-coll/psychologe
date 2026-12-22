@@ -1,4 +1,4 @@
-import type { PatientCase } from '../../../engine/types';
+import type { Case } from '../../../engine/types';
 import { session1 } from './session1';
 import { session2 } from './session2';
 import { session3 } from './session3';
@@ -24,7 +24,7 @@ import { session6 } from './session6';
  * One node file per session: at roughly 150 lines each this is the point
  * where a single case file stops being readable.
  */
-export const itay: PatientCase = {
+export const itay: Case = {
   id: 'itay',
   name: 'איתי',
   age: 29,

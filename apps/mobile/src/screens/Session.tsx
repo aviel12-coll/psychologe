@@ -26,7 +26,7 @@ import {
   turnsLine,
   techniqueLabel,
 } from '@therapy-sim/engine';
-import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
+import type { Action, GameState, Case, Signal } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
 import { HIT, rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
@@ -59,13 +59,13 @@ function useKeyboardOpen(): boolean {
 }
 
 export function Session({
-  patientCase,
+  caseFile,
   state,
   dispatch,
   onCrisis,
   onExit,
 }: {
-  patientCase: PatientCase;
+  caseFile: Case;
   state: GameState;
   dispatch: (a: Action) => void;
   onCrisis: () => void;
@@ -75,7 +75,7 @@ export function Session({
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const plan = patientCase.sessions[state.sessionIndex];
+  const plan = caseFile.sessions[state.sessionIndex];
 
   /**
    * Which transcript line is still having its wording fitted.
@@ -104,21 +104,21 @@ export function Session({
   if (state.phase === 'case_closed') {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
+        <Header caseFile={caseFile} state={state} onCrisis={onCrisis} onExit={onExit} />
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
-          <Closing patientCase={patientCase} state={state} />
+          <Closing caseFile={caseFile} state={state} />
           <Button label="לרשימת המקרים" onPress={onExit} variant="primary" fullWidth />
         </ScrollView>
       </View>
     );
   }
 
-  const briefing = briefingFor(state, patientCase);
+  const briefing = briefingFor(state, caseFile);
 
   if (state.phase === 'briefing' || state.phase === 'session_summary') {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
+        <Header caseFile={caseFile} state={state} onCrisis={onCrisis} onExit={onExit} />
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
           {state.sessionNotes.length > 0 && (
             <Card padding="lg">
@@ -140,7 +140,7 @@ export function Session({
             </Card>
           )}
           <Button
-            label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
+            label={isAssessment(caseFile) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
             onPress={() => dispatch({ type: 'START_SESSION' })}
             variant="primary"
             fullWidth
@@ -150,8 +150,8 @@ export function Session({
     );
   }
 
-  const signals = orderByChannel(readSignals(state, patientCase.voice));
-  const counter = turnsLine(state, patientCase);
+  const signals = orderByChannel(readSignals(state, caseFile.voice));
+  const counter = turnsLine(state, caseFile);
 
   return (
     // The view starts at the top of the window, so the keyboard's overlap is
@@ -161,7 +161,7 @@ export function Session({
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}
     >
-      <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
+      <Header caseFile={caseFile} state={state} onCrisis={onCrisis} onExit={onExit} />
 
       {/* The figure, and then the same thing in words. It is hidden from
           VoiceOver: the lines below it are the better reading, and they are
@@ -204,7 +204,7 @@ export function Session({
             key={i}
             who={entry.who}
             tag={
-              entry.who === 'therapist' && entry.technique !== null
+              entry.who === 'player' && entry.technique !== null
                 ? techniqueLabel(entry.technique)
                 : undefined
             }
@@ -216,10 +216,10 @@ export function Session({
       </ScrollView>
 
       <Composer
-        patientCase={patientCase}
+        caseFile={caseFile}
         state={state}
         dispatch={dispatch}
-        canEnd={!isAssessment(patientCase)}
+        canEnd={!isAssessment(caseFile)}
         onSettling={setSettling}
         // The home indicator only needs clearing when the keyboard is not
         // already covering it.
@@ -263,12 +263,12 @@ function orderByChannel(signals: Signal[]): Signal[] {
  * sunken band it was being read as one more thing you could see about him.
  */
 function Header({
-  patientCase,
+  caseFile,
   state,
   onCrisis,
   onExit,
 }: {
-  patientCase: PatientCase;
+  caseFile: Case;
   state: GameState;
   onCrisis: () => void;
   onExit: () => void;
@@ -276,16 +276,16 @@ function Header({
   const t = useTheme();
   const insets = useSafeAreaInsets();
 
-  const where = isAssessment(patientCase)
+  const where = isAssessment(caseFile)
     ? 'פגישת הערכה'
-    : `פגישה ${state.sessionIndex + 1} מתוך ${patientCase.sessions.length}`;
+    : `פגישה ${state.sessionIndex + 1} מתוך ${caseFile.sessions.length}`;
   /* The engine's sentence, not a local one. This file carried its own
      three-line version that printed a digit from three upwards ("נותרו 6
      פניות"), which is the same convention-instead-of-derivation the design
      registry was built to end. `turnsLine` also says what running out
      costs; that second sentence is too long for the header and is under
      the figure instead. */
-  const counter = turnsLine(state, patientCase);
+  const counter = turnsLine(state, caseFile);
   const turns = state.phase === 'in_session' ? counter[0]?.replace(/\.$/, '') : null;
 
   return (
@@ -314,10 +314,10 @@ function Header({
       </View>
 
       <View style={s.headerPerson}>
-        <Presence name={patientCase.name} size="sm" />
+        <Presence name={caseFile.name} size="sm" />
         <View style={s.headerPersonText}>
           <Text style={[t.type.headline, rtl, { color: t.fg }]}>
-            {patientCase.name}, {patientCase.age}
+            {caseFile.name}, {caseFile.age}
           </Text>
           <Text style={[t.type.micro, rtl, { color: t.muted }]}>
             {turns ? `${where} · ${turns}` : where}
@@ -340,10 +340,10 @@ function Header({
  * hour and not the arc: six sessions held together read the same three
  * lines as one.
  */
-function Closing({ patientCase, state }: { patientCase: PatientCase; state: GameState }) {
+function Closing({ caseFile, state }: { caseFile: Case; state: GameState }) {
   const t = useTheme();
-  const review = reviewArc(state, patientCase);
-  const held = state.blind ? intakeReveal(patientCase) : null;
+  const review = reviewArc(state, caseFile);
+  const held = state.blind ? intakeReveal(caseFile) : null;
 
   return (
     <>
@@ -419,14 +419,14 @@ function Closing({ patientCase, state }: { patientCase: PatientCase; state: Game
 }
 
 function Composer({
-  patientCase,
+  caseFile,
   state,
   dispatch,
   canEnd,
   bottomInset,
   onSettling,
 }: {
-  patientCase: PatientCase;
+  caseFile: Case;
   state: GameState;
   dispatch: (a: Action) => void;
   canEnd: boolean;
@@ -452,7 +452,7 @@ function Composer({
       authored: exchange.authored,
       playerLine: exchange.playerLine,
       history: state.transcript.slice(0, exchange.index),
-      voice: patientCase.voice,
+      voice: caseFile.voice,
     })
       .then((fitted) => {
         if (cancelled) return;
@@ -479,7 +479,7 @@ function Composer({
     try {
       const classification = await classifier.classify({
         text: said,
-        choices: availableChoices(state, patientCase),
+        choices: availableChoices(state, caseFile),
         lastPatientLine: lastExchange(state)?.authored,
       });
       setText('');

@@ -1,6 +1,6 @@
 import { initGame } from './reducer';
 import { pickWeighted } from './rng';
-import type { GameState, PatientCase } from './types';
+import type { GameState, Case } from './types';
 
 /**
  * Walking in without being told who you are about to meet.
@@ -88,10 +88,10 @@ import type { GameState, PatientCase } from './types';
  * re-drawn.
  */
 export function pickCase(
-  cases: PatientCase[],
+  cases: Case[],
   seed: number,
   cursor = 0,
-): { patientCase: PatientCase; cursor: number } {
+): { caseFile: Case; cursor: number } {
   if (cases.length === 0) throw new Error('pickCase: no cases to pick from');
   const roster = [...cases].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const picked = pickWeighted(
@@ -99,14 +99,14 @@ export function pickCase(
     seed,
     cursor,
   );
-  return { patientCase: roster[picked.index]!, cursor: picked.cursor };
+  return { caseFile: roster[picked.index]!, cursor: picked.cursor };
 }
 
 /**
  * The whole entry point: draw a patient and open the run blind.
  *
  * Returns the case alongside the state because the caller needs it for
- * every subsequent `reducer(state, action, patientCase)` call and has no
+ * every subsequent `reducer(state, action, caseFile)` call and has no
  * other way to learn which one it got. `state.caseId` names it, so a save
  * is complete on its own and a reload resolves the case through
  * `loadCase`, as the picker route already does.
@@ -117,13 +117,13 @@ export function pickCase(
  * patient included, is deterministic.
  */
 export function startBlindRun(
-  cases: PatientCase[],
+  cases: Case[],
   seed: number,
-): { state: GameState; patientCase: PatientCase } {
-  const { patientCase, cursor } = pickCase(cases, seed);
+): { state: GameState; caseFile: Case } {
+  const { caseFile, cursor } = pickCase(cases, seed);
   return {
-    patientCase,
-    state: initGame(patientCase, seed, { blind: true, rngCursor: cursor }),
+    caseFile,
+    state: initGame(caseFile, seed, { blind: true, rngCursor: cursor }),
   };
 }
 
@@ -134,7 +134,7 @@ export function startBlindRun(
  *
  * A positive list rather than a `delete`: the UI gets exactly the fields it
  * may render, so there is nothing to remember not to reach for. The type is
- * the contract. If a later field on `PatientCase` belongs on the card,
+ * the contract. If a later field on `Case` belongs on the card,
  * adding it here is a deliberate line of code and the argument above is
  * sitting directly over it.
  */
@@ -165,12 +165,12 @@ export type BlindIntake = {
  * null for a narration opener is the same one stated there, that a stage
  * direction in quotation marks is a lie about who spoke.
  */
-function firstSpokenLine(c: PatientCase): string | null {
+function firstSpokenLine(c: Case): string | null {
   const node = c.nodes[c.sessions[0]?.entryNode ?? ''];
-  return node?.speaker === 'patient' ? node.text : null;
+  return node?.speaker === 'person' ? node.text : null;
 }
 
-export function blindIntake(c: PatientCase): BlindIntake {
+export function blindIntake(c: Case): BlindIntake {
   return {
     caseId: c.id,
     name: c.name,
@@ -209,7 +209,7 @@ export function blindIntake(c: PatientCase): BlindIntake {
  * be, and by session four the player knows more about his father than the
  * note does.
  */
-export function briefingFor(state: GameState, c: PatientCase): string | null {
+export function briefingFor(state: GameState, c: Case): string | null {
   if (state.blind && state.sessionIndex === 0) return null;
   return c.sessions[state.sessionIndex]?.briefing ?? null;
 }
@@ -222,7 +222,7 @@ export type IntakeReveal = {
   topics: string[];
 };
 
-export function intakeReveal(c: PatientCase): IntakeReveal {
+export function intakeReveal(c: Case): IntakeReveal {
   return { presenting: c.presenting, topics: [...c.topics] };
 }
 

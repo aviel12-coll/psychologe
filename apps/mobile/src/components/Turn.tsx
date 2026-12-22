@@ -5,7 +5,7 @@ import { rtl, useTheme, spacing, duration } from '../theme';
 import { useReduceMotion } from '../motion';
 
 type TurnProps = {
-  who: 'patient' | 'therapist' | 'narration';
+  who: 'person' | 'player' | 'narration';
   children: ReactNode;
   /** The technique, on the player's own turns. */
   tag?: string;
@@ -57,14 +57,14 @@ export function Turn({ who, children, tag, settling = false }: TurnProps) {
     );
   }
 
-  if (who === 'therapist') {
+  if (who === 'player') {
     return (
-      <View style={s.therapist}>
+      <View style={s.player}>
         {/* The rule is a view in a reversed row rather than a logical border:
             see the note in theme.ts. `row-reverse` puts it on the right, the
             side a Hebrew line starts on, on both platforms. */}
-        <View style={[s.therapistRule, { backgroundColor: t.accent }]} />
-        <View style={s.therapistBody}>
+        <View style={[s.playerRule, { backgroundColor: t.accent }]} />
+        <View style={s.playerBody}>
           <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>{children}</Text>
           {tag && <Text style={[t.type.micro, s.tag, rtl, { color: t.muted }]}>{tag}</Text>}
         </View>
@@ -124,15 +124,15 @@ const s = StyleSheet.create({
    * background, a border or a radius here would be the bubble coming back.
    * It is the theme's `read` role and the colour `fg`, and nothing else.
    */
-  therapist: {
+  player: {
     flexDirection: 'row-reverse',
     alignItems: 'stretch',
     gap: spacing.md,
   },
-  therapistRule: {
+  playerRule: {
     width: 2,
   },
-  therapistBody: {
+  playerBody: {
     flex: 1,
     minWidth: 0,
   },

@@ -1,4 +1,4 @@
-import type { GameState, PatientCase, Vitals } from './types';
+import type { GameState, Case, Vitals } from './types';
 
 /**
  * The fog of war.
@@ -209,7 +209,7 @@ const TURNS_LEFT: Record<number, string> = {
   20: 'נותרו עשרים פניות.',
 };
 
-export function turnsLine(state: GameState, c: PatientCase): string[] {
+export function turnsLine(state: GameState, c: Case): string[] {
   const count = TURNS_LEFT[state.turnsRemaining] ?? `נותרו ${state.turnsRemaining} פניות.`;
   const arc = c.mode !== 'assessment';
   if (!arc || state.sessionIndex > 0) return [count];

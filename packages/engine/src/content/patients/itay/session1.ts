@@ -7,7 +7,7 @@ const alliance = vital('alliance');
 export const session1: Record<string, DialogueNode> = {
   s1_open: {
     id: 's1_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני לא ממש יודע למה אני פה, האמת. מישהי ממשאבי אנוש אמרה שכדאי.',
     choices: [
       {
@@ -39,7 +39,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_lecture: {
     id: 's1_lecture',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'כן. קראתי על זה בוויקיפדיה בדרך לפה. אדרנלין, לחימה או בריחה, כל זה.',
     choices: [
       {
@@ -59,7 +59,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_silence_room: {
     id: 's1_silence_room',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(שבע שניות) ...אתה לא הולך להגיד כלום? טוב. אוקיי.',
     choices: [
       {
@@ -79,7 +79,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_notsure: {
     id: 's1_notsure',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'היה לי... אירוע. באמצע הסטנדאפ של הבוקר. פתאום לא יכולתי לנשום, והחדר נהיה רחוק.',
     variants: [
       {
@@ -113,7 +113,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_shame: {
     id: 's1_shame',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הכי גרוע זה שכולם ראו. ארבעה-עשר אנשים בזום ראו אותי מתפרק.',
     choices: [
       {
@@ -150,7 +150,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_father: {
     id: 's1_father',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אבא שלי היה אומר: אם אתה לא בטוח שתנצח, אל תשחק. הוא התכוון לזה כעצה טובה.',
     choices: [
       {
@@ -179,7 +179,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_insight: {
     id: 's1_insight',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(שקט ארוך) ...אז אני פשוט לא משחק. זה מה שאתה אומר.',
     choices: [
       {
@@ -209,7 +209,7 @@ export const session1: Record<string, DialogueNode> = {
 
   s1_rupture: {
     id: 's1_rupture',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(צוחק קצר) אוקיי. אתה מכיר אותי ארבעים דקות.',
     choices: [
       {

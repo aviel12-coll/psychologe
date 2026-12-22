@@ -122,7 +122,7 @@ describe('SAY', () => {
     });
     const next = step(s, { type: 'SAY', text, classification });
 
-    const therapistLines = next.transcript.filter((e) => e.who === 'therapist');
+    const therapistLines = next.transcript.filter((e) => e.who === 'player');
     expect(therapistLines.at(-1)?.text).toBe(text);
     expect(next.findings?.phq9.sleep).toBeDefined();
   });
@@ -166,8 +166,8 @@ describe('SAY', () => {
     const next = step(s, { type: 'SAY', text: 'היי', classification: said() });
 
     const mine = next.transcript.at(-2);
-    expect(mine?.who).toBe('therapist');
-    expect(mine?.who === 'therapist' && mine.technique).toBeNull();
+    expect(mine?.who).toBe('player');
+    expect(mine?.who === 'player' && mine.technique).toBeNull();
   });
 
   it('still names the technique on a turn that did match', () => {
@@ -180,8 +180,8 @@ describe('SAY', () => {
       classification: said({ choiceId: choice.id, confidence: 0.99 }),
     });
 
-    const mine = next.transcript.find((e) => e.who === 'therapist' && e.text === 'משהו שמתאים');
-    expect(mine?.who === 'therapist' && mine.technique).toBe(choice.technique);
+    const mine = next.transcript.find((e) => e.who === 'player' && e.text === 'משהו שמתאים');
+    expect(mine?.who === 'player' && mine.technique).toBe(choice.technique);
   });
 
   it('treats a confident match on a move that is not on offer as no match', () => {
@@ -205,7 +205,7 @@ describe('rephrasing the authored line', () => {
     });
     const exchange = lastExchange(s);
     expect(exchange?.playerLine).toBe('ספרי לי על השינה שלך');
-    expect(s.transcript[exchange!.index]?.who).toBe('patient');
+    expect(s.transcript[exchange!.index]?.who).toBe('person');
   });
 
   it('leaves the opening beat alone: it answers nothing', () => {
@@ -234,7 +234,7 @@ describe('rephrasing the authored line', () => {
       text: 'ספרי לי על השינה שלך',
       classification: said({ choiceId: 'na_p_sleep', confidence: 0.9 }),
     });
-    const therapistIndex = s.transcript.map((e) => e.who).lastIndexOf('therapist');
+    const therapistIndex = s.transcript.map((e) => e.who).lastIndexOf('player');
     expect(step(s, { type: 'REPHRASE', index: therapistIndex, text: 'משהו אחר' })).toBe(s);
     expect(step(s, { type: 'REPHRASE', index: 999, text: 'משהו' })).toBe(s);
     expect(step(s, { type: 'REPHRASE', index: 0, text: '   ' })).toBe(s);

@@ -20,7 +20,7 @@ import { draw } from '../src/engine/rng';
 import type { GameState, TechniqueId } from '../src/engine/types';
 
 const RUNS = Number(process.argv[2] ?? 5000);
-const patientCase = loadCase('itay');
+const caseFile = loadCase('itay');
 
 /**
  * Arc-scale targets: what "this therapy worked" means at the end of a full
@@ -42,7 +42,7 @@ type Result = {
 };
 
 function playRandomly(seed: number): Result {
-  let state = initGame(patientCase, seed);
+  let state = initGame(caseFile, seed);
   let cursor = 0;
   const used: TechniqueId[] = [];
   const offered = new Set<TechniqueId>();
@@ -50,12 +50,12 @@ function playRandomly(seed: number): Result {
 
   while (state.phase !== 'case_closed' && guard++ < 200) {
     if (state.phase === 'briefing' || state.phase === 'session_summary') {
-      state = reducer(state, { type: 'START_SESSION' }, patientCase);
+      state = reducer(state, { type: 'START_SESSION' }, caseFile);
       continue;
     }
-    const options = availableChoices(state, patientCase);
+    const options = availableChoices(state, caseFile);
     if (options.length === 0) {
-      state = reducer(state, { type: 'END_SESSION' }, patientCase);
+      state = reducer(state, { type: 'END_SESSION' }, caseFile);
       continue;
     }
     for (const o of options) offered.add(o.technique);
@@ -63,7 +63,7 @@ function playRandomly(seed: number): Result {
     cursor = d.cursor;
     const choice = options[Math.floor(d.value * options.length)] ?? options[0]!;
     used.push(choice.technique);
-    state = reducer(state, { type: 'CHOOSE', choiceId: choice.id }, patientCase);
+    state = reducer(state, { type: 'CHOOSE', choiceId: choice.id }, caseFile);
   }
 
   return {
@@ -83,7 +83,7 @@ const successes = results.filter((r) => r.success);
 const pct = (n: number) => `${((n / results.length) * 100).toFixed(1)}%`;
 const mean = (f: (r: Result) => number) => (results.reduce((a, r) => a + f(r), 0) / results.length).toFixed(1);
 
-console.log(`\n${RUNS} random playthroughs of "${patientCase.id}"`);
+console.log(`\n${RUNS} random playthroughs of "${caseFile.id}"`);
 console.log(`target: insight >= ${INSIGHT_TARGET} and alliance >= ${ALLIANCE_TARGET}\n`);
 console.log(`  success    ${pct(successes.length)}`);
 console.log(`  dropout    ${pct(results.filter((r) => r.outcome === 'dropout').length)}`);

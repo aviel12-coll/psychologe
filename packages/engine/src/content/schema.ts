@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Condition, Effect, PatientCase } from '../engine/types';
+import type { Condition, Effect, Case } from '../engine/types';
 
 /**
  * Content validation.
@@ -128,7 +128,7 @@ const choice = z.object({
 
 const node = z.object({
   id: z.string().min(1),
-  speaker: z.enum(['patient', 'narration']),
+  speaker: z.enum(['person', 'narration']),
   text: z.string().min(1),
   variants: z.array(z.object({ when: condition, text: z.string().min(1) })).optional(),
   choices: z.array(choice),
@@ -141,7 +141,7 @@ const vitals = z.object({
   defenses: z.number().min(0).max(100),
 });
 
-export const patientCaseSchema = z.object({
+export const caseSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   age: z.number().int().positive(),
@@ -182,7 +182,7 @@ export const patientCaseSchema = z.object({
 });
 
 /** Every node id a `next` can reach. */
-function targetsOf(n: PatientCase['nodes'][string]): string[] {
+function targetsOf(n: Case['nodes'][string]): string[] {
   const out: string[] = [];
   for (const ch of n.choices) {
     switch (ch.next.kind) {
@@ -206,8 +206,8 @@ function targetsOf(n: PatientCase['nodes'][string]): string[] {
  * Structural validation plus the checks zod cannot express:
  * dangling targets, duplicate choice ids, unreachable nodes.
  */
-export function validateCase(input: unknown): { case: PatientCase; warnings: string[] } {
-  const parsed = patientCaseSchema.parse(input) as PatientCase;
+export function validateCase(input: unknown): { case: Case; warnings: string[] } {
+  const parsed = caseSchema.parse(input) as Case;
   const errors: string[] = [];
   const warnings: string[] = [];
 

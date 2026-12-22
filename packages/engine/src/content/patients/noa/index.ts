@@ -1,4 +1,4 @@
-import type { PatientCase } from '../../../engine/types';
+import type { Case } from '../../../engine/types';
 import { alwaysAvailable, nodes } from './session';
 
 /**
@@ -20,7 +20,7 @@ import { alwaysAvailable, nodes } from './session';
  *
  * Deterrent at 2: her daughter is most of what holds the line.
  */
-export const noa: PatientCase = {
+export const noa: Case = {
   id: 'noa',
   name: 'נועה',
   age: 34,

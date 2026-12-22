@@ -5,7 +5,7 @@ import type { DialogueNode } from '../../../engine/types';
 export const session2: Record<string, DialogueNode> = {
   s2_open: {
     id: 's2_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אז. שבוע.',
     variants: [
       {
@@ -43,7 +43,7 @@ export const session2: Record<string, DialogueNode> = {
 
   s2_mid: {
     id: 's2_mid',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הייתה ישיבה ביום שלישי. לא הלכתי. אמרתי שיש לי רופא שיניים.',
     choices: [
       {
@@ -83,7 +83,7 @@ export const session2: Record<string, DialogueNode> = {
 
   s2_deep: {
     id: 's2_deep',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'ישבתי באוטו בחניון עד שהישיבה נגמרה. ארבעים דקות. ידעתי בדיוק מה אני עושה.',
     choices: [
       {
@@ -103,7 +103,7 @@ export const session2: Record<string, DialogueNode> = {
 
   s2_surface: {
     id: 's2_surface',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'עבדתי מהבית. היה בסדר. באמת, זה לא סיפור.',
     choices: [
       {
@@ -123,7 +123,7 @@ export const session2: Record<string, DialogueNode> = {
 
   s2_cost: {
     id: 's2_cost',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הם שלחו סיכום. מישהו אחר הציג את הקוד שלי. הוא עשה את זה טוב.',
     choices: [
       {

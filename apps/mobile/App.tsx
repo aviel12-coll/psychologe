@@ -18,7 +18,7 @@ import {
   setApiBase,
   setDeviceId,
 } from '@therapy-sim/engine';
-import type { Action, GameState, PatientCase } from '@therapy-sim/engine';
+import type { Action, GameState, Case } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
 import { Presence } from './src/components/Presence';
@@ -77,9 +77,9 @@ const ROSTER = Object.values(CASES);
  * is in `intake.ts`), so a briefing screen would be an empty card with a
  * button on it. The patient speaking first is the entry.
  */
-function blindRun(): { state: GameState; patientCase: PatientCase } {
-  const { state, patientCase } = startBlindRun(ROSTER, Math.floor(Math.random() * 1e9));
-  return { patientCase, state: reducer(state, { type: 'START_SESSION' }, patientCase) };
+function blindRun(): { state: GameState; caseFile: Case } {
+  const { state, caseFile } = startBlindRun(ROSTER, Math.floor(Math.random() * 1e9));
+  return { caseFile, state: reducer(state, { type: 'START_SESSION' }, caseFile) };
 }
 
 /**
@@ -114,7 +114,7 @@ function Root() {
   const startBlind = () => {
     const run = blindRun();
     setResuming(run.state);
-    setCaseId(run.patientCase.id);
+    setCaseId(run.caseFile.id);
     setDraw((n) => n + 1);
     setScreen('playing');
   };
@@ -420,13 +420,13 @@ function Play({
   onCrisis: () => void;
   onExit: () => void;
 }) {
-  const patientCase = useMemo(() => loadCase(caseId), [caseId]);
+  const caseFile = useMemo(() => loadCase(caseId), [caseId]);
   const [state, dispatch] = useReducer(
-    (st: GameState, a: Action) => reducer(st, a, patientCase),
+    (st: GameState, a: Action) => reducer(st, a, caseFile),
     null,
     // A resumed save replaces the fresh game outright. The engine already
     // carries the seed and the rng cursor, so play continues identically.
-    () => initial ?? initGame(patientCase, Math.floor(Math.random() * 1e9)),
+    () => initial ?? initGame(caseFile, Math.floor(Math.random() * 1e9)),
   );
 
   // Leaving the app mid-session is normal on a phone, so every turn persists.
@@ -441,7 +441,7 @@ function Play({
 
   return (
     <Session
-      patientCase={patientCase}
+      caseFile={caseFile}
       state={state}
       dispatch={dispatch}
       onCrisis={onCrisis}

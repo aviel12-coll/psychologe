@@ -255,7 +255,7 @@ p {
 }
 
 /* The hero. Largest type in the app, full measure, no ornament. */
-.transcript .patient {
+.transcript .person {
   font-size: 1.15rem;
   line-height: 1.65;
   color: var(--fg);
@@ -267,7 +267,7 @@ p {
  * without turning a transcript into chat bubbles, and it is the one place
  * in the session the accent appears.
  */
-.transcript .therapist {
+.transcript .player {
   color: var(--fg-quiet);
   border-inline-start: 2px solid var(--accent);
   padding-inline-start: var(--space-3);

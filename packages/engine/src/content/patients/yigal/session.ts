@@ -40,7 +40,7 @@ export const alwaysAvailable: Choice[] = [
 export const nodes: Record<string, DialogueNode> = {
   yg_open: {
     id: 'yg_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'רותי קבעה את זה. אני אמרתי לה שאני פשוט שחוק, אבל היא לא מוותרת.',
     choices: [
       {
@@ -66,7 +66,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_why: {
     id: 'yg_why',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הייתי שלוש פעמים אצל הרופא. לקחו דם, עשו צילום. הכל תקין, הוא אומר. ' +
       'אז או שאני בסדר או שהוא לא מוצא.',
     choices: [
@@ -218,7 +218,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_energy: {
     id: 'yg_r_energy',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני קם בחמש כמו תמיד. עד תשע אני כבר רוצה לחזור הביתה. פעם הייתי עושה ' +
       'יום של שתים-עשרה שעות ובערב עוד מתקן משהו בבית.',
     choices: [
@@ -240,7 +240,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_sleep: {
     id: 'yg_r_sleep',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'נרדם מול הטלוויזיה בשמונה, קם בשתיים, ואז שוכב. בחמש אני קם בכל מקרה.',
     choices: [
       {
@@ -260,7 +260,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_appetite: {
     id: 'yg_r_appetite',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אוכל. רותי מבשלת, אני אוכל. אולי פחות מתוק מפעם.',
     choices: [
       { id: 'yg_r_appetite_move', text: '(ממשיך)', technique: 'openQuestion', next: back },
@@ -275,7 +275,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_psychomotor: {
     id: 'yg_r_psychomotor',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(שתיקה קצרה) היא אומרת שאני נעשיתי איטי. אני אומר לה שאני בן חמישים ושמונה.',
     choices: [
       {
@@ -296,7 +296,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_concentration: {
     id: 'yg_r_concentration',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'בעבודה אני בסדר. יד יודעת מה לעשות גם כשהראש לא. אבל ניירת אני דוחה ' +
       'שבועות. יש לי ערימת חשבוניות מאוגוסט.',
     choices: [
@@ -319,7 +319,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_mood: {
     id: 'yg_r_mood',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'מצב רוח? אני לא עצוב, אם לזה אתה מתכוון. אני פשוט שחוק.',
     variants: [
       {
@@ -354,7 +354,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_interest: {
     id: 'yg_r_interest',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'פעם הייתי לוקח עבודה בשבת בשביל הכיף. היום מתקשרים אלי עם פרויקט של ' +
       'חודשיים ואני אומר שאני עמוס. אני לא עמוס. אין טעם להתחיל עכשיו.',
     choices: [
@@ -377,7 +377,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_selfworth: {
     id: 'yg_r_selfworth',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני לא מדבר על עצמי. אני עובד.',
     variants: [
       {
@@ -406,7 +406,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_r_death: {
     id: 'yg_r_death',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'לא. לא, זה לא המצב. אני עייף, לא מיואש.',
     choices: [
       {
@@ -427,7 +427,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_direct: {
     id: 'yg_direct',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(מביט בך ישר) לא. ממש לא. אני לא שם, ואני לא מתכוון להיות שם. ' +
       'יש לי אישה ושני בנים.',
     choices: [
@@ -452,7 +452,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_rf_work: {
     id: 'yg_rf_work',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני עובד. פחות, אבל עובד. ירדתי מחמישה ימים לשלושה, ואת הגדולות ' +
       'אני מעביר לחבר.',
     choices: [
@@ -475,7 +475,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_rf_family: {
     id: 'yg_rf_family',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'בבית הכל כרגיל. אנחנו ביחד שלושים וארבע שנה, היא יודעת מתי לא לשאול. ' +
       'הבנים מתקשרים בשישי.',
     choices: [
@@ -499,7 +499,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_rf_social: {
     id: 'yg_rf_social',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'יש קלפים בחמישי, אותה חבורה כבר עשרים שנה. אני הולך. פחות מדבר, אבל הולך.',
     choices: [
       {
@@ -520,7 +520,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_rf_selfcare: {
     id: 'yg_rf_selfcare',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני מסתדר. מגולח, האוטו נקי, הכלים במקום. זה לא השתנה.',
     choices: [
       {
@@ -543,7 +543,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_meaning: {
     id: 'yg_meaning',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(שקט ארוך) הגדול רואה חשבון. הקטן בברלין, ולא חוזר. אני בן חמישים ושמונה ' +
       'ויש לי עסק שאין לו המשך. אז בשביל מה להתחיל עכשיו עבודה של חודשיים.',
     choices: [
@@ -574,7 +574,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_decline: {
     id: 'yg_decline',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'בערך בפסח. הייתה עבודה גדולה במלון, הייתי לוקח אותה בעיניים עצומות. ' +
       'אמרתי שאני לא פנוי, וסגרתי את הטלפון, וישבתי.',
     choices: [
@@ -596,7 +596,7 @@ export const nodes: Record<string, DialogueNode> = {
 
   yg_support: {
     id: 'yg_support',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'רותי. רק רותי, והיא יודעת בלי שאמרתי. לבנים אני אומר שהכל בסדר.',
     choices: [
       {

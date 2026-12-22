@@ -14,7 +14,7 @@ const alliance = vital('alliance');
 export const session5: Record<string, DialogueNode> = {
   s5_open: {
     id: 's5_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'פתחו תפקיד של ראש צוות. המנהלת שלי שלחה לי הודעה שאני צריך להגיש. יש ראיון פנימי ביום חמישי.',
     choices: [
       {
@@ -43,7 +43,7 @@ export const session5: Record<string, DialogueNode> = {
 
   s5_email: {
     id: 's5_email',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'יש לי טיוטה פתוחה כבר יומיים. "תודה על המחשבה, אני חושב שהתזמון לא מתאים לי כרגע." לא שלחתי. עדיין.',
     choices: [
       {
@@ -81,7 +81,7 @@ export const session5: Record<string, DialogueNode> = {
 
   s5_fail: {
     id: 's5_fail',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אז מה אתה רוצה שאעשה, שאלך לראיון ואכשל מול כל מי שאני עובד איתו? זה לא אומץ, זה טיפשות.',
     choices: [
       {
@@ -133,7 +133,7 @@ export const session5: Record<string, DialogueNode> = {
 
   s5_commit: {
     id: 's5_commit',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(שקט) אם אני שולח את המכתב הזה, אני יודע בדיוק איך נראית השנה הבאה שלי. ...אני אלך לראיון.',
     choices: [
       {
@@ -173,7 +173,7 @@ export const session5: Record<string, DialogueNode> = {
 
   s5_retreat: {
     id: 's5_retreat',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'שלחתי אותו אתמול בלילה. היא ענתה "חבל, אבל מבינה". זהו. זה נגמר.',
     choices: [
       {

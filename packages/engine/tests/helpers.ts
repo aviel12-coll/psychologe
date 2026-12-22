@@ -1,8 +1,8 @@
 import { initGame } from '../src/engine/reducer';
-import type { GameState, PatientCase, Vitals } from '../src/engine/types';
+import type { GameState, Case, Vitals } from '../src/engine/types';
 import { itay } from '../src/content/patients/itay';
 
-export const testCase: PatientCase = itay;
+export const testCase: Case = itay;
 
 /** A state with the vitals you care about and nothing else in the way. */
 export function stateWith(vitals: Partial<Vitals>, overrides: Partial<GameState> = {}): GameState {

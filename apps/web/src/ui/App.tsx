@@ -47,7 +47,7 @@ import type {
   Impairment,
   GameState,
   IdeationLevel,
-  PatientCase,
+  Case,
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
@@ -87,17 +87,17 @@ const ROSTER = Object.values(CASES);
  * reason is in `intake.ts`), so a briefing screen would be an empty card
  * with a button on it, and the patient speaking first is the entry.
  */
-function openRun(route: Route): { state: GameState; patientCase: PatientCase } | null {
+function openRun(route: Route): { state: GameState; caseFile: Case } | null {
   const seed = Math.floor(Math.random() * 1e9);
 
   if (route.kind === 'case') {
-    const patientCase = loadCase(route.caseId);
-    return { patientCase, state: initGame(patientCase, seed) };
+    const caseFile = loadCase(route.caseId);
+    return { caseFile, state: initGame(caseFile, seed) };
   }
 
   if (route.kind === 'intake') {
-    const { patientCase, state } = startBlindRun(ROSTER, seed);
-    return { patientCase, state: reducer(state, { type: 'START_SESSION' }, patientCase) };
+    const { caseFile, state } = startBlindRun(ROSTER, seed);
+    return { caseFile, state: reducer(state, { type: 'START_SESSION' }, caseFile) };
   }
 
   return null;
@@ -304,19 +304,19 @@ function Session({
   onList,
   onIntake,
 }: {
-  start: { state: GameState; patientCase: PatientCase };
+  start: { state: GameState; caseFile: Case };
   onList: () => void;
   onIntake: () => void;
 }) {
-  const { patientCase } = start;
+  const { caseFile } = start;
   const [state, dispatch] = useReducer(
-    (s: GameState, a: Action) => reducer(s, a, patientCase),
+    (s: GameState, a: Action) => reducer(s, a, caseFile),
     start.state,
   );
 
-  const choices = availableChoices(state, patientCase);
-  const briefing = briefingFor(state, patientCase);
-  const assessment = isAssessment(patientCase);
+  const choices = availableChoices(state, caseFile);
+  const briefing = briefingFor(state, caseFile);
+  const assessment = isAssessment(caseFile);
   const pose = readPose(state.vitals);
   /**
    * What the header may say.
@@ -328,7 +328,7 @@ function Session({
    * run is still open, so a run entered from the list reads exactly as it
    * did before.
    */
-  const card = useMemo(() => blindIntake(patientCase), [patientCase]);
+  const card = useMemo(() => blindIntake(caseFile), [caseFile]);
   const revealed = intakeRevealed(state);
 
   /**
@@ -353,7 +353,7 @@ function Session({
       authored: exchange.authored,
       playerLine: exchange.playerLine,
       history: state.transcript.slice(0, exchange.index),
-      voice: patientCase.voice,
+      voice: caseFile.voice,
     })
       .then((text) => {
         if (cancelled || text === exchange.authored) return;
@@ -374,9 +374,9 @@ function Session({
     <main>
       <header>
         <h1>
-          {patientCase.name}, {patientCase.age}
+          {caseFile.name}, {caseFile.age}
         </h1>
-        <p className="muted">{revealed ? patientCase.presenting : card.referral}</p>
+        <p className="muted">{revealed ? caseFile.presenting : card.referral}</p>
         <Button variant="ghost" size="sm" onClick={onList}>
           ← לרשימת המקרים
         </Button>
@@ -421,11 +421,11 @@ function Session({
           <section className="card signals">
             <h2>מה אתה רואה</h2>
             <ul>
-              {readSignals(state, patientCase.voice).map((s, i) => (
+              {readSignals(state, caseFile.voice).map((s, i) => (
                 <li key={i}>{s.text}</li>
               ))}
             </ul>
-            {turnsLine(state, patientCase).map((line, i) => (
+            {turnsLine(state, caseFile).map((line, i) => (
               <p key={i} className="muted">
                 {line}
               </p>
@@ -440,7 +440,7 @@ function Session({
                   entry.who + (fitting && i === state.transcript.length - 1 ? ' settling' : '')
                 }
               >
-                {entry.who === 'therapist' && entry.technique !== null && (
+                {entry.who === 'player' && entry.technique !== null && (
                   <span className="tag">{techniqueLabel(entry.technique)}</span>
                 )}
                 {entry.text}
@@ -450,7 +450,7 @@ function Session({
 
           <Composer
             choices={choices}
-            voice={patientCase.voice ?? 'm'}
+            voice={caseFile.voice ?? 'm'}
             lastPatientLine={lastPatientLine(state)}
             onSay={(text, classification) => dispatch({ type: 'SAY', text, classification })}
             onEnd={assessment ? undefined : () => dispatch({ type: 'END_SESSION' })}
@@ -463,12 +463,12 @@ function Session({
       {state.phase === 'debrief' && <Debrief state={state} />}
 
       {state.phase === 'case_closed' && (
-        <Closing review={reviewArc(state, patientCase)} state={state} />
+        <Closing review={reviewArc(state, caseFile)} state={state} />
       )}
 
       {/* What the run was asking, answered. Both endings reach it, and a
           walkout reaches it too: see `intakeRevealed`. */}
-      {state.blind && revealed && <Reveal patientCase={patientCase} />}
+      {state.blind && revealed && <Reveal caseFile={caseFile} />}
 
       {revealed && (
         <section className="card">
@@ -562,8 +562,8 @@ function Closing({ review, state }: { review: ArcReview | null; state: GameState
  * tell the player what to look for. The topics come with it: the map of
  * where the pain was, which is the other thing nobody hands you.
  */
-function Reveal({ patientCase }: { patientCase: PatientCase }) {
-  const held = intakeReveal(patientCase);
+function Reveal({ caseFile }: { caseFile: Case }) {
+  const held = intakeReveal(caseFile);
   return (
     <section className="card">
       <h2>עם מי ישבת</h2>
@@ -578,7 +578,7 @@ function Reveal({ patientCase }: { patientCase: PatientCase }) {
 function lastPatientLine(state: GameState): string | undefined {
   for (let i = state.transcript.length - 1; i >= 0; i--) {
     const entry = state.transcript[i];
-    if (entry && entry.who === 'patient') return entry.text;
+    if (entry && entry.who === 'person') return entry.text;
   }
   return undefined;
 }

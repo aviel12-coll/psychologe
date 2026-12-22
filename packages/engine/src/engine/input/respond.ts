@@ -50,16 +50,16 @@ export function lastExchange(
 ): { index: number; authored: string; playerLine: string } | null {
   for (let i = state.transcript.length - 1; i >= 0; i--) {
     const entry = state.transcript[i];
-    if (!entry || entry.who !== 'patient') continue;
+    if (!entry || entry.who !== 'person') continue;
     for (let j = i - 1; j >= 0; j--) {
       const prior = state.transcript[j];
       if (!prior) continue;
-      if (prior.who === 'therapist') {
+      if (prior.who === 'player') {
         return { index: i, authored: entry.text, playerLine: prior.text };
       }
       // A patient line with no therapist line before it is the opening beat,
       // which answers nothing and needs no fitting.
-      if (prior.who === 'patient') return null;
+      if (prior.who === 'person') return null;
     }
     return null;
   }

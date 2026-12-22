@@ -13,7 +13,7 @@ const alliance = vital('alliance');
 export const session4: Record<string, DialogueNode> = {
   s4_open: {
     id: 's4_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אבא שלי מגיע לביקור בחודש הבא. שבוע.',
     variants: [
       {
@@ -47,7 +47,7 @@ export const session4: Record<string, DialogueNode> = {
 
   s4_visit: {
     id: 's4_visit',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני כבר מתכנן מה לספר לו. איזו גרסה של השנה האחרונה נשמעת הכי טוב.',
     choices: [
       {
@@ -77,7 +77,7 @@ export const session4: Record<string, DialogueNode> = {
 
   s4_memory: {
     id: 's4_memory',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הייתי בן אחת-עשרה. טורניר שחמט. הפסדתי בסיבוב השני, והוא לקח אותי הביתה באמצע. לא בכעס. הוא פשוט אמר "בוא, אין טעם".',
     choices: [
       {
@@ -113,7 +113,7 @@ export const session4: Record<string, DialogueNode> = {
 
   s4_excuse: {
     id: 's4_excuse',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הוא לא התכוון לרע. הוא עבד קשה כל חייו. זה לא שהוא היה אבא רע.',
     choices: [
       {
@@ -148,7 +148,7 @@ export const session4: Record<string, DialogueNode> = {
 
   s4_anger: {
     id: 's4_anger',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(קולו משתנה) הוא אפילו לא נתן לי לסיים את הטורניר. היו עוד שלושה סיבובים.',
     choices: [
       {
@@ -189,7 +189,7 @@ export const session4: Record<string, DialogueNode> = {
 
   s4_soft: {
     id: 's4_soft',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הוא נכשל בעסק שלו כשהייתי בן תשע. אני זוכר אותו יושב במטבח בלילה. אולי הוא פשוט לא רצה שאני ארגיש ככה.',
     choices: [
       {

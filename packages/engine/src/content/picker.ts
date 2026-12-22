@@ -1,4 +1,4 @@
-import type { PatientCase } from '../engine/types';
+import type { Case } from '../engine/types';
 
 /**
  * What the two case pickers have to agree about.
@@ -28,9 +28,9 @@ import type { PatientCase } from '../engine/types';
  * speech, because a stage direction in quotation marks would be a lie
  * about who said it. Both cards are designed to stand without the quote.
  */
-export function openingLine(c: PatientCase): string | null {
+export function openingLine(c: Case): string | null {
   const node = c.nodes[c.sessions[0]?.entryNode ?? ''];
-  return node?.speaker === 'patient' ? node.text : null;
+  return node?.speaker === 'person' ? node.text : null;
 }
 
 /**

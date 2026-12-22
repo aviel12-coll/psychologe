@@ -14,7 +14,7 @@ const alliance = vital('alliance');
 export const session3: Record<string, DialogueNode> = {
   s3_open: {
     id: 's3_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'שבוע רגיל. שום דבר מיוחד.',
     variants: [
       {
@@ -48,7 +48,7 @@ export const session3: Record<string, DialogueNode> = {
 
   s3_list: {
     id: 's3_list',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'כל פעם שזה קרה, זה היה לפני שמישהו היה אמור להסתכל על משהו שעשיתי.',
     choices: [
       {
@@ -78,7 +78,7 @@ export const session3: Record<string, DialogueNode> = {
 
   s3_jobs: {
     id: 's3_jobs',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'עזבתי שלוש עבודות בשבע שנים. תמיד מצאתי סיבה טובה. תמיד בערך באותו שלב.',
     choices: [
       {
@@ -107,7 +107,7 @@ export const session3: Record<string, DialogueNode> = {
 
   s3_defend: {
     id: 's3_defend',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'תראה, זה גם עבד. אף פעם לא פוטרתי. אף פעם לא נכשלתי בפומבי.',
     choices: [
       {
@@ -134,7 +134,7 @@ export const session3: Record<string, DialogueNode> = {
 
   s3_shut: {
     id: 's3_shut',
-    speaker: 'patient',
+    speaker: 'person',
     text: '(מביט בחלון) אוקיי. כן. אתה צודק.',
     choices: [
       {
@@ -160,7 +160,7 @@ export const session3: Record<string, DialogueNode> = {
 
   s3_name: {
     id: 's3_name',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אז יש לזה שם. אני עוזב לפני שמישהו יכול להגיד לי שלא הייתי מספיק טוב.',
     choices: [
       {
@@ -187,7 +187,7 @@ export const session3: Record<string, DialogueNode> = {
 
   s3_cost: {
     id: 's3_cost',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'חבר שלי מנהל צוות עכשיו. התחלנו ביחד. הוא לא יותר טוב ממני, הוא פשוט נשאר.',
     choices: [
       {

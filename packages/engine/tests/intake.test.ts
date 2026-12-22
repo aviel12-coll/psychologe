@@ -10,32 +10,32 @@ import {
 import { initGame, reducer } from '../src/engine/reducer';
 import { deserialize, serialize } from '../src/engine/save';
 import { CASES, itay, noa, yigal } from '../src/content';
-import type { PatientCase } from '../src/engine/types';
+import type { Case } from '../src/engine/types';
 
-const roster: PatientCase[] = [itay, noa, yigal];
+const roster: Case[] = [itay, noa, yigal];
 
 describe('pickCase', () => {
   it('draws from the roster and advances the cursor', () => {
-    const { patientCase, cursor } = pickCase(roster, 7);
-    expect(roster).toContain(patientCase);
+    const { caseFile, cursor } = pickCase(roster, 7);
+    expect(roster).toContain(caseFile);
     expect(cursor).toBe(1);
   });
 
   it('is a function of the seed, not of the order the roster arrived in', () => {
-    const forwards = pickCase(roster, 99).patientCase.id;
-    const backwards = pickCase([...roster].reverse(), 99).patientCase.id;
+    const forwards = pickCase(roster, 99).caseFile.id;
+    const backwards = pickCase([...roster].reverse(), 99).caseFile.id;
     expect(backwards).toBe(forwards);
   });
 
   it('gives the same patient for the same seed', () => {
     for (const seed of [1, 2, 3, 17, 4242]) {
-      expect(pickCase(roster, seed).patientCase.id).toBe(pickCase(roster, seed).patientCase.id);
+      expect(pickCase(roster, seed).caseFile.id).toBe(pickCase(roster, seed).caseFile.id);
     }
   });
 
   it('reaches every case on the roster across seeds', () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 200; seed++) seen.add(pickCase(roster, seed).patientCase.id);
+    for (let seed = 1; seed <= 200; seed++) seen.add(pickCase(roster, seed).caseFile.id);
     expect([...seen].sort()).toEqual(Object.keys(CASES).sort());
   });
 
@@ -46,9 +46,9 @@ describe('pickCase', () => {
 
 describe('startBlindRun', () => {
   it('opens the run marked blind, on the case it drew', () => {
-    const { state, patientCase } = startBlindRun(roster, 7);
+    const { state, caseFile } = startBlindRun(roster, 7);
     expect(state.blind).toBe(true);
-    expect(state.caseId).toBe(patientCase.id);
+    expect(state.caseId).toBe(caseFile.id);
   });
 
   it('starts after the draw, so the pick is not replayed as the first branch', () => {
@@ -59,7 +59,7 @@ describe('startBlindRun', () => {
   it('a replay of the seed meets the same person', () => {
     const first = startBlindRun(roster, 31);
     const again = startBlindRun(roster, 31);
-    expect(again.patientCase.id).toBe(first.patientCase.id);
+    expect(again.caseFile.id).toBe(first.caseFile.id);
     expect(again.state).toEqual(first.state);
   });
 
@@ -106,21 +106,21 @@ describe('blindIntake', () => {
 
   it('quotes the patient when the scene opens on speech', () => {
     const opener = itay.nodes[itay.sessions[0]!.entryNode]!;
-    expect(card.openingLine).toBe(opener.speaker === 'patient' ? opener.text : null);
+    expect(card.openingLine).toBe(opener.speaker === 'person' ? opener.text : null);
   });
 
   it('never puts a stage direction in the patient mouth', () => {
     for (const c of roster) {
       const opener = c.nodes[c.sessions[0]!.entryNode]!;
-      if (opener.speaker !== 'patient') expect(blindIntake(c).openingLine).toBeNull();
+      if (opener.speaker !== 'person') expect(blindIntake(c).openingLine).toBeNull();
     }
   });
 });
 
 describe('briefingFor', () => {
   it('withholds the first briefing on a blind run', () => {
-    const { state, patientCase } = startBlindRun(roster, 7);
-    expect(briefingFor(state, patientCase)).toBeNull();
+    const { state, caseFile } = startBlindRun(roster, 7);
+    expect(briefingFor(state, caseFile)).toBeNull();
   });
 
   it('hands over the first briefing on a chosen run', () => {
@@ -128,9 +128,9 @@ describe('briefingFor', () => {
   });
 
   it('gives later briefings even on a blind run: by then they have met', () => {
-    const { state, patientCase } = startBlindRun(roster, 7);
+    const { state, caseFile } = startBlindRun(roster, 7);
     const later = { ...state, sessionIndex: 1 };
-    expect(briefingFor(later, patientCase)).toBe(patientCase.sessions[1]?.briefing ?? null);
+    expect(briefingFor(later, caseFile)).toBe(caseFile.sessions[1]?.briefing ?? null);
   });
 
   it('returns null past the end of the arc rather than throwing', () => {
@@ -170,8 +170,8 @@ describe('the reveal', () => {
 
 describe('a blind run plays', () => {
   it('reaches the session and keeps its own random stream', () => {
-    const { state, patientCase } = startBlindRun(roster, 7);
-    const started = reducer(state, { type: 'START_SESSION' }, patientCase);
+    const { state, caseFile } = startBlindRun(roster, 7);
+    const started = reducer(state, { type: 'START_SESSION' }, caseFile);
     expect(started.phase).toBe('in_session');
     expect(started.blind).toBe(true);
   });

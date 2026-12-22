@@ -14,7 +14,7 @@ const alliance = vital('alliance');
 export const session6: Record<string, DialogueNode> = {
   s6_open: {
     id: 's6_open',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אז. ששה שבועות.',
     variants: [
       {
@@ -50,7 +50,7 @@ export const session6: Record<string, DialogueNode> = {
 
   s6_story: {
     id: 's6_story',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'באמצע זה הייתה שאלה שלא ידעתי לענות עליה. פעם זה היה מסיים אותי. ישבתי עם זה ואמרתי "אני לא יודע, אבל ככה הייתי בודק".',
     variants: [
       {
@@ -83,7 +83,7 @@ export const session6: Record<string, DialogueNode> = {
 
   s6_review: {
     id: 's6_review',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'זה לא שזה נעלם. אני עדיין מחשב כל הזמן מה יקרה אם אני אראה גרוע.',
     choices: [
       {
@@ -122,7 +122,7 @@ export const session6: Record<string, DialogueNode> = {
 
   s6_end_strong: {
     id: 's6_end_strong',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'הייתי אומר לו לסיים את הטורניר. גם אם הוא מפסיד בכל שלושת הסיבובים. (שקט) טוב. אוקיי.',
     choices: [
       {
@@ -142,7 +142,7 @@ export const session6: Record<string, DialogueNode> = {
 
   s6_end_quiet: {
     id: 's6_end_quiet',
-    speaker: 'patient',
+    speaker: 'person',
     text: 'אני לא יודע. זה לא שהבנתי משהו גדול. אבל אני פחות מופתע מעצמי עכשיו.',
     choices: [
       {

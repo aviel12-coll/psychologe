@@ -1,6 +1,6 @@
 import { summarize } from './signals';
 import { techniqueLabel } from './techniques';
-import type { GameState, Outcome, PatientCase, SessionRecord, TechniqueId, Vitals } from './types';
+import type { GameState, Outcome, Case, SessionRecord, TechniqueId, Vitals } from './types';
 import type { Voice } from './signals';
 
 /**
@@ -283,7 +283,7 @@ function closingLines(
  * screen. It returns null only for an assessment case, which has a debrief
  * of its own and must not be handed a second, weaker ending next to it.
  */
-export function reviewArc(state: GameState, c: PatientCase): ArcReview | null {
+export function reviewArc(state: GameState, c: Case): ArcReview | null {
   if (c.mode === 'assessment') return null;
 
   const voice: Voice = c.voice ?? 'm';

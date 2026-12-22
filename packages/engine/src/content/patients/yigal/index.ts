@@ -1,4 +1,4 @@
-import type { PatientCase } from '../../../engine/types';
+import type { Case } from '../../../engine/types';
 import { alwaysAvailable, nodes } from './session';
 
 /**
@@ -34,7 +34,7 @@ import { alwaysAvailable, nodes } from './session';
  * under-reported. Yigal does not say he is sad. He says he is worn out, and
  * that there is no point starting a two-month job now.
  */
-export const yigal: PatientCase = {
+export const yigal: Case = {
   id: 'yigal',
   name: 'יגאל',
   age: 58,

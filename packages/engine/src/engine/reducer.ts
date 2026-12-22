@@ -13,11 +13,11 @@ import type {
   DialogueNode,
   GameState,
   Next,
-  PatientCase,
+  Case,
   VitalsDelta,
 } from './types';
 
-export const isAssessment = (c: PatientCase): boolean => c.mode === 'assessment' && !!c.truth;
+export const isAssessment = (c: Case): boolean => c.mode === 'assessment' && !!c.truth;
 
 /** Below this, the patient stops coming. */
 export const DROPOUT_ALLIANCE = 10;
@@ -41,7 +41,7 @@ export const BETWEEN_SESSIONS = { defenses: -8, distress: -10, alliance: -2 };
  * weighted branch of the session. See `intake.ts`.
  */
 export function initGame(
-  patientCase: PatientCase,
+  caseFile: Case,
   seed = 1,
   options: { blind?: boolean; rngCursor?: number } = {},
 ): GameState {
@@ -49,15 +49,15 @@ export function initGame(
     schemaVersion: SCHEMA_VERSION,
     seed,
     rngCursor: options.rngCursor ?? 0,
-    caseId: patientCase.id,
+    caseId: caseFile.id,
     blind: options.blind ?? false,
     phase: 'briefing',
     sessionIndex: 0,
     nodeId: null,
     turnsRemaining: 0,
-    vitals: { ...patientCase.initialVitals },
-    sessionStartVitals: { ...patientCase.initialVitals },
-    topicTrust: Object.fromEntries(patientCase.topics.map((t) => [t, 50])),
+    vitals: { ...caseFile.initialVitals },
+    sessionStartVitals: { ...caseFile.initialVitals },
+    topicTrust: Object.fromEntries(caseFile.topics.map((t) => [t, 50])),
     flags: [],
     recentTechniques: [],
     transcript: [],
@@ -65,13 +65,13 @@ export function initGame(
     history: [],
     outcome: 'ongoing',
     sessionNotes: [],
-    ...(isAssessment(patientCase) ? { findings: emptyFindings() } : {}),
+    ...(isAssessment(caseFile) ? { findings: emptyFindings() } : {}),
   };
 }
 
 /* ------------------------------------------------------- selectors */
 
-export function currentNode(state: GameState, c: PatientCase): DialogueNode | null {
+export function currentNode(state: GameState, c: Case): DialogueNode | null {
   if (!state.nodeId) return null;
   return c.nodes[state.nodeId] ?? null;
 }
@@ -87,7 +87,7 @@ export function nodeText(node: DialogueNode, state: GameState): string {
  * moves depending on what you have built with this patient, which is how a
  * small node count yields a large number of distinct playthroughs.
  */
-export function availableChoices(state: GameState, c: PatientCase): Choice[] {
+export function availableChoices(state: GameState, c: Case): Choice[] {
   const node = currentNode(state, c);
   if (!node || state.phase !== 'in_session') return [];
   const offered = [...node.choices, ...(c.alwaysAvailable ?? [])];
@@ -96,7 +96,7 @@ export function availableChoices(state: GameState, c: PatientCase): Choice[] {
 
 /* --------------------------------------------------------- helpers */
 
-function enterNode(state: GameState, c: PatientCase, nodeId: string): GameState {
+function enterNode(state: GameState, c: Case, nodeId: string): GameState {
   const node = c.nodes[nodeId];
   if (!node) throw new Error(`unknown node: ${nodeId}`);
   return {
@@ -141,7 +141,7 @@ function resolveNext(
  */
 function performChoice(
   state: GameState,
-  c: PatientCase,
+  c: Case,
   choice: Choice,
   spoken: string,
   extra?: VitalsDelta,
@@ -150,7 +150,7 @@ function performChoice(
     ...state,
     transcript: [
       ...state.transcript,
-      { who: 'therapist' as const, text: spoken, technique: choice.technique },
+      { who: 'player' as const, text: spoken, technique: choice.technique },
     ],
   };
 
@@ -195,7 +195,7 @@ function performChoice(
  * room an unclear question costs you something, but the scene does not move,
  * so the player can try again.
  */
-function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameState {
+function didNotFollow(state: GameState, c: Case, spoken: string): GameState {
   const puzzled =
     c.voice === 'f'
       ? '(מצמצמת את העיניים) אני לא בטוחה שהבנתי מה אתה שואל.'
@@ -206,8 +206,8 @@ function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameSta
     transcript: [
       ...state.transcript,
       // No technique: nothing matched, so there is nothing to name.
-      { who: 'therapist' as const, text: spoken, technique: null },
-      { who: 'patient' as const, text: puzzled },
+      { who: 'player' as const, text: spoken, technique: null },
+      { who: 'person' as const, text: puzzled },
     ],
     vitals: applyDelta(state.vitals, { defenses: 2 }),
     turnsRemaining: state.turnsRemaining - 1,
@@ -217,7 +217,7 @@ function didNotFollow(state: GameState, c: PatientCase, spoken: string): GameSta
   return next;
 }
 
-function closeSession(state: GameState, c: PatientCase): GameState {
+function closeSession(state: GameState, c: Case): GameState {
   const plan = c.sessions[state.sessionIndex];
   const turnBudget = plan?.turnBudget ?? 0;
 
@@ -266,7 +266,7 @@ function closeSession(state: GameState, c: PatientCase): GameState {
  * The entire game. Pure: (state, action) -> state, no IO, no Date.now,
  * no Math.random. Everything else in the app is a view over this.
  */
-export function reducer(state: GameState, action: Action, c: PatientCase): GameState {
+export function reducer(state: GameState, action: Action, c: Case): GameState {
   switch (action.type) {
     case 'START_SESSION': {
       if (state.phase !== 'briefing' && state.phase !== 'session_summary') return state;
@@ -335,9 +335,9 @@ export function reducer(state: GameState, action: Action, c: PatientCase): GameS
      */
     case 'REPHRASE': {
       const entry = state.transcript[action.index];
-      if (!entry || entry.who !== 'patient' || !action.text.trim()) return state;
+      if (!entry || entry.who !== 'person' || !action.text.trim()) return state;
       const transcript = [...state.transcript];
-      transcript[action.index] = { who: 'patient', text: action.text };
+      transcript[action.index] = { who: 'person', text: action.text };
       return { ...state, transcript };
     }
 
