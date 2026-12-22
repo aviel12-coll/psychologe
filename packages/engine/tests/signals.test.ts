@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readSignals, summarize } from '../src/engine/signals';
+import { readSignals, summarize, turnsLine } from '../src/engine/signals';
+import { initGame } from '../src/engine/reducer';
+import { itay, noa, yigal } from '../src/content';
 import type { Vitals } from '../src/engine/types';
 import { stateWith } from './helpers';
 
@@ -124,5 +126,45 @@ describe('readSignals', () => {
       }
     }
     expect([...identical]).toEqual(['עונה לשאלה אחרת מזו ששאלת.']);
+  });
+});
+
+describe('turnsLine', () => {
+  const at = (turnsRemaining: number, sessionIndex = 0) => ({
+    ...initGame(itay, 1),
+    turnsRemaining,
+    sessionIndex,
+  });
+
+  it('spells the count in the feminine, as the noun requires', () => {
+    expect(turnsLine(at(5), itay)[0]).toBe('נותרו חמש פניות.');
+    expect(turnsLine(at(2), itay)[0]).toBe('נותרו שתי פניות.');
+    expect(turnsLine(at(1), itay)[0]).toBe('נותרה פנייה אחת.');
+    expect(turnsLine(at(0), itay)[0]).toBe('נגמרו הפניות.');
+  });
+
+  it('has a word for every budget any shipped session actually has', () => {
+    for (const c of [itay, noa, yigal]) {
+      for (const session of c.sessions) {
+        for (let left = 0; left <= session.turnBudget; left++) {
+          expect(turnsLine(at(left), c)[0], `${c.id} at ${left}`).not.toMatch(/\d/);
+        }
+      }
+    }
+  });
+
+  it('says what running out costs, in the patient own voice', () => {
+    expect(turnsLine(at(5), itay)[1]).toContain('הוא לא יחזור');
+    expect(turnsLine(at(5), { ...itay, voice: 'f' })[1]).toContain('היא לא תחזור');
+  });
+
+  it('says it once, on the first hour only', () => {
+    expect(turnsLine(at(5, 0), itay)).toHaveLength(2);
+    expect(turnsLine(at(5, 1), itay)).toHaveLength(1);
+  });
+
+  it('never says it in an assessment hour, where nobody walks out', () => {
+    expect(turnsLine(at(18), yigal)).toHaveLength(1);
+    expect(turnsLine(at(20), noa)).toHaveLength(1);
   });
 });

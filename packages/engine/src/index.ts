@@ -9,6 +9,7 @@ export * from './engine/conditions';
 export * from './engine/effects';
 export * from './engine/techniques';
 export * from './engine/signals';
+export * from './engine/pose';
 export * from './engine/reducer';
 export * from './engine/intake';
 export * from './engine/review';

@@ -15,21 +15,31 @@ import {
   IDEATION_LABEL,
   PHQ9_ITEMS,
   TIER_LABEL,
+  MECHANIC_NOTE,
   apiRephrase,
   availableChoices,
+  blindIntake,
+  briefingFor,
   caseCountLine,
   createClassifier,
   initGame,
+  intakeReveal,
+  intakeRevealed,
   isAssessment,
   lastExchange,
   loadCase,
   openingLine,
+  readPose,
   readSignals,
   reducer,
+  reviewArc,
+  startBlindRun,
   techniqueLabel,
+  turnsLine,
 } from '@therapy-sim/engine';
 import type {
   Action,
+  ArcReview,
   Choice,
   Classification,
   DispositionId,
@@ -37,10 +47,12 @@ import type {
   Impairment,
   GameState,
   IdeationLevel,
+  PatientCase,
   SeverityBand,
   Voice,
 } from '@therapy-sim/engine';
 import { Button } from './Button';
+import { Figure } from './Figure';
 import { Presence } from './Presence';
 
 /**
@@ -48,10 +60,70 @@ import { Presence } from './Presence';
  * be played and felt, and nothing here holds game logic: a rule that lives in
  * a component cannot be tested.
  */
+
+/**
+ * Where the app can be.
+ *
+ * `intake` is the front door and it is not a menu. `nonce` is what makes
+ * "another one" a new draw rather than the same person again: the route is
+ * the identity of the run, so changing it is how a run is replaced.
+ */
+type Route =
+  | { kind: 'intake'; nonce: number }
+  | { kind: 'case'; caseId: string }
+  | { kind: 'list' };
+
+const ROSTER = Object.values(CASES);
+
+/**
+ * Open a run for a route, or nothing when the route is not a run.
+ *
+ * The seed is drawn here because the app is the one place entropy is
+ * allowed to live; everything downstream of it, the patient on a blind
+ * entry included, is deterministic and replayable.
+ *
+ * A blind run is handed back already in the hour. There is no briefing to
+ * read on the first session of one (`briefingFor` withholds it, and the
+ * reason is in `intake.ts`), so a briefing screen would be an empty card
+ * with a button on it, and the patient speaking first is the entry.
+ */
+function openRun(route: Route): { state: GameState; patientCase: PatientCase } | null {
+  const seed = Math.floor(Math.random() * 1e9);
+
+  if (route.kind === 'case') {
+    const patientCase = loadCase(route.caseId);
+    return { patientCase, state: initGame(patientCase, seed) };
+  }
+
+  if (route.kind === 'intake') {
+    const { patientCase, state } = startBlindRun(ROSTER, seed);
+    return { patientCase, state: reducer(state, { type: 'START_SESSION' }, patientCase) };
+  }
+
+  return null;
+}
+
 export default function App() {
-  const [caseId, setCaseId] = useState<string | null>(null);
-  if (!caseId) return <Picker onPick={setCaseId} />;
-  return <Session key={caseId} caseId={caseId} onExit={() => setCaseId(null)} />;
+  const [route, setRoute] = useState<Route>({ kind: 'intake', nonce: 0 });
+  const run = useMemo(() => openRun(route), [route]);
+
+  const toIntake = () =>
+    setRoute((r) => ({ kind: 'intake', nonce: r.kind === 'intake' ? r.nonce + 1 : 0 }));
+
+  // `route.kind` rather than `!run`: the compiler cannot narrow a union
+  // through a value derived from it, and the key below needs the narrowing.
+  if (route.kind === 'list' || !run) {
+    return <Picker onPick={(caseId) => setRoute({ kind: 'case', caseId })} onIntake={toIntake} />;
+  }
+
+  return (
+    <Session
+      key={route.kind === 'case' ? route.caseId : `intake-${route.nonce}`}
+      start={run}
+      onList={() => setRoute({ kind: 'list' })}
+      onIntake={toIntake}
+    />
+  );
 }
 
 /**
@@ -77,7 +149,7 @@ export default function App() {
  * sentence and the letter on the mark, come from the engine rather than
  * from a second copy of the phone's versions.
  */
-function Picker({ onPick }: { onPick: (id: string) => void }) {
+function Picker({ onPick, onIntake }: { onPick: (id: string) => void; onIntake: () => void }) {
   return (
     <main>
       <header>
@@ -88,6 +160,23 @@ function Picker({ onPick }: { onPick: (id: string) => void }) {
             title where it read as a tagline. */}
         <p className="fiction">בדיה. לא כלי הדרכה קליני.</p>
       </header>
+
+      {/*
+        The list is no longer the front door, so it has to offer the front
+        door back. Reading the complaint off a card is how a clinician stops
+        listening and starts confirming, and this screen is where that is
+        still possible: anyone who came here chose to know first.
+      */}
+      <section className="choices">
+        <Button variant="case" onClick={onIntake}>
+          <span className="case-head">
+            <span className="case-who">
+              <strong>לקחת את מי שמחכה</strong>
+              <span className="muted">בלי לדעת מי זה. התיק נפתח בסוף.</span>
+            </span>
+          </span>
+        </Button>
+      </section>
       <section className="choices">
         {Object.values(CASES).map((c) => {
           const opening = openingLine(c);
@@ -210,17 +299,37 @@ function CrisisNote() {
   );
 }
 
-function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
-  const patientCase = useMemo(() => loadCase(caseId), [caseId]);
+function Session({
+  start,
+  onList,
+  onIntake,
+}: {
+  start: { state: GameState; patientCase: PatientCase };
+  onList: () => void;
+  onIntake: () => void;
+}) {
+  const { patientCase } = start;
   const [state, dispatch] = useReducer(
     (s: GameState, a: Action) => reducer(s, a, patientCase),
-    patientCase,
-    (c) => initGame(c, Math.floor(Math.random() * 1e9)),
+    start.state,
   );
 
   const choices = availableChoices(state, patientCase);
-  const plan = patientCase.sessions[state.sessionIndex];
+  const briefing = briefingFor(state, patientCase);
   const assessment = isAssessment(patientCase);
+  const pose = readPose(state.vitals);
+  /**
+   * What the header may say.
+   *
+   * On a blind run the clinical clause is the thing being withheld, so the
+   * line under the name is the referral instead: who made the appointment,
+   * which is the front desk's knowledge and a sentence about a person
+   * rather than a formulation. `intakeRevealed` is false only while a blind
+   * run is still open, so a run entered from the list reads exactly as it
+   * did before.
+   */
+  const card = useMemo(() => blindIntake(patientCase), [patientCase]);
+  const revealed = intakeRevealed(state);
 
   /**
    * Fit the patient's authored line to what the player actually wrote.
@@ -267,8 +376,8 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
         <h1>
           {patientCase.name}, {patientCase.age}
         </h1>
-        <p className="muted">{patientCase.presenting}</p>
-        <Button variant="ghost" size="sm" onClick={onExit}>
+        <p className="muted">{revealed ? patientCase.presenting : card.referral}</p>
+        <Button variant="ghost" size="sm" onClick={onList}>
           ← לרשימת המקרים
         </Button>
       </header>
@@ -285,8 +394,12 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
               </ul>
             </>
           )}
-          <h2>תדרוך</h2>
-          <p style={{ whiteSpace: 'pre-line' }}>{plan?.briefing}</p>
+          {briefing !== null && (
+            <>
+              <h2>תדרוך</h2>
+              <p style={{ whiteSpace: 'pre-line' }}>{briefing}</p>
+            </>
+          )}
           <Button onClick={() => dispatch({ type: 'START_SESSION' })}>
             {assessment ? 'להתחיל' : `התחל פגישה ${state.sessionIndex + 1}`}
           </Button>
@@ -295,6 +408,16 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
 
       {state.phase === 'in_session' && (
         <>
+          {/*
+            The figure, and then the same thing in words.
+            `Figure.tsx` is `aria-hidden`: the list below it is the reading
+            of the two, and it is the only one that knows the patient's
+            grammatical gender.
+          */}
+          <div className="room">
+            <Figure pose={pose} />
+          </div>
+
           <section className="card signals">
             <h2>מה אתה רואה</h2>
             <ul>
@@ -302,7 +425,11 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
                 <li key={i}>{s.text}</li>
               ))}
             </ul>
-            <p className="muted">נותרו {state.turnsRemaining} פניות</p>
+            {turnsLine(state, patientCase).map((line, i) => (
+              <p key={i} className="muted">
+                {line}
+              </p>
+            ))}
           </section>
 
           <section className="transcript">
@@ -336,16 +463,113 @@ function Session({ caseId, onExit }: { caseId: string; onExit: () => void }) {
       {state.phase === 'debrief' && <Debrief state={state} />}
 
       {state.phase === 'case_closed' && (
+        <Closing review={reviewArc(state, patientCase)} state={state} />
+      )}
+
+      {/* What the run was asking, answered. Both endings reach it, and a
+          walkout reaches it too: see `intakeRevealed`. */}
+      {state.blind && revealed && <Reveal patientCase={patientCase} />}
+
+      {revealed && (
         <section className="card">
-          <h2>{state.outcome === 'dropout' ? 'הוא הפסיק להגיע' : 'סוף הקשת'}</h2>
-          <ul>
-            {state.sessionNotes.map((n, i) => (
-              <li key={i}>{n}</li>
-            ))}
-          </ul>
+          <Button onClick={onIntake}>מי מחכה עכשיו</Button>
         </section>
       )}
     </main>
+  );
+}
+
+/* ----------------------------------------------------- the ending */
+
+/**
+ * The result screen, which the arc did not have.
+ *
+ * It used to be the heading "סוף הקשת" over this session's notes, which is
+ * the last hour and not the arc: a player who held six sessions together
+ * read the same three lines they would have read after one. Everything here
+ * is `reviewArc` from the engine, so the phone gets the identical account
+ * and a test can check the wording against a run rather than a screenshot.
+ *
+ * The counts are the only numbers on it, and they are labelled as what they
+ * are. No vital is printed, in this screen or anywhere else.
+ */
+function Closing({ review, state }: { review: ArcReview | null; state: GameState }) {
+  if (!review) {
+    return (
+      <section className="card">
+        <h2>{state.outcome === 'dropout' ? 'הפסיק להגיע' : 'סוף הקשת'}</h2>
+        <ul>
+          {state.sessionNotes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <section className="card">
+        <h2>{review.outcome === 'dropout' ? 'איך זה נגמר' : 'סוף הקשת'}</h2>
+        {review.closing.map((line, i) => (
+          <p key={i}>{line}</p>
+        ))}
+      </section>
+
+      <section className="card">
+        <h2>השעות</h2>
+        <ol className="hours">
+          {review.sessions.map((h) => (
+            <li key={h.index}>
+              <strong>פגישה {h.index + 1}</strong>
+              <ul>
+                {h.notes.map((n, i) => (
+                  <li key={i}>{n}</li>
+                ))}
+              </ul>
+              {h.index === review.turningPoints.opened && (
+                <span className="tag">כאן זה נפתח</span>
+              )}
+              {h.index === review.turningPoints.cost && <span className="tag">כאן זה נסדק</span>}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {review.tally.length > 0 && (
+        <section className="card">
+          <h2>מה עשית</h2>
+          <ul>
+            {review.tally.map((t) => (
+              <li key={t.id}>
+                {t.label} · {t.count}
+              </li>
+            ))}
+          </ul>
+          <p className="muted">
+            {review.turnsSpent} פניות לאורך {review.sessionsHeld} פגישות. {MECHANIC_NOTE}
+          </p>
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * Who it was.
+ *
+ * The clause the first screen did not show, arriving where it can no longer
+ * tell the player what to look for. The topics come with it: the map of
+ * where the pain was, which is the other thing nobody hands you.
+ */
+function Reveal({ patientCase }: { patientCase: PatientCase }) {
+  const held = intakeReveal(patientCase);
+  return (
+    <section className="card">
+      <h2>עם מי ישבת</h2>
+      <p>{held.presenting}</p>
+      <p className="muted">{held.topics.join(' · ')}</p>
+    </section>
   );
 }
 

@@ -235,6 +235,15 @@ p {
   font-size: 0.8rem;
 }
 
+/* The counter is two sentences on the first hour, the count and what
+   running out costs, and they are one thought. A second rule between them
+   read as a second panel. */
+.card.signals p + p {
+  margin-top: var(--space-1);
+  padding-top: 0;
+  border-top: 0;
+}
+
 /* ---------------------------------------------------------- transcript */
 
 .transcript {
@@ -679,6 +688,225 @@ table.domains td:first-child {
   font-size: 0.85rem;
 }
 
+/* ------------------------------------------------------------ the figure */
+
+/*
+ * The patient, drawn. `apps/web/src/ui/Figure.tsx` holds the argument for
+ * why this is a figure and the case list is still a letter.
+ *
+ * Every value here is a transform or a stroke. There is no colour in this
+ * block that is not a palette property, and there is no size in pixels on
+ * the figure itself: the SVG scales to its box and the viewBox does the
+ * arithmetic.
+ */
+
+.room {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--space-3);
+  background: var(--sunken);
+  border-radius: var(--radius-lg);
+}
+
+.figure {
+  width: 180px;
+  height: auto;
+  max-width: 100%;
+  overflow: visible;
+}
+
+/* The shared ink. Flat: one weight, no shading, no gradient. */
+.figure path,
+.figure ellipse,
+.figure circle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The chair is furniture, so it sits a step back from the person. */
+.figure .fig-chair path {
+  stroke: var(--faint);
+}
+
+/*
+ * The filled parts, and why the selectors are doubled up.
+ *
+ * `.figure path` above is a class and a type, so it outranks a bare
+ * `.fig-torso` and the body came out hollow with the chair's rail drawn
+ * straight across it. Caught by looking at the thing rather than by a test:
+ * both rules were correct on their own and the stylesheet had no way to
+ * say which one it meant. Qualifying these with `.figure` puts them on the
+ * same footing, and source order does the rest.
+ */
+.figure .fig-torso,
+.figure .fig-skull,
+.figure .fig-hair,
+.figure .fig-neck,
+.figure .fig-hand,
+.figure .fig-solid {
+  fill: var(--surface);
+}
+
+.figure .fig-coat {
+  stroke: var(--line-strong);
+}
+
+/* Face: three strokes, a step quieter than the body so they do not shout. */
+.figure .fig-brow path,
+.figure .fig-eyes path,
+.figure .fig-mouth path,
+.figure .fig-mouth ellipse {
+  stroke: var(--fg-quiet);
+}
+
+/*
+ * Everything below is a pose. One transition, on everything that a pose can
+ * move, long enough to read as a person shifting in a chair rather than a
+ * value changing.
+ */
+.fig-body,
+.fig-head,
+.fig-hands,
+.fig-brow {
+  transition: transform 700ms ease-out;
+}
+
+/*
+ * The shins do not move with the rest of him.
+ *
+ * `.fig-body` hinges at the seat, and a rotation applied there swings the
+ * feet off the floor, which reads as a chair tipping rather than a person
+ * leaning. Cancelling the parent's rotation on the legs is the cheap fix
+ * and the right one: a person leaning forward in a chair does exactly this,
+ * the feet stay where they were.
+ */
+.figure[data-posture='withdrawn'] .fig-legs {
+  transform: rotate(-5deg);
+  transform-origin: 100px 192px;
+}
+
+.figure[data-posture='guarded'] .fig-legs {
+  transform: translate(4px, -4px) rotate(2deg);
+  transform-origin: 100px 192px;
+}
+
+.figure[data-posture='forward'] .fig-legs {
+  transform: translateY(2px) rotate(8deg);
+  transform-origin: 100px 192px;
+}
+
+.fig-legs {
+  transition: transform 700ms ease-out;
+}
+
+/*
+ * The body, from the alliance. The seat is the pivot in every case, because
+ * that is where a person hinges when they lean.
+ *
+ * The signs are the other way round from the obvious reading, and this is
+ * worth saying because they were written the obvious way first and were
+ * wrong. The figure faces left, towards the chair the player is sitting in,
+ * so leaning towards the player moves the top of him left, which is
+ * anticlockwise, which is negative. A positive rotation leans him away. The
+ * first version had `forward` at +7deg, which drew somebody settling back
+ * into the chair while the caption said he was leaning in.
+ */
+.figure[data-posture='withdrawn'] .fig-body {
+  transform: rotate(5deg);
+  transform-origin: 100px 192px;
+}
+
+.figure[data-posture='guarded'] .fig-body {
+  transform: translate(-4px, 4px) rotate(-2deg);
+  transform-origin: 100px 192px;
+}
+
+.figure[data-posture='settled'] .fig-body {
+  transform: none;
+}
+
+.figure[data-posture='forward'] .fig-body {
+  transform: translateY(-2px) rotate(-8deg);
+  transform-origin: 100px 192px;
+}
+
+/* The head, from the same band. Turned away, half there, or level. Away is
+   a positive angle for the same reason: he faces left, so turning off the
+   player is clockwise. */
+.figure[data-gaze='away'] .fig-head {
+  transform: rotate(10deg);
+  transform-origin: 113px 112px;
+}
+
+.figure[data-gaze='flickers'] .fig-head {
+  transform: rotate(4deg);
+  transform-origin: 113px 112px;
+}
+
+.figure[data-gaze='meets'] .fig-head {
+  transform: none;
+}
+
+/* The hands, from the distress. Together on the ring, apart and low when
+   there is nothing holding them. */
+.figure[data-hands='ring'] .fig-hands {
+  transform: translate(3px, -3px) scale(0.9);
+  transform-origin: 103px 183px;
+}
+
+.figure[data-hands='slack'] .fig-hands {
+  transform: translate(-4px, 4px) scaleX(1.1);
+  transform-origin: 103px 183px;
+}
+
+.figure[data-hands='ring'] .fig-hand {
+  animation: fig-ring 2.8s ease-in-out infinite;
+  transform-origin: 103px 183px;
+}
+
+@keyframes fig-ring {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+/* The brow, from the insight, and the only place the face moves. */
+.figure[data-brow='knit'] .fig-brow {
+  transform: translateY(2px);
+}
+
+.figure[data-brow='lifted'] .fig-brow {
+  transform: translateY(-3px);
+}
+
+/* The chest. The only thing that moves without the pose changing, and the
+   reason the figure reads as someone sitting there rather than a diagram. */
+.fig-breath {
+  animation: fig-breath 4.6s ease-in-out infinite;
+  transform-origin: 117px 192px;
+}
+
+.figure[data-breath='shallow'] .fig-breath {
+  animation-duration: 1.7s;
+}
+
+@keyframes fig-breath {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.025);
+  }
+}
+
 /* ------------------------------------------------------------- motion */
 
 /*
@@ -693,6 +921,25 @@ table.domains td:first-child {
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .transcript p.settling {
+    transition: none;
+  }
+
+  /*
+   * The figure holds still. Its breath and its ring are the two loops in
+   * the app, and a loop is the kind of motion that does not stop being
+   * noticed. The pose itself still changes: it arrives rather than
+   * travels, which is the information without the movement.
+   */
+  .fig-breath,
+  .figure[data-hands='ring'] .fig-hand {
+    animation: none;
+  }
+
+  .fig-body,
+  .fig-head,
+  .fig-hands,
+  .fig-brow,
+  .fig-legs {
     transition: none;
   }
 

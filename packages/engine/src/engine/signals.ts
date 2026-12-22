@@ -1,4 +1,4 @@
-import type { GameState, Vitals } from './types';
+import type { GameState, PatientCase, Vitals } from './types';
 
 /**
  * The fog of war.
@@ -156,4 +156,68 @@ export function summarize(before: Vitals, after: Vitals, voice: Voice = 'm'): st
   }
 
   return notes.length ? notes : ['פגישה שקטה.'];
+}
+
+/**
+ * The turn counter, as a sentence with something at stake in it.
+ *
+ * It used to be "נותרו 4 פניות", which is a number on a screen and says
+ * nothing about why anyone should care. A player who has not yet worked out
+ * what the game is about reads it as a budget, spends it like one, and
+ * learns what it was for after the hour is over.
+ *
+ * Two sentences, and the second one is the point: the hour ends either way,
+ * but whether they come back is the thing the count is actually measuring.
+ * It is said on the first session only. By the second the player knows what
+ * running out costs, and a warning repeated every hour is wallpaper.
+ *
+ * Not said at all in an assessment hour, because it would be false: that
+ * mode ends in a formulation and a disposition, and nobody walks out of it.
+ *
+ * Hebrew counts "פנייה" in the feminine and the numbers agree, so this is a
+ * table rather than an interpolated digit, for the same reason
+ * `caseCountLine` is one.
+ *
+ * It runs to twenty because the largest budget any shipped session has is
+ * the assessment hour's twenty, found by this sentence printing "נותרו 20
+ * פניות" on Noa's opening screen. The fallback past it keeps the digit
+ * rather than inventing grammar: a wrong Hebrew numeral reads worse than a
+ * figure, and a session longer than twenty turns is a content change that
+ * should come back through here.
+ */
+const TURNS_LEFT: Record<number, string> = {
+  0: 'נגמרו הפניות.',
+  1: 'נותרה פנייה אחת.',
+  2: 'נותרו שתי פניות.',
+  3: 'נותרו שלוש פניות.',
+  4: 'נותרו ארבע פניות.',
+  5: 'נותרו חמש פניות.',
+  6: 'נותרו שש פניות.',
+  7: 'נותרו שבע פניות.',
+  8: 'נותרו שמונה פניות.',
+  9: 'נותרו תשע פניות.',
+  10: 'נותרו עשר פניות.',
+  11: 'נותרו אחת עשרה פניות.',
+  12: 'נותרו שתים עשרה פניות.',
+  13: 'נותרו שלוש עשרה פניות.',
+  14: 'נותרו ארבע עשרה פניות.',
+  15: 'נותרו חמש עשרה פניות.',
+  16: 'נותרו שש עשרה פניות.',
+  17: 'נותרו שבע עשרה פניות.',
+  18: 'נותרו שמונה עשרה פניות.',
+  19: 'נותרו תשע עשרה פניות.',
+  20: 'נותרו עשרים פניות.',
+};
+
+export function turnsLine(state: GameState, c: PatientCase): string[] {
+  const count = TURNS_LEFT[state.turnsRemaining] ?? `נותרו ${state.turnsRemaining} פניות.`;
+  const arc = c.mode !== 'assessment';
+  if (!arc || state.sessionIndex > 0) return [count];
+
+  return [
+    count,
+    c.voice === 'f'
+      ? 'אם היא לא תרגיש בטוחה עד אז, היא לא תחזור.'
+      : 'אם הוא לא ירגיש בטוח עד אז, הוא לא יחזור.',
+  ];
 }
