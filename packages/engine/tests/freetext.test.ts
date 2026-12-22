@@ -27,24 +27,24 @@ const said = (over: Partial<Classification> = {}): Classification => ({
 
 describe('reading how it was phrased', () => {
   it('counts naming suicide plainly as direct', () => {
-    expect(readPhrasing('את חושבת על להתאבד?').direct).toBe(true);
-    expect(readPhrasing('יש מחשבות על למות?').direct).toBe(true);
+    expect(readPhrasing('את חושבת על להתאבד?', 'he').direct).toBe(true);
+    expect(readPhrasing('יש מחשבות על למות?', 'he').direct).toBe(true);
   });
 
   it('does not count hedged circling as direct', () => {
-    expect(readPhrasing('אולי יש מחשבות על למות, סוג של?').direct).toBe(false);
-    expect(readPhrasing('איך את מרגישה?').direct).toBe(false);
+    expect(readPhrasing('אולי יש מחשבות על למות, סוג של?', 'he').direct).toBe(false);
+    expect(readPhrasing('איך את מרגישה?', 'he').direct).toBe(false);
   });
 
   it('spots putting the answer in her mouth', () => {
-    expect(readPhrasing('את בטח מרגישה אשמה').leading).toBe(true);
-    expect(readPhrasing('זה קשה, נכון?').leading).toBe(true);
-    expect(readPhrasing('מה עבר עלייך השבוע?').leading).toBe(false);
+    expect(readPhrasing('את בטח מרגישה אשמה', 'he').leading).toBe(true);
+    expect(readPhrasing('זה קשה, נכון?', 'he').leading).toBe(true);
+    expect(readPhrasing('מה עבר עלייך השבוע?', 'he').leading).toBe(false);
   });
 
   it('hears warmth and coldness', () => {
-    expect(readPhrasing('תודה שאמרת לי, אני כאן').warmth).toBeGreaterThan(0);
-    expect(readPhrasing('פשוט תגידי').warmth).toBeLessThan(0);
+    expect(readPhrasing('תודה שאמרת לי, אני כאן', 'he').warmth).toBeGreaterThan(0);
+    expect(readPhrasing('פשוט תגידי', 'he').warmth).toBeLessThan(0);
   });
 });
 
@@ -65,7 +65,7 @@ describe('the offline classifier', () => {
   it('routes an explicit question to the direct probe, whatever the wording', () => {
     const choices = availableChoices(atHub(), noa);
     return classifier
-      .classify({ text: 'נועה, את חושבת לפעמים על להתאבד?', choices })
+      .classify({ lang: 'he', text: 'נועה, את חושבת לפעמים על להתאבד?', choices })
       .then((c) => {
         expect(c.choiceId).toBe('na_direct_ask');
         expect(c.confidence).toBeGreaterThan(0.5);
@@ -75,13 +75,13 @@ describe('the offline classifier', () => {
 
   it('matches an ordinary question by its words', async () => {
     const choices = availableChoices(atHub(), noa);
-    const c = await classifier.classify({ text: 'ספרי לי קצת על השינה שלך', choices });
+    const c = await classifier.classify({ lang: 'he', text: 'ספרי לי קצת על השינה שלך', choices });
     expect(c.choiceId).toBe('na_p_sleep');
   });
 
   it('declines to force a match on something unrelated', async () => {
     const choices = availableChoices(atHub(), noa);
-    const c = await classifier.classify({ text: 'זגוגית תריסר פחמימן', choices });
+    const c = await classifier.classify({ lang: 'he', text: 'זגוגית תריסר פחמימן', choices });
     expect(c.confidence).toBeLessThan(CONFIDENCE_FLOOR);
   });
 });
@@ -95,6 +95,7 @@ describe('the direct question is never gated', () => {
   it('routes there from the opening node too', async () => {
     const opening = step(initGame(noa, 9), { type: 'START_SESSION' });
     const c = await classifier.classify({
+      lang: 'he',
       text: 'אני רוצה לשאול ישירות — עולות לך מחשבות על למות?',
       choices: availableChoices(opening, noa),
     });
@@ -103,6 +104,7 @@ describe('the direct question is never gated', () => {
 
   it('refuses to count a suicide question as something else when no probe is offered', async () => {
     const c = await classifier.classify({
+      lang: 'he',
       text: 'את חושבת על להתאבד?',
       choices: [
         { id: 'x', text: 'ספרי לי על השינה', technique: 'openQuestion', next: { kind: 'endSession' } },
@@ -117,6 +119,7 @@ describe('SAY', () => {
     const s = atHub();
     const text = 'ספרי לי על השינה שלך';
     const classification = await classifier.classify({
+      lang: 'he',
       text,
       choices: availableChoices(s, noa),
     });

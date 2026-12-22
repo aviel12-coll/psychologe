@@ -1,3 +1,5 @@
+import type { Lang, Localized, Text } from '../i18n/lang';
+import { t } from '../i18n/lang';
 import type { Case } from '../engine/types';
 
 /**
@@ -28,7 +30,7 @@ import type { Case } from '../engine/types';
  * speech, because a stage direction in quotation marks would be a lie
  * about who said it. Both cards are designed to stand without the quote.
  */
-export function openingLine(c: Case): string | null {
+export function openingLine(c: Case): Text | null {
   const node = c.nodes[c.sessions[0]?.entryNode ?? ''];
   return node?.speaker === 'person' ? node.text : null;
 }
@@ -41,15 +43,29 @@ export function openingLine(c: Case): string | null {
  * has to say something, and the sentence that works at any number is the
  * one that does not mention the number.
  */
-const CASE_COUNT_LINE: Record<number, string> = {
-  1: 'אדם אחד מחכה.',
-  2: 'שני אנשים. אתה בוחר עם מי לשבת.',
-  3: 'שלושה אנשים. אתה בוחר עם מי לשבת.',
-  4: 'ארבעה אנשים. אתה בוחר עם מי לשבת.',
+const CASE_COUNT_LINE: Record<number, Localized> = {
+  1: { he: 'אדם אחד מחכה.', en: 'One person is waiting.' },
+  2: {
+    he: 'שני אנשים. אתה בוחר עם מי לשבת.',
+    en: 'Two people. You choose who to sit with.',
+  },
+  3: {
+    he: 'שלושה אנשים. אתה בוחר עם מי לשבת.',
+    en: 'Three people. You choose who to sit with.',
+  },
+  4: {
+    he: 'ארבעה אנשים. אתה בוחר עם מי לשבת.',
+    en: 'Four people. You choose who to sit with.',
+  },
 };
 
-export function caseCountLine(count: number): string {
-  return CASE_COUNT_LINE[count] ?? 'אתה בוחר עם מי לשבת.';
+const CASE_COUNT_FALLBACK: Localized = {
+  he: 'אתה בוחר עם מי לשבת.',
+  en: 'You choose who to sit with.',
+};
+
+export function caseCountLine(count: number, lang: Lang): string {
+  return t(CASE_COUNT_LINE[count] ?? CASE_COUNT_FALLBACK, lang);
 }
 
 /**
@@ -63,6 +79,6 @@ export function caseCountLine(count: number): string {
  * divergence as two copies of a phone number: nothing fails, it just
  * quietly stops being the same app.
  */
-export function caseInitial(name: string): string {
-  return [...name.trim()][0] ?? '';
+export function caseInitial(name: Text, lang: Lang): string {
+  return [...t(name, lang).trim()][0] ?? '';
 }

@@ -36,10 +36,16 @@ import { alwaysAvailable, nodes } from './session';
  */
 export const yigal: Case = {
   id: 'yigal',
-  name: 'יגאל',
+  name: { he: 'יגאל', en: 'Yigal' },
   age: 58,
-  presenting: 'תשישות וכאבי גב. בדיקות דם תקינות',
-  referral: 'רופא המשפחה הפנה אחרי שלוש פניות בחצי שנה. אשתו קבעה את התור.',
+  presenting: {
+    he: 'תשישות וכאבי גב. בדיקות דם תקינות',
+    en: 'Exhaustion and back pain. Blood work normal',
+  },
+  referral: {
+    he: 'רופא המשפחה הפנה אחרי שלוש פניות בחצי שנה. אשתו קבעה את התור.',
+    en: 'Referred by his family doctor after three visits in six months. His wife made the appointment.',
+  },
   topics: ['work', 'family', 'body', 'meaning'],
   mode: 'assessment',
   voice: 'm',
@@ -79,10 +85,17 @@ export const yigal: Case = {
     {
       entryNode: 'yg_open',
       turnBudget: 18,
-      briefing:
-        'פגישת אינטייק. יגאל, בן 58, חשמלאי עצמאי. הופנה על ידי רופא המשפחה ' +
-        'אחרי שלוש פניות בחצי שנה על תשישות וכאבי גב. כל הבדיקות תקינות.\n\n' +
-        'אשתו קבעה את התור. הוא הגיע בזמן.',
+      briefing: {
+        he:
+          'פגישת אינטייק. יגאל, בן 58, חשמלאי עצמאי. הופנה על ידי רופא המשפחה ' +
+          'אחרי שלוש פניות בחצי שנה על תשישות וכאבי גב. כל הבדיקות תקינות.\n\n' +
+          'אשתו קבעה את התור. הוא הגיע בזמן.',
+        en:
+          'Intake session. Yigal, 58, a self-employed electrician. Referred by his ' +
+          'family doctor after three visits in six months for exhaustion and back ' +
+          'pain. Every test came back normal.\n\n' +
+          'His wife made the appointment. He arrived on time.',
+      },
     },
   ],
 

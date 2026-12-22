@@ -1,3 +1,5 @@
+import type { UiKey } from '@therapy-sim/engine';
+
 /**
  * The wire contract between the apps and the deployed endpoint.
  *
@@ -7,7 +9,24 @@
  * (it is a pure package and must not depend on the server), so the two
  * constants it needs are mirrored in `engine/src/engine/input/config.ts`.
  * If you change `DEVICE_HEADER` here, change it there too.
+ *
+ * The one import above runs the other way, which is allowed and costs
+ * nothing: it is `import type`, so it is erased before anything is bundled.
+ * It is here to make `ErrorUiKey` a claim the compiler checks rather than a
+ * comment, since the whole point of that field is that the client can look
+ * the name up in `UI`.
  */
+
+/**
+ * Which language the player is reading.
+ *
+ * Required on every request, and deliberately not defaulted: a forgotten
+ * `lang` should be a 400 the client author sees on their first run, not a
+ * Hebrew sentence arriving in an English session three weeks later. The
+ * union is spelled out rather than imported as a value for the same reason
+ * `DEVICE_HEADER` is mirrored: this file describes bytes on a wire.
+ */
+export type WireLang = 'he' | 'en';
 
 /** The client's locally generated id. See `quota.ts` for what it is for. */
 export const DEVICE_HEADER = 'x-device-id';
@@ -44,14 +63,59 @@ export type ErrorCode =
   | 'quota_exceeded'
   | 'upstream_error';
 
+/**
+ * The names in `UI` (`packages/engine/src/i18n/ui.strings.ts`) that an error
+ * reply is allowed to point at.
+ *
+ * `Extract` rather than a bare union of string literals, so that renaming
+ * `errQuota` in the engine fails to compile here instead of shipping a key
+ * the client cannot resolve.
+ */
+export type ErrorUiKey = Extract<UiKey, 'errNetwork' | 'errServer' | 'errQuota' | 'errTooLong'>;
+
+/**
+ * What a failure looks like on the wire.
+ *
+ * There used to be a `message` here, in Hebrew, with a comment saying the
+ * apps could override it. Two languages is what made that untenable: the
+ * server would have had to carry both halves of every sentence and keep
+ * them in step with the apps' own copy, for prose that the apps were
+ * already overriding. So the server now ships no prose at all. `error` is
+ * what the client branches on, as it always was, and `uiKey` names the
+ * sentence to show, so a client does not need a switch statement of its own
+ * to turn a code into words.
+ */
 export type ErrorBody = {
   error: ErrorCode;
-  /** Hebrew, ready to show. The apps may override it with their own copy. */
-  message: string;
+  /** The sentence to show, as a key into the engine's `UI` table. */
+  uiKey: ErrorUiKey;
   /** Only on `quota_exceeded`. */
   limit?: number;
   /** Only on `quota_exceeded`. ISO timestamp of the next reset. */
   resetAt?: string;
+};
+
+/**
+ * Which sentence each code gets.
+ *
+ * `body_too_large` is the only one that is really about length rather than
+ * about something being broken, so it is the only one that gets
+ * `errTooLong`. Note what is missing: a single over-long field comes back
+ * as `bad_request`, and therefore as "something broke on our end", which is
+ * not quite true. The honest fix is for the client to refuse a 2,000
+ * character line before it sends it, which it can do with no round trip and
+ * with `errTooLong` already in hand; teaching the server to tell the two
+ * apart would be a second validator saying what the first one already knows.
+ */
+export const ERROR_UI_KEY: Record<ErrorCode, ErrorUiKey> = {
+  bad_method: 'errServer',
+  body_too_large: 'errTooLong',
+  bad_json: 'errServer',
+  bad_request: 'errServer',
+  missing_device_id: 'errServer',
+  bad_device_id: 'errServer',
+  quota_exceeded: 'errQuota',
+  upstream_error: 'errServer',
 };
 
 /**

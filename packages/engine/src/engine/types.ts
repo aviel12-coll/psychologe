@@ -1,3 +1,4 @@
+import type { Text } from '../i18n/lang';
 /** Core domain types. Pure data: everything here must be JSON-serializable. */
 
 import type {
@@ -108,7 +109,7 @@ export type Effect =
   | { kind: 'flag'; add?: string[]; remove?: string[] }
   | { kind: 'topicTrust'; topic: string; delta: number }
   /** Delayed feedback: the consequence lands in a later session. */
-  | { kind: 'delayed'; afterSessions: number; effects: Effect[]; note?: string }
+  | { kind: 'delayed'; afterSessions: number; effects: Effect[]; note?: Text }
   /* Assessment mode. No-ops in a case with no `truth`. */
   /** Ask about a PHQ-9 domain. What you are told depends on the alliance. */
   | { kind: 'probe'; item: Phq9Item; sensitivity?: number }
@@ -130,8 +131,8 @@ export type Next =
 
 export type Choice = {
   id: string;
-  /** What the therapist says. */
-  text: string;
+  /** What the player says. */
+  text: Text;
   technique: TechniqueId;
   /** Which sensitive area this touches, if any. */
   topic?: string;
@@ -145,16 +146,16 @@ export type Choice = {
 export type DialogueNode = {
   id: string;
   speaker: 'person' | 'narration';
-  text: string;
+  text: Text;
   /** First matching variant replaces `text`. Lets one node serve many states. */
-  variants?: { when: Condition; text: string }[];
+  variants?: { when: Condition; text: Text }[];
   choices: Choice[];
 };
 
 export type SessionPlan = {
   entryNode: string;
   turnBudget: number;
-  briefing: string;
+  briefing: Text;
 };
 
 export type CaseMode = 'arc' | 'assessment';
@@ -163,10 +164,10 @@ export type Case = {
   id: string;
   /** Which job the player is doing here. Defaults to 'therapist'. */
   role?: Role;
-  name: string;
+  name: Text;
   age: number;
-  presenting: string;
-  referral: string;
+  presenting: Text;
+  referral: Text;
   topics: string[];
   initialVitals: Vitals;
   sessions: SessionPlan[];
@@ -192,7 +193,7 @@ export type Case = {
 /* ----------------------------------------------------------- state */
 
 export type TranscriptEntry =
-  | { who: 'person' | 'narration'; text: string }
+  | { who: 'person' | 'narration'; text: Text }
   /**
    * `technique` is null when the turn matched nothing the case authors wrote.
    *
@@ -202,9 +203,14 @@ export type TranscriptEntry =
    * is that nobody could name one: the patient says she did not understand
    * the question, and directly above it the game calls it an open question.
    */
-  | { who: 'player'; text: string; technique: TechniqueId | null };
+  /**
+   * The player's own line. `text` is a plain string here far more often than
+   * it is authored `Text`: when they typed it themselves there is nothing to
+   * translate, and the words they chose are the record of what they did.
+   */
+  | { who: 'player'; text: Text; technique: TechniqueId | null };
 
-export type DelayedEffect = { fireAtSession: number; effects: Effect[]; note?: string };
+export type DelayedEffect = { fireAtSession: number; effects: Effect[]; note?: Text };
 
 export type SessionRecord = {
   index: number;
@@ -262,8 +268,15 @@ export type GameState = {
   pending: DelayedEffect[];
   history: SessionRecord[];
   outcome: Outcome;
-  /** Notes surfaced to the player at the session summary. */
-  sessionNotes: string[];
+  /**
+   * Notes surfaced to the player at the session summary.
+   *
+   * Held as `Text` and not as sentences, so that switching language mid-arc
+   * repaints the earlier hours too instead of leaving a trail of the old
+   * one. See the note on `summarize`. A save from before the second language
+   * holds plain strings and still renders.
+   */
+  sessionNotes: Text[];
 
   /* Assessment mode. Undefined in an arc case. */
   findings?: Findings;

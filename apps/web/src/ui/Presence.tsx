@@ -25,9 +25,16 @@ import { caseInitial } from '@therapy-sim/engine';
  * so announcing its first letter would only stutter.
  */
 export function Presence({ name }: { name: string }) {
+  /*
+   * `'he'` is not a language choice, it is a no-op: callers resolve the
+   * name before handing it here, so this is already a plain string and
+   * `caseInitial` only needs a language for the `Text` case it also
+   * accepts. Taking a `lang` prop would make every call site pass one for
+   * nothing.
+   */
   return (
     <span className="presence" aria-hidden="true">
-      {caseInitial(name)}
+      {caseInitial(name, 'he')}
     </span>
   );
 }

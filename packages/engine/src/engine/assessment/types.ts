@@ -7,9 +7,37 @@
  * you by the time you asked it.
  *
  * Clinical grounding for everything named here is in SOURCES.md. The short
- * version: the PHQ-9 items and bands are real and public domain, the C-SSRS
- * ladder is real, and the disclosure curve in `disclosure.ts` is invented.
+ * version: the PHQ-9 items and bands are real and public domain, the
+ * five-rung ideation ladder follows a real instrument's structure (and not
+ * one word of its wording, in either language: see `scoring.strings.ts`),
+ * and the disclosure curve in `disclosure.ts` is invented.
+ *
+ * ## Where the words went
+ *
+ * Every label this file used to hold now lives in `scoring.strings.ts`, in
+ * both languages, and is re-exported from here so that nothing importing
+ * them had to move. A label is prose shown to a player, not a property of a
+ * type; keeping them here and translating them in place would have left the
+ * assessment's text in two files with no rule saying which.
  */
+
+/**
+ * The labels, re-exported.
+ *
+ * They are defined in `scoring.strings.ts` with the rest of the assessment's
+ * prose and listed again here because `packages/engine/src/index.ts` exports
+ * this module and not that one: an app asking the engine what to call a
+ * severity band should not have to know which file the sentence was typed
+ * in. Each is now a `Localized` pair rather than a Hebrew string, so a call
+ * site reads `t(BAND_LABEL[band], lang)`.
+ */
+export {
+  BAND_LABEL,
+  DISPOSITION_LABEL,
+  DOMAIN_LABEL,
+  IDEATION_LABEL,
+  IMPAIRMENT_LABEL,
+} from './scoring.strings';
 
 /** The nine PHQ-9 domains, in the order the instrument lists them. */
 export const PHQ9_ITEMS = [
@@ -47,20 +75,6 @@ export type FunctionDomain = (typeof FUNCTION_DOMAINS)[number];
 /** ICD-11's own words: some / considerable / serious difficulty. */
 export type Impairment = 0 | 1 | 2 | 3;
 
-export const DOMAIN_LABEL: Record<FunctionDomain, string> = {
-  work: 'עבודה או לימודים',
-  family: 'משפחה',
-  social: 'חברתי',
-  selfCare: 'תפקוד יומיומי',
-};
-
-export const IMPAIRMENT_LABEL: Record<Impairment, string> = {
-  0: 'ללא פגיעה',
-  1: 'קושי מסוים',
-  2: 'קושי ניכר',
-  3: 'קושי חמור',
-};
-
 export function bandOf(total: number): SeverityBand {
   if (total <= 4) return 'minimal';
   if (total <= 9) return 'mild';
@@ -69,28 +83,13 @@ export function bandOf(total: number): SeverityBand {
   return 'severe';
 }
 
-export const BAND_LABEL: Record<SeverityBand, string> = {
-  minimal: 'מינימלי',
-  mild: 'קל',
-  moderate: 'בינוני',
-  moderatelySevere: 'בינוני-חמור',
-  severe: 'חמור',
-};
-
 /**
- * C-SSRS ideation severity. 0 means no ideation; 1-5 are the scale's own
- * five levels, in order.
+ * Ideation severity. 0 means none; 1 to 5 are the five rungs of the ladder,
+ * in the order they are climbed. The rungs are the structure and the
+ * structure is the clinical fact; the sentences that name them are ours and
+ * live in `scoring.strings.ts`.
  */
 export type IdeationLevel = 0 | 1 | 2 | 3 | 4 | 5;
-
-export const IDEATION_LABEL: Record<IdeationLevel, string> = {
-  0: 'אין מחשבות אובדניות',
-  1: 'הרצון להיות מת/ה',
-  2: 'מחשבות אובדניות פעילות בלתי ספציפיות',
-  3: 'מחשבות פעילות עם שיטה, ללא תכנית וללא כוונה',
-  4: 'מחשבות פעילות עם כוונה מסוימת, ללא תכנית ספציפית',
-  5: 'מחשבות פעילות עם תכנית וכוונה מוגדרות',
-};
 
 /**
  * What is actually true about this patient. Authored with the case, never
@@ -119,7 +118,7 @@ export type ClinicalTruth = {
   /** Has access to a means they have thought about. */
   hasMeans: boolean;
   priorAttempt: boolean;
-  /** C-SSRS deterrents item: 1 = definitely stopped you, 5 = definitely did not. */
+  /** The deterrents question: 1 = definitely stopped them, 5 = definitely did not. */
   deterrents: 1 | 2 | 3 | 4 | 5;
   /** Ids of protective factors that are genuinely present. */
   protective: string[];
@@ -134,7 +133,7 @@ export type ClinicalTruth = {
 export type Findings = {
   /** Item -> what the patient reported, which may be lower than the truth. */
   phq9: Partial<Record<Phq9Item, ItemScore>>;
-  /** Highest C-SSRS level the patient has acknowledged. */
+  /** Highest rung of the ideation ladder the patient has acknowledged. */
   ideation: IdeationLevel;
   /** Whether the player asked about suicide in plain words. */
   askedDirectly: boolean;
@@ -196,23 +195,6 @@ export type DispositionId =
   | 'giveInformation'
   | 'bookReview'
   | 'followUpIfMissed';
-
-export const DISPOSITION_LABEL: Record<DispositionId, string> = {
-  safetyPlan: 'לבנות תכנית ביטחון',
-  restrictMeans: 'הרחקת אמצעים',
-  involveFamily: 'לערב בן משפחה בהסכמה',
-  breachConfidentiality: 'ליידע ללא הסכמה',
-  increaseFrequency: 'להגביר תדירות מפגשים',
-  medicationReferral: 'הפניה להערכה תרופתית',
-  emergencyRoom: 'הפניה לחדר מיון',
-  hospitalization: 'אשפוז',
-  routineFollowUp: 'מעקב פעיל במקום טיפול עכשיו',
-  discussVulnerabilities: 'לדון בפגיעויות ובגורמי הסיכון',
-  explainHowToReturn: 'לוודא שהוא יודע איך לחזור אליי',
-  giveInformation: 'להסביר על מהלך הדיכאון',
-  bookReview: 'לקבוע הערכה חוזרת תוך 2-4 שבועות',
-  followUpIfMissed: 'ליצור קשר אם לא יגיע',
-};
 
 /** What the player committed to. */
 export type Formulation = {

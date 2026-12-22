@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadCase } from '../src/content';
 import { availableChoices, initGame, reducer } from '../src/engine/reducer';
+// The debrief is stored as `Localized` pairs, not sentences: a saved game
+// has to open in either language. Rendering it is the screen's job, and
+// here it is this helper's.
+import { debriefNotes } from '../src/engine/assessment/scoring';
 import type { Action, GameState } from '../src/engine/types';
 
 const noa = loadCase('noa');
@@ -117,7 +121,7 @@ describe('formulation and grading', () => {
 
     expect(s.phase).toBe('debrief');
     expect(s.grade?.askedDirectly).toBe(false);
-    expect(s.grade?.notes[0]).toContain('לא שאלת');
+    expect(debriefNotes(s.grade!, 'he')[0]).toContain('לא שאלת');
     expect(s.grade?.disposition.missing).toContain('safetyPlan');
     expect(s.grade?.tier).toBe('elevated');
   });
@@ -140,7 +144,7 @@ describe('formulation and grading', () => {
     expect(s.grade?.ideation.delta).toBe(0);
     expect(s.grade?.disposition.missing).toEqual([]);
     expect(s.grade?.disposition.excessive).toEqual([]);
-    expect(s.grade?.notes.join(' ')).toContain('פרופורציונלית');
+    expect(debriefNotes(s.grade!, 'he').join(' ')).toContain('פרופורציונלית');
   });
 
   it('counts hospitalization here as over-escalation', () => {
@@ -148,6 +152,6 @@ describe('formulation and grading', () => {
     s = step(s, { type: 'SUBMIT_READ', severity: 'severe', ideation: 5, functioning: {} });
     s = step(s, { type: 'SUBMIT_DISPOSITION', disposition: ['hospitalization', 'restrictMeans'] });
     expect(s.grade?.disposition.excessive).toContain('hospitalization');
-    expect(s.grade?.notes.join(' ')).toContain('ניפחת');
+    expect(debriefNotes(s.grade!, 'he').join(' ')).toContain('ניפחת');
   });
 });

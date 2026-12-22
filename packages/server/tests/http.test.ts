@@ -36,6 +36,10 @@ import {
   isValidDeviceId,
 } from '../protocol';
 import { DAILY_CALL_LIMIT, MemoryQuotaStore, type QuotaStore, type QuotaVerdict } from '../quota';
+// A test may import across the boundary the engine may not: `protocol.test.ts`
+// says why. Here it is the error sentences, to prove the key the server sends
+// is a name the client can look up rather than a string nobody resolves.
+import { UI } from '../../engine/src/i18n/ui.strings';
 
 /**
  * The usage line is silenced here, not disabled.
@@ -53,11 +57,20 @@ beforeEach(() => {
 
 const DEVICE = 'a1b2c3d4-0000-4000-8000-000000000000';
 
-/** A classify body that passes every check, so a test can break one thing. */
+/**
+ * A classify body that passes every check, so a test can break one thing.
+ *
+ * `lang` and `role` are in here rather than in the tests that care, because
+ * every request needs both now: the server refuses a turn that does not say
+ * what language the player is reading or which room they are in. The tests
+ * that assert on that refusal pass `undefined` for one of them explicitly.
+ */
 function classifyBody(over: Record<string, unknown> = {}): string {
   return JSON.stringify({
     text: 'ספרי לי מה קורה בשינה שלך',
     choices: [{ id: 'na_sleep_probe', text: 'איך את ישנה?', technique: 'probe' }],
+    lang: 'he',
+    role: 'therapist',
     ...over,
   });
 }
@@ -66,6 +79,8 @@ function respondBody(over: Record<string, unknown> = {}): string {
   return JSON.stringify({
     authored: 'אני לא ישנה טוב',
     playerLine: 'ספרי לי על השינה',
+    lang: 'he',
+    role: 'therapist',
     ...over,
   });
 }
@@ -426,5 +441,209 @@ describe('the web-standard adapter', () => {
   it('lets a caller override the content type rather than silently ignoring it', async () => {
     const response = await toResponse({ status: 200, body: {}, headers: { 'x-quota-limit': '120' } });
     expect(response.headers.get('x-quota-limit')).toBe('120');
+  });
+});
+
+/**
+ * What the model is actually told.
+ *
+ * The two prompts are prose and a test cannot judge prose, but it can judge
+ * the three things about them that are mechanical and that a refactor
+ * breaks silently: which language they are written in, which language they
+ * ask for back, and what they call the two people in the room. Every one of
+ * those used to be a hard-coded Hebrew literal naming a therapist and a
+ * patient, in a game that now has four roles and two languages.
+ */
+describe('the language and the room reach the model', () => {
+  /** Everything the model was sent, flattened, because a prompt is both halves. */
+  function sent(): { system: string; user: string; whole: string } {
+    const request = parse.mock.calls[0]?.[0] as {
+      system: string;
+      messages: { content: string }[];
+    };
+    const system = request.system;
+    const user = request.messages[0]?.content ?? '';
+    return { system, user, whole: `${system}\n${user}` };
+  }
+
+  const HEBREW = /[\u0590-\u05FF]/;
+
+  it('classifies in Hebrew with the therapist and the patient named in Hebrew', async () => {
+    await call({ rawBody: classifyBody({ lang: 'he', lastPatientLine: 'אני עייפה' }) });
+    const { system, user } = sent();
+
+    // The frame is English on purpose (see the note in `classify.ts`), and
+    // it has to name the language the player is in and the language the
+    // reason comes back in, or the debrief arrives in the wrong one.
+    expect(system).toContain('Hebrew');
+    expect(system).not.toContain('English');
+    // The hedging vocabulary is the prompt's teeth, and it is language-specific.
+    expect(system).toContain('קצת');
+    // The turn itself is in the player's language, speakers included.
+    expect(user).toContain('מטפל');
+    expect(user).toContain('מטופל');
+  });
+
+  it('classifies in English with nothing Hebrew left in the prompt', async () => {
+    await call({
+      rawBody: classifyBody({
+        lang: 'en',
+        text: 'tell me how you have been sleeping',
+        // The menu is authored content, which the client resolves in the
+        // player's language before it posts: an English session sends
+        // English moves. A Hebrew move in an English request would be the
+        // client's bug, and this test would not be the place it showed up.
+        choices: [{ id: 'na_sleep_probe', text: 'How have you been sleeping?', technique: 'probe' }],
+      }),
+    });
+    const { system, user, whole } = sent();
+
+    expect(system).toContain('English');
+    expect(system).toContain('kind of');
+    expect(user).toContain('The therapist wrote');
+    // The whole point: an English player's prompt has no Hebrew in it at
+    // all, neither instruction nor example nor speaker label.
+    expect(whole).not.toMatch(HEBREW);
+  });
+
+  it('calls the two speakers what the role calls them, not "therapist"', async () => {
+    // A lesson is the case this was wrong for: the prompt said patient,
+    // every time, whatever the case was.
+    await call({ rawBody: classifyBody({ lang: 'en', role: 'teacher' }) });
+    const { system, user } = sent();
+
+    expect(system).toContain('teacher');
+    expect(system).toContain('student');
+    expect(system).not.toContain('patient');
+    expect(user).toContain('The teacher wrote');
+  });
+
+  it('rewords in Hebrew, labelling the transcript from the role', async () => {
+    parse.mockResolvedValue({ parsed_output: { text: 'השינה? היא לא באה בכלל' } });
+    await call({
+      route: 'respond',
+      rawBody: respondBody({
+        lang: 'he',
+        role: 'therapist',
+        history: [
+          { who: 'player', text: 'מה שלומך?' },
+          { who: 'person', text: 'בסדר' },
+          { who: 'narration', text: 'שקט' },
+        ],
+      }),
+    });
+    const { system, user } = sent();
+
+    expect(system).toMatch(HEBREW);
+    expect(user).toContain('מטפל: מה שלומך?');
+    expect(user).toContain('מטופל: בסדר');
+    // Narration is nobody, and a dash needs no translating.
+    expect(user).toContain('—: שקט');
+  });
+
+  it('rewords in English, in English, for the role that was asked for', async () => {
+    parse.mockResolvedValue({ parsed_output: { text: 'Sleep? It does not come at all' } });
+    await call({
+      route: 'respond',
+      rawBody: respondBody({
+        lang: 'en',
+        role: 'coach',
+        authored: 'I am not sleeping well',
+        playerLine: 'tell me about your sleep',
+        history: [
+          { who: 'player', text: 'How have you been?' },
+          { who: 'person', text: 'Fine' },
+        ],
+      }),
+    });
+    const { system, user, whole } = sent();
+
+    expect(system).not.toMatch(HEBREW);
+    expect(system).toContain('client');
+    expect(system).toContain('English');
+    expect(user).toContain('coach: How have you been?');
+    expect(user).toContain('client: Fine');
+    expect(whole).not.toMatch(HEBREW);
+  });
+
+  it('tells the model the gender in words rather than inflecting a noun', async () => {
+    // The old code appended a `ת` to the Hebrew for "patient", which is
+    // right for `מטופל` and wrong for `תלמיד`. This is the replacement.
+    parse.mockResolvedValue({ parsed_output: { text: 'כן' } });
+    await call({ route: 'respond', rawBody: respondBody({ voice: 'f' }) });
+    expect(sent().user).toContain('לשון נקבה');
+
+    parse.mockClear();
+    await call({ route: 'respond', rawBody: respondBody({ lang: 'en', voice: 'f' }) });
+    expect(sent().user).toContain('she');
+  });
+});
+
+describe('a request that does not say where it is from', () => {
+  /** `undefined` deletes the key, because `JSON.stringify` drops it. */
+  const without = (key: string) => classifyBody({ [key]: undefined });
+
+  it('is refused rather than given a language', async () => {
+    // The whole argument for requiring it: a defaulted `lang` is a Hebrew
+    // sentence arriving in an English session, which nobody sees until a
+    // player does. A 400 is seen on the client author's first run.
+    for (const rawBody of [without('lang'), classifyBody({ lang: 'fr' }), classifyBody({ lang: '' })]) {
+      const result = await call({ rawBody });
+      expect(result.status).toBe(400);
+      expect(result.body).toMatchObject({ error: 'bad_request' });
+    }
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it('is refused rather than given a role', async () => {
+    for (const rawBody of [without('role'), classifyBody({ role: 'therapsit' })]) {
+      const result = await call({ rawBody });
+      expect(result.status).toBe(400);
+    }
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it('says which field it was, in the log, where a client author will see it', async () => {
+    const logged: string[] = [];
+    await call({ rawBody: without('lang'), log: (m) => logged.push(m) });
+    await call({ rawBody: without('role'), log: (m) => logged.push(m) });
+    expect(logged.join('\n')).toContain('lang');
+    expect(logged.join('\n')).toContain('role');
+  });
+
+  it('refuses both endpoints the same way', async () => {
+    const result = await call({
+      route: 'respond',
+      rawBody: JSON.stringify({ authored: 'אני עייפה', playerLine: 'איך את?' }),
+    });
+    expect(result.status).toBe(400);
+    expect(parse).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a refusal says, in neither language', () => {
+  it('ships a code and a key, and no sentence', async () => {
+    // The server used to attach a Hebrew `message`. With two languages that
+    // would have to be two sentences kept in step with the apps' own copy,
+    // for prose the apps were already overriding, so it ships none.
+    const result = await call({ method: 'GET' });
+    expect(result.body).toMatchObject({ error: 'bad_method', uiKey: 'errServer' });
+    expect(result.body).not.toHaveProperty('message');
+  });
+
+  it('points a spent quota at the sentence about a spent quota', async () => {
+    const result = await call({ quota: new ScriptedQuota({ allowed: false, used: 121 }) });
+    expect(result.status).toBe(429);
+    expect(result.body).toMatchObject({ error: 'quota_exceeded', uiKey: 'errQuota' });
+  });
+
+  it('names a key the engine can actually resolve', async () => {
+    // `ErrorUiKey` is `Extract`ed from the engine's own `UiKey`, so this is
+    // a type error before it is a test failure. It is a test anyway because
+    // the value travels as a string over a wire, where types do not go.
+    const result = await call({ rawBody: 'x'.repeat(MAX_BODY_BYTES + 1) });
+    const { uiKey } = result.body as { uiKey: keyof typeof UI };
+    expect(uiKey).toBe('errTooLong');
+    expect(UI[uiKey]).toMatchObject({ he: expect.any(String), en: expect.any(String) });
   });
 });

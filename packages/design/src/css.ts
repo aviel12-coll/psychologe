@@ -2,6 +2,7 @@ import {
   THEMES,
   THEME_NAMES,
   DEFAULT_THEME,
+  LANG_STORAGE_KEY,
   THEME_STORAGE_KEY,
   buildScale,
   type Palette,
@@ -204,8 +205,20 @@ export function definedProperties(): Set<string> {
 export function bootScript(): string {
   const valid = JSON.stringify(THEME_NAMES);
   const key = JSON.stringify(THEME_STORAGE_KEY);
+  const langKey = JSON.stringify(LANG_STORAGE_KEY);
   return (
     `try{var t=localStorage.getItem(${key});` +
-    `if(${valid}.indexOf(t)>-1)document.documentElement.dataset.theme=t;}catch(e){}`
+    `if(${valid}.indexOf(t)>-1)document.documentElement.dataset.theme=t;` +
+    /*
+     * The language, for the same reason as the theme and more urgently.
+     * A theme applied after the first paint is a flash of the wrong
+     * colour. A direction applied after the first paint is the entire
+     * layout jumping from one side of the screen to the other, which is
+     * the single most noticeable thing a page can do wrong, and the index
+     * document is marked he/rtl because Hebrew is the default.
+     */
+    `var l=localStorage.getItem(${langKey});` +
+    `if(l==='he'||l==='en'){var d=document.documentElement;` +
+    `d.lang=l;d.dir=l==='he'?'rtl':'ltr';}}catch(e){}`
   );
 }

@@ -3,6 +3,9 @@ import type { Condition, Effect, Case, TechniqueId } from '../engine/types';
 import { roleOf } from '../engine/roles';
 import { TECHNIQUES } from '../engine/techniques';
 
+const localized = z.object({ he: z.string().min(1), en: z.string().min(1) });
+const text = z.union([z.string().min(1), localized]);
+
 /**
  * Content validation.
  *
@@ -70,7 +73,7 @@ const effect: z.ZodType<Effect> = z.lazy(() =>
       kind: z.literal('delayed'),
       afterSessions: z.number().int().positive(),
       effects: z.array(effect),
-      note: z.string().optional(),
+      note: text.optional(),
     }),
     z.object({
       kind: z.literal('probe'),
@@ -118,9 +121,19 @@ const next = z.union([
 const TECHNIQUE_IDS = Object.keys(TECHNIQUES) as [TechniqueId, ...TechniqueId[]];
 const technique = z.enum(TECHNIQUE_IDS);
 
+/**
+ * Authored prose: a bare string (Hebrew, the pre-bilingual form) or a pair.
+ *
+ * The union is permissive on purpose and the permissiveness is fenced: a
+ * bare string parses here, and `fullyLocalized` in the test suite refuses
+ * any shipped case that still has one. Tightening this to the pair alone
+ * would also reject every fixture in the tests, which build cases by hand
+ * and have nothing to say about language.
+ */
+
 const choice = z.object({
   id: z.string().min(1),
-  text: z.string().min(1),
+  text,
   technique,
   topic: z.string().optional(),
   requires: condition.optional(),
@@ -131,8 +144,8 @@ const choice = z.object({
 const node = z.object({
   id: z.string().min(1),
   speaker: z.enum(['person', 'narration']),
-  text: z.string().min(1),
-  variants: z.array(z.object({ when: condition, text: z.string().min(1) })).optional(),
+  text,
+  variants: z.array(z.object({ when: condition, text })).optional(),
   choices: z.array(choice),
 });
 
@@ -146,10 +159,10 @@ const vitals = z.object({
 export const caseSchema = z.object({
   id: z.string().min(1),
   role: z.enum(['therapist', 'teacher', 'coach', 'facilitator']).optional(),
-  name: z.string().min(1),
+  name: text,
   age: z.number().int().positive(),
-  presenting: z.string().min(1),
-  referral: z.string().min(1),
+  presenting: text,
+  referral: text,
   topics: z.array(z.string()),
   initialVitals: vitals,
   sessions: z
@@ -157,7 +170,7 @@ export const caseSchema = z.object({
       z.object({
         entryNode: z.string().min(1),
         turnBudget: z.number().int().positive(),
-        briefing: z.string().min(1),
+        briefing: text,
       }),
     )
     .min(1),

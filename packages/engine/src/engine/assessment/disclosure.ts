@@ -63,7 +63,7 @@ export function discloseItem(
 }
 
 /**
- * How far up the C-SSRS ladder the patient will go.
+ * How far up the ideation ladder the patient will go.
  *
  * Rounds down, not to nearest: someone deciding how much to admit stops at
  * the level below rather than overshooting into something they did not say.

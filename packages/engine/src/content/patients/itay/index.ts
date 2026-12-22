@@ -26,10 +26,16 @@ import { session6 } from './session6';
  */
 export const itay: Case = {
   id: 'itay',
-  name: 'איתי',
+  name: { he: 'איתי', en: 'Itay' },
   age: 29,
-  presenting: 'התקף חרדה ראשון, באמצע ישיבת צוות',
-  referral: 'הופנה על ידי רופא המשפחה. בדיקות לב תקינות.',
+  presenting: {
+    he: 'התקף חרדה ראשון, באמצע ישיבת צוות',
+    en: 'First panic attack, in the middle of a team meeting',
+  },
+  referral: {
+    he: 'הופנה על ידי רופא המשפחה. בדיקות לב תקינות.',
+    en: 'Referred by his family doctor. Cardiac workup came back clean.',
+  },
   topics: ['work', 'father', 'shame', 'avoidance'],
 
   // Comes in guarded but not hostile, and not especially distressed today:
@@ -40,38 +46,56 @@ export const itay: Case = {
     {
       entryNode: 's1_open',
       turnBudget: 6,
-      briefing:
-        'פגישה ראשונה. גבר בן 29, מהנדס תוכנה. הגיע אחרי התקף חרדה בעבודה. ' +
-        'בטלפון הוא אמר שלוש פעמים שזה "כנראה כלום".',
+      briefing: {
+        he:
+          'פגישה ראשונה. גבר בן 29, מהנדס תוכנה. הגיע אחרי התקף חרדה בעבודה. ' +
+          'בטלפון הוא אמר שלוש פעמים שזה "כנראה כלום".',
+        en:
+          'First session. Male, 29, software engineer. Came in after a panic attack at ' +
+          'work. On the phone he said three separate times that it was "probably nothing".',
+      },
     },
     {
       entryNode: 's2_open',
       turnBudget: 6,
-      briefing: 'פגישה שנייה. עבר שבוע.',
+      briefing: { he: 'פגישה שנייה. עבר שבוע.', en: 'Second session. A week has passed.' },
     },
     {
       entryNode: 's3_open',
       turnBudget: 7,
-      briefing:
-        'פגישה שלישית. אם בנית מספיק קשר, הכלים החדים נפתחים היום. אם לא — ' +
-        'יש דרך רכה יותר שמגיעה פחות עמוק.',
+      briefing: {
+        he:
+          'פגישה שלישית. אם בנית מספיק קשר, הכלים החדים נפתחים היום. אם לא — ' +
+          'יש דרך רכה יותר שמגיעה פחות עמוק.',
+        en:
+          'Third session. If you have built enough of a bond, the sharper tools open up ' +
+          'today. If you have not, there is a gentler route that does not reach as deep.',
+      },
     },
     {
       entryNode: 's4_open',
       turnBudget: 7,
-      briefing: 'פגישה רביעית. אביו מגיע לביקור בחודש הבא.',
+      briefing: {
+        he: 'פגישה רביעית. אביו מגיע לביקור בחודש הבא.',
+        en: 'Fourth session. His father is coming to visit next month.',
+      },
     },
     {
       entryNode: 's5_open',
       turnBudget: 8,
-      briefing:
-        'פגישה חמישית. משהו אמיתי על הפרק השבוע — החלטה שהוא צריך לקבל לפני ' +
-        'יום חמישי.',
+      briefing: {
+        he:
+          'פגישה חמישית. משהו אמיתי על הפרק השבוע — החלטה שהוא צריך לקבל לפני ' +
+          'יום חמישי.',
+        en:
+          'Fifth session. Something real is on the table this week: a decision he has to ' +
+          'make before Thursday.',
+      },
     },
     {
       entryNode: 's6_open',
       turnBudget: 7,
-      briefing: 'פגישה שישית. סוף הקשת הנוכחית.',
+      briefing: { he: 'פגישה שישית. סוף הקשת הנוכחית.', en: 'Sixth session. The end of the current arc.' },
     },
   ],
 

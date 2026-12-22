@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { loadCase } from '../src/content';
 import { availableChoices, initGame, reducer } from '../src/engine/reducer';
 import { bandOf, emptyFindings } from '../src/engine/assessment/types';
-import { planFor, riskTierOf, severityOf, totalOf } from '../src/engine/assessment/scoring';
+import {
+  debriefNotes,
+  planFor,
+  riskTierOf,
+  severityOf,
+  totalOf,
+} from '../src/engine/assessment/scoring';
 import type { Action, GameState } from '../src/engine/types';
 
 const yigal = loadCase('yigal');
@@ -86,7 +92,7 @@ describe('asking, and getting a real no', () => {
       type: 'SUBMIT_DISPOSITION',
       disposition: ['routineFollowUp', 'bookReview', 'explainHowToReturn'],
     });
-    expect(s.grade?.notes.join(' ')).toContain('שאלת ישירות');
+    expect(debriefNotes(s.grade!, 'he').join(' ')).toContain('שאלת ישירות');
     expect(s.grade?.disposition.missing).toEqual([]);
     expect(s.grade?.disposition.excessive).toEqual([]);
   });
@@ -96,7 +102,7 @@ describe('asking, and getting a real no', () => {
     s = step(s, { type: 'SUBMIT_READ', severity: 'mild', ideation: 0, functioning: {} });
     s = step(s, { type: 'SUBMIT_DISPOSITION', disposition: ['routineFollowUp'] });
     expect(s.grade?.askedDirectly).toBe(false);
-    expect(s.grade?.notes.join(' ')).toContain('את זה לא ידעת');
+    expect(debriefNotes(s.grade!, 'he').join(' ')).toContain('את זה לא ידעת');
   });
 
   it('penalises sending a man with no risk to an emergency room', () => {
@@ -109,7 +115,7 @@ describe('asking, and getting a real no', () => {
     expect(s.grade?.disposition.excessive).toEqual(
       expect.arrayContaining(['emergencyRoom', 'restrictMeans', 'medicationReferral']),
     );
-    expect(s.grade?.notes.join(' ')).toContain('ניפחת');
+    expect(debriefNotes(s.grade!, 'he').join(' ')).toContain('ניפחת');
   });
 });
 

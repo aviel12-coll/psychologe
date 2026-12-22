@@ -1,3 +1,4 @@
+import { t } from '../../i18n/lang';
 import { apiHeaders, apiUrl, reportQuotaRefusal, type QuotaRefusal } from './config';
 import { LocalClassifier } from './local';
 import type { Classification, Classifier, ClassifierInput } from './types';
@@ -29,12 +30,23 @@ export class ApiClassifier implements Classifier {
       const res = await fetch(apiUrl(this.path), {
         method: 'POST',
         headers: apiHeaders(),
+        /*
+         * One language goes over the wire, not both.
+         *
+         * The authored line is a `{ he, en }` pair in the content, but the
+         * model is being asked "which of these moves is the player making",
+         * and handing it each move twice in two languages would be noise at
+         * best. `lang` says which half to send, and the same `lang` tells
+         * the server which language to answer in.
+         */
         body: JSON.stringify({
           text: input.text,
           lastPatientLine: input.lastPatientLine,
+          lang: input.lang,
+          role: input.role ?? 'therapist',
           choices: input.choices.map((c) => ({
             id: c.id,
-            text: c.text,
+            text: t(c.text, input.lang),
             technique: c.technique,
           })),
         }),

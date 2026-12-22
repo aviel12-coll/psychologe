@@ -4,6 +4,8 @@ import { grade } from './assessment/scoring';
 import { evaluate } from './conditions';
 import { applyDelta, applyEffects, fireDueEffects } from './effects';
 import { pickWeighted } from './rng';
+import type { Localized, Text } from '../i18n/lang';
+import { roleOf } from './roles';
 import { summarize } from './signals';
 import { resolveTechnique } from './techniques';
 import { SCHEMA_VERSION } from './types';
@@ -76,8 +78,22 @@ export function currentNode(state: GameState, c: Case): DialogueNode | null {
   return c.nodes[state.nodeId] ?? null;
 }
 
-/** Resolve the node's text against state: this is how one node serves many runs. */
-export function nodeText(node: DialogueNode, state: GameState): string {
+/** The line between one hour and the next, in both languages. */
+function sessionDivider(c: Case, sessionIndex: number): Localized {
+  if (isAssessment(c)) return { he: '— אינטייק —', en: '— Intake —' };
+  const word = roleOf(c.role).meeting;
+  const n = sessionIndex + 1;
+  return { he: `— ${word.he} ${n} —`, en: `— ${word.en} ${n} —` };
+}
+
+/**
+ * Resolve the node's text against state: this is how one node serves many runs.
+ *
+ * Returns authored `Text`, not a sentence. The language is chosen at the
+ * screen, never here: the reducer must stay language-free or a save written
+ * in one language would reopen in it.
+ */
+export function nodeText(node: DialogueNode, state: GameState): Text {
   const variant = node.variants?.find((v) => evaluate(v.when, state));
   return variant ? variant.text : node.text;
 }
@@ -143,7 +159,12 @@ function performChoice(
   state: GameState,
   c: Case,
   choice: Choice,
-  spoken: string,
+  /**
+   * What goes in the transcript: the authored button when they pressed one,
+   * a plain string of their own words when they typed. Authored text stays
+   * authored, so that switching language repaints the record too.
+   */
+  spoken: Text,
   extra?: VitalsDelta,
 ): GameState {
   let next: GameState = {
@@ -241,7 +262,7 @@ function closeSession(state: GameState, c: Case): GameState {
     };
   }
 
-  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals, c.voice)];
+  const notes = [...state.sessionNotes, ...summarize(state.sessionStartVitals, state.vitals, c.voice ?? 'm')];
   const nextIndex = state.sessionIndex + 1;
 
   const droppedOut = state.vitals.alliance <= DROPOUT_ALLIANCE;
@@ -255,7 +276,16 @@ function closeSession(state: GameState, c: Case): GameState {
     sessionIndex: nextIndex,
     history: [...state.history, record],
     sessionNotes: droppedOut
-      ? [...notes, 'הוא לא קבע פגישה נוספת. התיק נשאר פתוח.']
+      ? [
+          ...notes,
+          // A pair, not a sentence, like every other note. It was a bare
+          // Hebrew string and only a dropout reached it, which is how it
+          // would have survived a translation pass unnoticed.
+          {
+            he: 'הוא לא קבע פגישה נוספת. התיק נשאר פתוח.',
+            en: 'He did not book another appointment. The file stays open.',
+          },
+        ]
       : notes,
   };
 }
@@ -284,7 +314,17 @@ export function reducer(state: GameState, action: Action, c: Case): GameState {
           ...state.transcript,
           {
             who: 'narration' as const,
-            text: isAssessment(c) ? '— אינטייק —' : `— פגישה ${state.sessionIndex + 1} —`,
+            /*
+             * Written as a pair rather than a sentence, like everything
+             * else the reducer puts in the transcript. It was a rendered
+             * string and `i18n.test.ts` caught it on its first run: a
+             * player who switched language mid-arc would have kept a row
+             * of Hebrew dividers through an English transcript.
+             *
+             * It names the hour with the role's own word, so a teacher's
+             * second lesson says lesson and not session.
+             */
+            text: sessionDivider(c, state.sessionIndex),
           },
         ],
       };
@@ -366,6 +406,7 @@ export function reducer(state: GameState, action: Action, c: Case): GameState {
           state.findings,
           { ...state.read, disposition: action.disposition },
           state.allianceAtAssessment ?? state.vitals.alliance,
+          c.voice ?? 'm',
         ),
       };
     }

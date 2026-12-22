@@ -129,7 +129,7 @@ describe('the figure says no more than the caption beside it', () => {
             const vitals = { alliance, distress, insight, defenses };
             const pose = readPose(vitals);
             if (speaking(pose).length === 0) continue;
-            const signals = readSignals(stateWith(vitals), 'm');
+            const signals = readSignals(stateWith(vitals), 'm', 'he');
             expect(signals.length, JSON.stringify(vitals)).toBeGreaterThan(0);
           }
         }
@@ -140,7 +140,7 @@ describe('the figure says no more than the caption beside it', () => {
   it('agrees with the caption about the coat', () => {
     for (const alliance of EDGES) {
       const vitals = V({ alliance });
-      const saidSo = readSignals(stateWith(vitals), 'm').some((s) => s.text.includes('מעיל'));
+      const saidSo = readSignals(stateWith(vitals), 'm', 'he').some((s) => s.text.includes('מעיל'));
       expect(readPose(vitals).coat).toBe(saidSo);
     }
   });
@@ -148,7 +148,7 @@ describe('the figure says no more than the caption beside it', () => {
   it('agrees with the caption about the ring', () => {
     for (const distress of EDGES) {
       const vitals = V({ distress });
-      const saidSo = readSignals(stateWith(vitals), 'm').some((s) => s.text.includes('טבעת'));
+      const saidSo = readSignals(stateWith(vitals), 'm', 'he').some((s) => s.text.includes('טבעת'));
       expect(readPose(vitals).hands === 'ring').toBe(saidSo);
     }
   });
@@ -156,7 +156,7 @@ describe('the figure says no more than the caption beside it', () => {
   it('agrees with the caption about the breath', () => {
     for (const distress of EDGES) {
       const vitals = V({ distress });
-      const saidSo = readSignals(stateWith(vitals), 'm').some((s) => s.text.includes('נושם רדוד'));
+      const saidSo = readSignals(stateWith(vitals), 'm', 'he').some((s) => s.text.includes('נושם רדוד'));
       expect(readPose(vitals).breath === 'shallow').toBe(saidSo);
     }
   });

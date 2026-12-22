@@ -1,3 +1,5 @@
+import type { Lang, Localized } from '../i18n/lang';
+import { t } from '../i18n/lang';
 import { all, atLeast, atMost, vital } from './conditions';
 import { evaluate } from './conditions';
 import type { Condition, GameState, TechniqueId, VitalsDelta } from './types';
@@ -18,8 +20,10 @@ import type { Condition, GameState, TechniqueId, VitalsDelta } from './types';
  */
 export type TechniqueProfile = {
   id: TechniqueId;
-  label: string;
-  blurb: string;
+  /** The move's name on the button. */
+  label: Localized;
+  /** One line under it: what playing it actually means. */
+  blurb: Localized;
   base: VitalsDelta;
   modifiers: { when: Condition; delta: VitalsDelta; replace?: boolean }[];
   /** 0..1: how fast repeated use within the window loses value. */
@@ -53,8 +57,8 @@ const defenses = vital('defenses');
 export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
   reflection: {
     id: 'reflection',
-    label: 'שיקוף',
-    blurb: 'להחזיר למטופל את מה שאמר, במילים שלו.',
+    label: { he: 'שיקוף', en: 'Reflection' },
+    blurb: { he: 'להחזיר למטופל את מה שאמר, במילים שלו.', en: 'Give back what they said, in their own words.' },
     base: { alliance: 4, defenses: -3, distress: -2 },
     modifiers: [
       // Safe, but it buys nothing once rapport is already there: the cost of
@@ -66,8 +70,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   validation: {
     id: 'validation',
-    label: 'תיקוף',
-    blurb: 'להכיר ברגש כלגיטימי ומובן.',
+    label: { he: 'תיקוף', en: 'Validation' },
+    blurb: { he: 'להכיר ברגש כלגיטימי ומובן.', en: 'Name the feeling as legitimate and understandable.' },
     base: { alliance: 5, distress: -6, defenses: -4 },
     modifiers: [{ when: atLeast(alliance, 80), delta: { alliance: -3 } }],
     fatigue: 0.35,
@@ -75,8 +79,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   openQuestion: {
     id: 'openQuestion',
-    label: 'שאלה פתוחה',
-    blurb: 'להזמין את המטופל להרחיב.',
+    label: { he: 'שאלה פתוחה', en: 'Open question' },
+    blurb: { he: 'להזמין את המטופל להרחיב.', en: 'Invite them to say more.' },
     base: { insight: 3, distress: 3, defenses: 2 },
     modifiers: [
       { when: atLeast(alliance, 55), delta: { insight: 4, defenses: -4, distress: -2 } },
@@ -87,8 +91,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   psychoeducation: {
     id: 'psychoeducation',
-    label: 'פסיכואדוקציה',
-    blurb: 'להסביר מה קורה לו, במונחים מקצועיים נגישים.',
+    label: { he: 'פסיכואדוקציה', en: 'Psychoeducation' },
+    blurb: { he: 'להסביר מה קורה לו, במונחים מקצועיים נגישים.', en: 'Explain what is happening to them, in plain professional terms.' },
     base: { insight: 5, distress: -4, alliance: 1, defenses: -1 },
     modifiers: [
       // Explaining the nervous system to someone mid-panic reads as not
@@ -104,8 +108,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   interpretation: {
     id: 'interpretation',
-    label: 'פרשנות',
-    blurb: 'להציע קשר שהמטופל עוד לא עשה בעצמו.',
+    label: { he: 'פרשנות', en: 'Interpretation' },
+    blurb: { he: 'להציע קשר שהמטופל עוד לא עשה בעצמו.', en: 'Offer a connection they have not made themselves yet.' },
     base: { insight: 8, defenses: 5, distress: 4 },
     modifiers: [
       {
@@ -120,8 +124,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   confrontation: {
     id: 'confrontation',
-    label: 'עימות',
-    blurb: 'להצביע על סתירה בין מה שהוא אומר למה שהוא עושה.',
+    label: { he: 'עימות', en: 'Confrontation' },
+    blurb: { he: 'להצביע על סתירה בין מה שהוא אומר למה שהוא עושה.', en: 'Point at the gap between what he says and what he does.' },
     base: { insight: 10, defenses: 10, distress: 8, alliance: -4 },
     modifiers: [
       {
@@ -136,8 +140,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   silence: {
     id: 'silence',
-    label: 'שתיקה',
-    blurb: 'לא למלא את החלל. לתת לו לעבוד.',
+    label: { he: 'שתיקה', en: 'Silence' },
+    blurb: { he: 'לא למלא את החלל. לתת לו לעבוד.', en: 'Do not fill the gap. Let it do the work.' },
     base: { distress: 4, insight: 2, defenses: -2 },
     modifiers: [
       { when: atLeast(alliance, 65), delta: { alliance: 3, insight: 4 } },
@@ -148,8 +152,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   boundary: {
     id: 'boundary',
-    label: 'הצבת גבול',
-    blurb: 'להגיד בבירור מה אפשר ומה לא, בלי להתנצל.',
+    label: { he: 'הצבת גבול', en: 'Holding the frame' },
+    blurb: { he: 'להגיד בבירור מה אפשר ומה לא, בלי להתנצל.', en: 'Say plainly what is and is not possible, without apologising.' },
     base: { alliance: -3, defenses: 4, insight: 3 },
     modifiers: [
       // When the patient is testing the frame, holding it is the alliance
@@ -189,8 +193,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   elicit: {
     id: 'elicit',
-    label: 'הזמנה להסביר',
-    blurb: 'לבקש ממנו להראות איך הוא הגיע לזה, לפני שאתה מתקן.',
+    label: { he: 'הזמנה להסביר', en: 'Ask him to explain' },
+    blurb: { he: 'לבקש ממנו להראות איך הוא הגיע לזה, לפני שאתה מתקן.', en: 'Get him to show how he got there, before you correct anything.' },
     base: { insight: 5, defenses: -2, alliance: 2 },
     modifiers: [
       // A student who is sure you think they are stupid hears "show me your
@@ -203,8 +207,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   probeReasoning: {
     id: 'probeReasoning',
-    label: 'חקירת הנמקה',
-    blurb: 'לשאול למה דווקא שם, על הצעד שהוא עשה ולא על התשובה.',
+    label: { he: 'חקירת הנמקה', en: 'Probe the reasoning' },
+    blurb: { he: 'לשאול למה דווקא שם, על הצעד שהוא עשה ולא על התשובה.', en: 'Ask why that step, not whether the answer is right.' },
     base: { insight: 6, distress: 3, defenses: 1 },
     modifiers: [
       { when: atLeast(alliance, 55), delta: { insight: 3, distress: -3, defenses: -3 } },
@@ -217,8 +221,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   revoice: {
     id: 'revoice',
-    label: 'ניסוח מחדש',
-    blurb: 'להחזיר את מה שאמר במילים מדויקות יותר, ולהשאיר את זה שלו.',
+    label: { he: 'ניסוח מחדש', en: 'Revoice' },
+    blurb: { he: 'להחזיר את מה שאמר במילים מדויקות יותר, ולהשאיר את זה שלו.', en: 'Give back what he said in sharper words, and leave it his.' },
     base: { alliance: 4, insight: 3, defenses: -3 },
     modifiers: [
       // The move's whole value is that the idea stays the student's. Used on
@@ -231,8 +235,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   scaffold: {
     id: 'scaffold',
-    label: 'פיגום',
-    blurb: 'לתת את הצעד החסר, לא את התשובה.',
+    label: { he: 'פיגום', en: 'Scaffold' },
+    blurb: { he: 'לתת את הצעד החסר, לא את התשובה.', en: 'Hand him the missing step, not the answer.' },
     base: { insight: 6, distress: -5, defenses: -2 },
     modifiers: [
       // Handed to someone who was already nearly there, it takes the
@@ -245,8 +249,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   checkUnderstanding: {
     id: 'checkUnderstanding',
-    label: 'בדיקת הבנה',
-    blurb: 'לבקש ממנו להסביר בחזרה, במקום לשאול אם הבין.',
+    label: { he: 'בדיקת הבנה', en: 'Check understanding' },
+    blurb: { he: 'לבקש ממנו להסביר בחזרה, במקום לשאול אם הבין.', en: 'Ask him to explain it back, instead of asking whether he understood.' },
     base: { insight: 4, defenses: 2, distress: 2 },
     modifiers: [
       // The point of the move is that it can fail. Asked of a student who
@@ -262,8 +266,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   goalFrame: {
     id: 'goalFrame',
-    label: 'מיקוד במטרה',
-    blurb: 'לשאול מה הוא רוצה שיהיה שונה, ולהישאר שם.',
+    label: { he: 'מיקוד במטרה', en: 'Frame the goal' },
+    blurb: { he: 'לשאול מה הוא רוצה שיהיה שונה, ולהישאר שם.', en: 'Ask what he wants to be different, and stay there.' },
     base: { insight: 4, distress: -3, alliance: 2 },
     modifiers: [
       // Steering someone towards an outcome while they are still describing
@@ -276,8 +280,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   challenge: {
     id: 'challenge',
-    label: 'אתגור',
-    blurb: 'לשים מול העיניים את הפער בין מה שהוא אומר למה שהוא עושה.',
+    label: { he: 'אתגור', en: 'Challenge' },
+    blurb: { he: 'לשים מול העיניים את הפער בין מה שהוא אומר למה שהוא עושה.', en: 'Put the gap between what he says and what he does in front of him.' },
     base: { insight: 8, alliance: -4, defenses: 4 },
     modifiers: [
       { when: atLeast(alliance, 70), delta: { alliance: 4, defenses: -8, insight: 4 } },
@@ -288,8 +292,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   commitment: {
     id: 'commitment',
-    label: 'מחויבות לצעד',
-    blurb: 'לסגור על דבר אחד שהוא עושה עד הפעם הבאה.',
+    label: { he: 'מחויבות לצעד', en: 'Commit to a step' },
+    blurb: { he: 'לסגור על דבר אחד שהוא עושה עד הפעם הבאה.', en: 'Settle on one thing he does before next time.' },
     base: { insight: 3, alliance: 3, distress: -2 },
     modifiers: [
       // Asked for before anything has been worked out, it produces a
@@ -303,8 +307,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   invite: {
     id: 'invite',
-    label: 'הזמנת קול',
-    blurb: 'לפנות למי שלא דיבר, בלי להעמיד אותו.',
+    label: { he: 'הזמנת קול', en: 'Invite a voice' },
+    blurb: { he: 'לפנות למי שלא דיבר, בלי להעמיד אותו.', en: 'Turn to the one who has not spoken, without putting them on the spot.' },
     base: { alliance: 5, insight: 3, defenses: -3 },
     modifiers: [
       // Turning to someone who is not ready, in front of everyone, is the
@@ -316,8 +320,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   surfaceConflict: {
     id: 'surfaceConflict',
-    label: 'הצפת מחלוקת',
-    blurb: 'להגיד בקול שיש כאן שתי עמדות, במקום להחליק.',
+    label: { he: 'הצפת מחלוקת', en: 'Name the disagreement' },
+    blurb: { he: 'להגיד בקול שיש כאן שתי עמדות, במקום להחליק.', en: 'Say out loud that there are two positions here, instead of smoothing it over.' },
     base: { insight: 7, distress: 5, alliance: -2 },
     modifiers: [
       { when: atLeast(alliance, 65), delta: { alliance: 5, distress: -4, defenses: -5 } },
@@ -328,8 +332,8 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
 
   commonGround: {
     id: 'commonGround',
-    label: 'סימון מה משותף',
-    blurb: 'לומר מה כולם כבר מסכימים עליו, ולבנות משם.',
+    label: { he: 'סימון מה משותף', en: 'Name the common ground' },
+    blurb: { he: 'לומר מה כולם כבר מסכימים עליו, ולבנות משם.', en: 'Say what everyone already agrees on, and build from there.' },
     base: { alliance: 5, distress: -4, defenses: -3 },
     modifiers: [
       // Reaching for what everyone agrees on while the disagreement is live
@@ -396,6 +400,10 @@ export function resolveTechnique(id: TechniqueId, state: GameState): VitalsDelta
   return scale(delta, 1); // normalize rounding
 }
 
-export function techniqueLabel(id: TechniqueId): string {
-  return TECHNIQUES[id].label;
+export function techniqueLabel(id: TechniqueId, lang: Lang): string {
+  return t(TECHNIQUES[id].label, lang);
+}
+
+export function techniqueBlurb(id: TechniqueId, lang: Lang): string {
+  return t(TECHNIQUES[id].blurb, lang);
 }

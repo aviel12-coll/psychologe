@@ -99,11 +99,17 @@ export function apiHeaders(): Record<string, string> {
 /**
  * What the server said when it refused on quota grounds.
  *
- * `message` is Hebrew and ready to show; an app with its own copy should
- * prefer its own.
+ * It used to carry `message`, a Hebrew sentence the server wrote. Two
+ * languages is what killed that: the server would have had to ship both
+ * halves of every sentence and keep them in step with the apps' own copy.
+ * So it names a key into the engine's `UI` table instead, and whoever is
+ * drawing the screen resolves it in the language that screen is in. That
+ * also means a refusal shown before a language switch says the right thing
+ * after it, which a stored sentence could not.
  */
 export type QuotaRefusal = {
-  message: string;
+  /** The sentence to show, as a key into `UI`. */
+  uiKey: ErrorUiKey;
   /** Calls allowed per day, if the server said. */
   limit?: number;
   /** ISO timestamp of the next reset, if the server said. */
@@ -125,13 +131,29 @@ export function onQuotaExceeded(listener: QuotaListener): () => void {
   return () => quotaListeners.delete(listener);
 }
 
+/**
+ * The `UI` keys a refusal is allowed to name.
+ *
+ * Narrow on purpose, and checked below: the key arrives over the network,
+ * so an unrecognised one is treated as a generic server problem rather than
+ * used to index `UI`. A server that shipped a typo would otherwise put
+ * `undefined` on a player's screen.
+ */
+export type ErrorUiKey = 'errNetwork' | 'errServer' | 'errQuota' | 'errTooLong';
+
+const ERROR_UI_KEYS: ErrorUiKey[] = ['errNetwork', 'errServer', 'errQuota', 'errTooLong'];
+
+function asErrorKey(value: unknown): ErrorUiKey | null {
+  return ERROR_UI_KEYS.includes(value as ErrorUiKey) ? (value as ErrorUiKey) : null;
+}
+
 /** Called by the API clients when the server answers 429. */
 export async function reportQuotaRefusal(response: Response): Promise<QuotaRefusal> {
-  let refusal: QuotaRefusal = { message: 'נגמרה המכסה היומית.' };
+  let refusal: QuotaRefusal = { uiKey: 'errQuota' };
   try {
-    const body = (await response.json()) as Partial<QuotaRefusal> & { message?: string };
+    const body = (await response.json()) as { uiKey?: unknown; limit?: unknown; resetAt?: unknown };
     refusal = {
-      message: body.message || refusal.message,
+      uiKey: asErrorKey(body.uiKey) ?? 'errQuota',
       limit: typeof body.limit === 'number' ? body.limit : undefined,
       resetAt: typeof body.resetAt === 'string' ? body.resetAt : undefined,
     };

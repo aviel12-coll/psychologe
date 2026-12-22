@@ -1,4 +1,13 @@
 /**
+ * Declared here rather than imported from the engine's i18n module, because
+ * `packages/design` must not depend on `packages/engine`: the design package
+ * is the bottom of the stack and both apps and the engine read it. Two words
+ * duplicated is the cheaper side of that trade, and the shape is checked by
+ * use at every call site.
+ */
+type Localized = { he: string; en: string };
+
+/**
  * The design registry: every look the app can wear, and the line between
  * what a look may change and what it may not.
  *
@@ -170,9 +179,9 @@ export type Elevation = 'hairline' | 'shadow';
 export type ThemeDefinition = {
   id: ThemeName;
   /** Shown in the picker. */
-  label: string;
+  label: Localized;
   /** One line under the label, in the picker. */
-  note: string;
+  note: Localized;
   light: Palette;
   dark: Palette;
   sizes: TypeSizes;
@@ -235,8 +244,11 @@ export function buildScale(sizes: TypeSizes): TypeScale {
  */
 const room: ThemeDefinition = {
   id: 'room',
-  label: 'חדר שקט',
-  note: 'ניטרלים חמים, קווי שיער, בלי צללים.',
+  label: { he: 'חדר שקט', en: 'Quiet room' },
+  note: {
+    he: 'ניטרלים חמים, קווי שיער, בלי צללים.',
+    en: 'Warm neutrals, hairline rules, no shadows.',
+  },
 
   light: {
     bg: '#f7f5f2',
@@ -328,8 +340,11 @@ const room: ThemeDefinition = {
  */
 const wellness: ThemeDefinition = {
   id: 'wellness',
-  label: 'סגול רך',
-  note: 'פלטת wellness, פינות מעוגלות, כרטיסים עם צל.',
+  label: { he: 'סגול רך', en: 'Soft violet' },
+  note: {
+    he: 'פלטת wellness, פינות מעוגלות, כרטיסים עם צל.',
+    en: 'A wellness palette, rounded corners, cards with a shadow.',
+  },
 
   light: {
     bg: '#f8f7fc',
@@ -432,6 +447,16 @@ export const DEFAULT_THEME: ThemeName = 'room';
  * That is the same failure this whole package exists to make impossible,
  * at a smaller scale.
  */
+/**
+ * Where the chosen language is kept.
+ *
+ * It lives beside the theme key, in the design package, for one reason: the
+ * boot script in `css.ts` reads it before React exists and the app reads it
+ * after, and those two cannot be allowed to disagree about a string. It is
+ * the same argument the theme key is already here for.
+ */
+export const LANG_STORAGE_KEY = 'therapy-sim:lang';
+
 export const THEME_STORAGE_KEY = 'therapy-sim:theme';
 
 export type Scheme = 'light' | 'dark';

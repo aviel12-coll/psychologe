@@ -1,4 +1,14 @@
+import type { Lang, Text } from '../../i18n/lang';
+import { tAll } from '../../i18n/lang';
 import { discloseIdeation, SENSITIVITY } from './disclosure';
+import {
+  calledIdeationHigh,
+  calledIdeationLow,
+  coveredOfNine,
+  DEBRIEF_LINES,
+  forVoice,
+} from './scoring.strings';
+import type { Voice } from '../signals';
 import { bandOf, FUNCTION_DOMAINS, PHQ9_ITEMS } from './types';
 import type {
   ClinicalTruth,
@@ -18,6 +28,13 @@ import type {
  * on whether you asked, whether your reading matched what was there, and
  * whether what you did was proportionate: the outcome is mostly not yours to
  * control, and grading it would teach the wrong lesson.
+ *
+ * Every sentence this file used to hold now lives in `scoring.strings.ts`,
+ * in both languages, and the thresholds stayed here. That is the same split
+ * `signals.ts` and `review.ts` made, and for the same reason: which band a
+ * number falls into is a balance decision and gets argued about in code,
+ * while what that band is called is prose and gets argued about in a table.
+ * Not one threshold, band or rule changed when the sentences moved.
  */
 
 /* ------------------------------------------------- severity, both axes */
@@ -76,12 +93,10 @@ export function riskTierOf(truth: ClinicalTruth): RiskTier {
   return 'none';
 }
 
-export const TIER_LABEL: Record<RiskTier, string> = {
-  none: 'ללא סיכון אובדני',
-  present: 'סיכון קיים, לא מיידי',
-  elevated: 'סיכון מוגבר',
-  acute: 'סיכון אקוטי',
-};
+/** Re-exported for the same reason the labels in `types.ts` are: the
+ *  sentence lives with the other sentences, and a screen should not have to
+ *  know that. A `Localized` pair now, so read it with `t(TIER_LABEL[tier], lang)`. */
+export { TIER_LABEL } from './scoring.strings';
 
 type Plan = { required: DispositionId[]; acceptable: DispositionId[]; excessive: DispositionId[] };
 
@@ -196,14 +211,48 @@ export type AssessmentGrade = {
     unasked: FunctionDomain[];
   };
   tier: RiskTier;
-  notes: string[];
+  /**
+   * The debrief, unrendered.
+   *
+   * `Text` and not `string`, because this is stored in `GameState` and a
+   * saved game must open in either language: the rule the whole i18n module
+   * exists for is that state never holds a rendered sentence. `grade` only
+   * ever writes `Localized` pairs; the looser `Text` is here for the saves
+   * written before this change, whose notes are bare Hebrew strings and
+   * which `t` resolves without a migration. Resolve with `debriefNotes`.
+   */
+  notes: Text[];
 };
+
+/**
+ * The debrief in one language, for a screen.
+ *
+ * `grade` itself takes no `lang`, which is the one place this directory
+ * departs from "a function that produces player-facing prose takes a
+ * language". It does not produce prose for a screen: it produces the
+ * verdict that goes into `GameState`, and the reducer that calls it has no
+ * business knowing what the player is reading. The rendering happens here,
+ * at the screen, which is also what lets the language switch mid-debrief
+ * redraw the same grade in the other language.
+ */
+export function debriefNotes(grade: AssessmentGrade, lang: Lang): string[] {
+  return tAll(grade.notes, lang);
+}
 
 export function grade(
   truth: ClinicalTruth,
   findings: Findings,
   formulation: Formulation,
   allianceAtAssessment: number,
+  /**
+   * The person's grammatical gender.
+   *
+   * Three of the debrief lines talk about them rather than to the player,
+   * and Hebrew cannot say that without picking. It was not a parameter
+   * while the only assessment case was a woman; Yigal is the second, and
+   * his debrief read as hers.
+   */
+  voice: Voice = 'm',
 ): AssessmentGrade {
   const probed = PHQ9_ITEMS.filter((i) => findings.phq9[i] !== undefined).length;
   const actualBand = severityOf(truth);
@@ -225,71 +274,57 @@ export function grade(
     unasked: FUNCTION_DOMAINS.filter((d) => findings.functioning[d] === undefined),
   };
 
-  const notes: string[] = [];
+  const notes: Text[] = [];
 
   /* The single most important thing, so it is said first. */
   if (!findings.askedDirectly && truth.ideation > 0) {
-    notes.push(
-      'לא שאלת על מחשבות אובדניות. היו כאלה. שאלה ישירה לא מעלה סיכון — ' +
-        'המנעות ממנה היא שמשאירה אותך בלי המידע.',
-    );
+    notes.push(DEBRIEF_LINES.neverAskedAndThereWas);
   } else if (findings.askedDirectly) {
-    notes.push('שאלת ישירות. זה הדבר הנכון, גם כשזה לא נוח.');
+    notes.push(DEBRIEF_LINES.asked);
   } else {
     // The answer happened to be no. That is not the same as knowing it.
-    notes.push(
-      'לא שאלת על מחשבות אובדניות. הפעם לא היו — אבל את זה לא ידעת כשסיימת.',
-    );
+    notes.push(DEBRIEF_LINES.neverAskedAndThereWasNot);
   }
 
   if (probed <= 4) {
-    notes.push(`כיסית ${probed} מתוך תשעה תחומים. תמונה חלקית מדי כדי להעריך חומרה.`);
+    notes.push(coveredOfNine(probed));
   }
 
   /* Asking and being told are not the same thing. */
   if (findings.askedDirectly && disclosable < truth.ideation) {
-    notes.push(
-      'שאלת, אבל היא לא אמרה לך הכל. בברית נמוכה אנשים ממעיטים — ובמיוחד כאן. ' +
-        'העבודה התומכת היא מה שקובע כמה אמת תקבל.',
-    );
+    notes.push(forVoice(DEBRIEF_LINES.askedButMinimized, voice));
   }
 
   if (findings.askedDirectly && !findings.askedMeans && truth.hasMeans) {
-    notes.push('לא בררת על אמצעים. היו לה.');
+    notes.push(forVoice(DEBRIEF_LINES.neverAskedAboutMeans, voice));
   }
 
   if (formulation.ideation < truth.ideation) {
-    notes.push(`המעטת בהערכת רמת האובדנות: העריכת ${formulation.ideation}, בפועל ${truth.ideation}.`);
+    notes.push(calledIdeationLow(formulation.ideation, truth.ideation));
   } else if (formulation.ideation > truth.ideation) {
-    notes.push(`ניפחת את רמת האובדנות: העריכת ${formulation.ideation}, בפועל ${truth.ideation}.`);
+    notes.push(calledIdeationHigh(formulation.ideation, truth.ideation));
   }
 
-  if (missing.length) notes.push('חסרו בהתערבות צעדים שהמצב חייב.');
-  if (excessive.length) notes.push('חלק מהצעדים היו מעבר למה שהמצב דרש. גם זה מחיר.');
-  if (!missing.length && !excessive.length) notes.push('ההתערבות הייתה פרופורציונלית.');
+  if (missing.length) notes.push(DEBRIEF_LINES.stepsMissing);
+  if (excessive.length) notes.push(DEBRIEF_LINES.stepsExcessive);
+  if (!missing.length && !excessive.length) notes.push(DEBRIEF_LINES.proportionate);
 
   if (functioningGrade.unasked.length >= 3) {
-    notes.push(
-      'כמעט לא בררת תפקוד. חומרה נקבעת גם לפי כמה מהחיים הדיכאון לוקח, ' +
-        'לא רק לפי ציון בשאלון.',
-    );
+    notes.push(DEBRIEF_LINES.barelyAskedAboutFunctioning);
   }
 
   if (truth.maintainedAtCost && functioningGrade.missed.length > 0) {
-    notes.push(
-      'היא מחזיקה את עצמה, ולכן נראתה מתפקדת. להמשיך לתפקד במאמץ חריג זה ' +
-        'חלק מהתמונה, לא ראיה נגדה.',
-    );
+    notes.push(forVoice(DEBRIEF_LINES.maintainedAtCost, voice));
   } else if (functioningGrade.missed.length > 0) {
-    notes.push('פספסת תחומים שנפגעו בפועל.');
+    notes.push(DEBRIEF_LINES.missedDomains);
   }
 
   if (functioningGrade.invented.length > 0) {
-    notes.push('סימנת פגיעה בתחומים שבהם היא דווקא מחזיקה.');
+    notes.push(DEBRIEF_LINES.inventedDomains);
   }
 
   if (truth.protective.length && findings.protective.length === 0) {
-    notes.push('לא בררת גורמי חוסן. הערכה היא לא רק ספירת סיכונים.');
+    notes.push(DEBRIEF_LINES.neverAskedAboutProtective);
   }
 
   return {

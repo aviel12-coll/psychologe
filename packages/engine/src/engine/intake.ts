@@ -1,3 +1,4 @@
+import type { Text } from '../i18n/lang';
 import { initGame } from './reducer';
 import { pickWeighted } from './rng';
 import type { GameState, Case } from './types';
@@ -140,11 +141,11 @@ export function startBlindRun(
  */
 export type BlindIntake = {
   caseId: string;
-  name: string;
+  name: Text;
   age: number;
-  referral: string;
+  referral: Text;
   /** Their first line, if the scene opens on speech rather than narration. */
-  openingLine: string | null;
+  openingLine: Text | null;
   /**
    * One hour or an arc, how long the arc is, and how many turns the first
    * hour has.
@@ -165,7 +166,7 @@ export type BlindIntake = {
  * null for a narration opener is the same one stated there, that a stage
  * direction in quotation marks is a lie about who spoke.
  */
-function firstSpokenLine(c: Case): string | null {
+function firstSpokenLine(c: Case): Text | null {
   const node = c.nodes[c.sessions[0]?.entryNode ?? ''];
   return node?.speaker === 'person' ? node.text : null;
 }
@@ -209,7 +210,7 @@ export function blindIntake(c: Case): BlindIntake {
  * be, and by session four the player knows more about his father than the
  * note does.
  */
-export function briefingFor(state: GameState, c: Case): string | null {
+export function briefingFor(state: GameState, c: Case): Text | null {
   if (state.blind && state.sessionIndex === 0) return null;
   return c.sessions[state.sessionIndex]?.briefing ?? null;
 }
@@ -217,7 +218,7 @@ export function briefingFor(state: GameState, c: Case): string | null {
 /** What was held back, for the end of the run. */
 export type IntakeReveal = {
   /** The clause the card did not show. */
-  presenting: string;
+  presenting: Text;
   /** The areas the case treats as sensitive. */
   topics: string[];
 };

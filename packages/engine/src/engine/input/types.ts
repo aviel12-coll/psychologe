@@ -1,5 +1,6 @@
+import type { Lang } from '../../i18n/lang';
 import type { QuotaRefusal } from './config';
-import type { Choice, VitalsDelta } from '../types';
+import type { Choice, Role, VitalsDelta } from '../types';
 
 /**
  * Free-text input.
@@ -44,8 +45,26 @@ export type ClassifierInput = {
   text: string;
   /** Only the moves actually available at this node. */
   choices: Choice[];
-  /** The patient's last line, for context. */
+  /** The other person's last line, for context, already in `lang`. */
   lastPatientLine?: string;
+  /**
+   * Which room this is.
+   *
+   * The remote classifier needs it so the model is told it is reading a
+   * lesson rather than a session, and so the two speakers are named
+   * correctly in its instruction. Defaults to the therapist, because every
+   * caller that predates the role layer meant that one.
+   */
+  role?: Role;
+  /**
+   * The language the player is typing in.
+   *
+   * Needed because the offline classifier scores the typed line against the
+   * authored buttons, and it has to compare like with like. It is a hint
+   * about which words to expect, never a gate: the safety rule in
+   * `local.ts` reads both languages' vocabularies whatever this says.
+   */
+  lang: Lang;
 };
 
 export interface Classifier {

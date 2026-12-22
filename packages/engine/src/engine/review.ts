@@ -1,9 +1,23 @@
+import type { Lang } from '../i18n/lang';
+import { t, tAll } from '../i18n/lang';
 import { meetingOrdinal, roleOf } from './roles';
 import type { RoleProfile } from './roles';
 import { summarize } from './signals';
 import { techniqueLabel } from './techniques';
 import type { GameState, Outcome, Case, SessionRecord, TechniqueId, Vitals } from './types';
 import type { Voice } from './signals';
+import {
+  ARRIVAL_LINES,
+  REVIEW_LINES,
+  cameToAll,
+  crackedAt,
+  notBackAfter,
+  openedAt,
+  stayedToTheEnd,
+  stoppedComingAfter,
+  stoppedMidArc,
+} from './review.strings';
+import type { Gendered } from './review.strings';
 
 /**
  * How an arc ends.
@@ -154,7 +168,8 @@ const deltaOf = (r: SessionRecord): Vitals => ({
   defenses: r.vitalsAfter.defenses - r.vitalsBefore.defenses,
 });
 
-const say = (voice: Voice, m: string, f: string): string => (voice === 'f' ? f : m);
+/** Pick the gendered form, then the language. Every line below goes through it. */
+const say = (pair: Gendered, voice: Voice, lang: Lang): string => t(pair[voice], lang);
 
 
 /* --------------------------------------------------- the account */
@@ -173,12 +188,13 @@ function closingLines(
   arrival: ArcArrival,
   turningPoints: { opened: number | null; cost: number | null },
   voice: Voice,
+  lang: Lang,
 ): string[] {
-  /* Every sentence below that named a פגישה now asks the role what the
-     hour is called, and `meetingOrdinal` agrees the ordinal with it. The
+  /* Every sentence below that named a פגישה asks the role what the hour is
+     called, and `meetingOrdinal` agrees the ordinal with it in Hebrew. The
      alternative, four copies of this function, is four places for the same
-     wording to drift. */
-  const nth = (index: number) => meetingOrdinal(role, index);
+     wording to drift, and that doubles again with a second language. */
+  const nth = (index: number) => meetingOrdinal(role, index, lang);
   const lastOne = role.meetingGender === 'f' ? 'האחרונה' : 'האחרון';
   const lines: string[] = [];
 
@@ -186,88 +202,50 @@ function closingLines(
     case 'dropout':
       lines.push(
         held === 1
-          ? say(
-              voice,
-              `הוא לא חזר אחרי ${nth(0)}.`,
-              `היא לא חזרה אחרי ${nth(0)}.`,
-            )
-          : say(
-              voice,
-              `הוא הפסיק להגיע אחרי הפגישה ${nth(held - 1)}.`,
-              `היא הפסיקה להגיע אחרי הפגישה ${nth(held - 1)}.`,
-            ),
+          ? say(notBackAfter(nth(0)), voice, lang)
+          : say(stoppedComingAfter(nth(held - 1)), voice, lang),
       );
       lines.push(
         turningPoints.cost !== null
-          ? `הקשר נסדק ב${nth(turningPoints.cost)}, ומשם הוא לא התאושש.`
-          : 'הקשר לא נשבר בבת אחת. הוא נשחק לאורך כל הדרך.',
+          ? t(crackedAt(nth(turningPoints.cost)), lang)
+          : t(REVIEW_LINES.erodedSlowly, lang),
       );
       // The point of the whole feature, said plainly, and said differently
       // in each of the four rooms.
-      lines.push(role.ended);
+      lines.push(t(role.ended, lang));
       break;
 
     case 'completed':
       lines.push(
-        say(
-          voice,
-          planned === 1
-            ? `הוא נשאר עד הסוף, ויצא בדלת ולא בבריחה.`
-            : `הוא הגיע לכל ${planned} ה${role.meetings}, ויצא מ${lastOne} בדלת ולא בבריחה.`,
-          planned === 1
-            ? `היא נשארה עד הסוף, ויצאה בדלת ולא בבריחה.`
-            : `היא הגיעה לכל ${planned} ה${role.meetings}, ויצאה מ${lastOne} בדלת ולא בבריחה.`,
-        ),
+        planned === 1
+          ? say(stayedToTheEnd(), voice, lang)
+          : say(cameToAll(planned, role.meetings, lastOne), voice, lang),
       );
       break;
 
     case 'ongoing':
-      lines.push(`הקשת נעצרה באמצע: ${held} מתוך ${planned}. התיק נשאר פתוח.`);
+      lines.push(t(stoppedMidArc(held, planned), lang));
       break;
   }
 
   switch (arrival) {
     case 'insightHeld':
-      lines.push(
-        say(
-          voice,
-          'הוא ראה את הדפוס שלו, והקשר החזיק גם אחרי שראה. זה הדבר הקשה.',
-          'היא ראתה את הדפוס שלה, והקשר החזיק גם אחרי שראתה. זה הדבר הקשה.',
-        ),
-      );
+      lines.push(say(ARRIVAL_LINES.insightHeld, voice, lang));
       break;
     case 'insightAtCost':
-      lines.push(
-        say(
-          voice,
-          'הוא הבין משהו, אבל הקשר שילם על זה. תובנה בלי ברית שתחזיק אותה ' +
-            'לא נשארת הרבה זמן.',
-          'היא הבינה משהו, אבל הקשר שילם על זה. תובנה בלי ברית שתחזיק אותה ' +
-            'לא נשארת הרבה זמן.',
-        ),
-      );
+      lines.push(say(ARRIVAL_LINES.insightAtCost, voice, lang));
       break;
     case 'allianceOnly':
-      lines.push(
-        say(
-          voice,
-          'בנית קשר טוב ולא עשית בו שימוש. הוא סמך עליך, ולא הסתכל על כלום.',
-          'בנית קשר טוב ולא עשית בו שימוש. היא סמכה עליך, ולא הסתכלה על כלום.',
-        ),
-      );
+      lines.push(say(ARRIVAL_LINES.allianceOnly, voice, lang));
       break;
     case 'nowhere':
-      lines.push('לאורך כל הקשת לא זז כמעט כלום. לא בקשר ולא בהבנה.');
+      lines.push(t(REVIEW_LINES.nowhere, lang));
       break;
   }
 
   if (turningPoints.opened !== null) {
     lines.push(
-      say(
-        voice,
-        `${nth(turningPoints.opened)} ${role.meetingGender === 'f' ? 'היא זו' : 'הוא זה'} שבה הוא נפתח.`,
-        `${nth(turningPoints.opened)} ${role.meetingGender === 'f' ? 'היא זו' : 'הוא זה'} שבה היא נפתחה.`,
-      ),
+      say(openedAt(nth(turningPoints.opened), role.meetingGender === 'f'), voice, lang),
     );
   }
 
@@ -284,7 +262,7 @@ function closingLines(
  * screen. It returns null only for an assessment case, which has a debrief
  * of its own and must not be handed a second, weaker ending next to it.
  */
-export function reviewArc(state: GameState, c: Case): ArcReview | null {
+export function reviewArc(state: GameState, c: Case, lang: Lang): ArcReview | null {
   if (c.mode === 'assessment') return null;
 
   const voice: Voice = c.voice ?? 'm';
@@ -293,7 +271,7 @@ export function reviewArc(state: GameState, c: Case): ArcReview | null {
     const delta = deltaOf(r);
     return {
       index: r.index,
-      notes: summarize(r.vitalsBefore, r.vitalsAfter, voice),
+      notes: tAll(summarize(r.vitalsBefore, r.vitalsAfter, voice), lang),
       turnsUsed: r.turnsUsed,
       techniquesUsed: [...r.techniquesUsed],
       delta,
@@ -341,7 +319,7 @@ export function reviewArc(state: GameState, c: Case): ArcReview | null {
     for (const t of s.techniquesUsed) counts.set(t, (counts.get(t) ?? 0) + 1);
   }
   const tally: TechniqueTally[] = [...counts.entries()]
-    .map(([id, count]) => ({ id, label: techniqueLabel(id), count }))
+    .map(([id, count]) => ({ id, label: techniqueLabel(id, lang), count }))
     // Most used first, ties by id so the order is stable rather than
     // dependent on which technique happened to be seen first.
     .sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1));
@@ -363,6 +341,7 @@ export function reviewArc(state: GameState, c: Case): ArcReview | null {
       arrival,
       turningPoints,
       voice,
+      lang,
     ),
   };
 }

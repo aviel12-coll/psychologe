@@ -8,6 +8,7 @@ export * from './engine/rng';
 export * from './engine/conditions';
 export * from './engine/effects';
 export * from './engine/techniques';
+export * from './i18n';
 export * from './engine/roles';
 export * from './engine/signals';
 export * from './engine/pose';

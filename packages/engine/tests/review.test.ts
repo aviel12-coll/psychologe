@@ -50,17 +50,17 @@ function played(history: SessionRecord[], overrides: Partial<GameState> = {}): G
 
 describe('reviewArc', () => {
   it('refuses an assessment case, which has a debrief of its own', () => {
-    expect(reviewArc(played([session(0, {}, {})], { caseId: noa.id }), noa)).toBeNull();
+    expect(reviewArc(played([session(0, {}, {})], { caseId: noa.id }), noa, 'he')).toBeNull();
   });
 
   it('reports the arc it was given, not the arc that was planned', () => {
-    const r = reviewArc(played([session(0, {}, {}), session(1, {}, {})]), itay)!;
+    const r = reviewArc(played([session(0, {}, {}), session(1, {}, {})]), itay, 'he')!;
     expect(r.sessionsHeld).toBe(2);
     expect(r.sessionsPlanned).toBe(itay.sessions.length);
   });
 
   it('is safe mid-arc and says the run is still open', () => {
-    const r = reviewArc(played([session(0, {}, {})], { phase: 'session_summary', outcome: 'ongoing' }), itay)!;
+    const r = reviewArc(played([session(0, {}, {})], { phase: 'session_summary', outcome: 'ongoing' }), itay, 'he')!;
     expect(r.outcome).toBe('ongoing');
     expect(r.closing[0]).toContain('נעצרה באמצע');
   });
@@ -69,6 +69,7 @@ describe('reviewArc', () => {
     const r = reviewArc(
       played([session(0, {}, {}, { turnsUsed: 6 }), session(1, {}, {}, { turnsUsed: 4 })]),
       itay,
+      'he',
     )!;
     expect(r.turnsSpent).toBe(10);
   });
@@ -79,6 +80,7 @@ describe('where the arc arrived', () => {
     reviewArc(
       played([session(0, { alliance: 35, insight: 15 }, vitals)], { outcome }),
       itay,
+      'he',
     )!;
 
   it('insight held: they saw it and were still in the room', () => {
@@ -112,6 +114,7 @@ describe('where the arc arrived', () => {
     const r = reviewArc(
       played([session(0, { insight: 60 }, { insight: 60 + INSIGHT_MOVED, alliance: 80 })]),
       itay,
+      'he',
     )!;
     expect(r.arrival).toBe('insightHeld');
   });
@@ -131,6 +134,7 @@ describe('turning points', () => {
         session(2, { alliance: 60 }, { alliance: 62 }),
       ]),
       itay,
+      'he',
     )!;
     expect(r.turningPoints.opened).toBe(1);
     expect(r.turningPoints.cost).toBeNull();
@@ -143,6 +147,7 @@ describe('turning points', () => {
         session(1, { alliance: 58 }, { alliance: 20 }),
       ]),
       itay,
+      'he',
     )!;
     expect(r.turningPoints.cost).toBe(1);
   });
@@ -151,6 +156,7 @@ describe('turning points', () => {
     const r = reviewArc(
       played([session(0, { alliance: 40 }, { alliance: 43 }), session(1, { alliance: 43 }, { alliance: 45 })]),
       itay,
+      'he',
     )!;
     expect(r.turningPoints).toEqual({ opened: null, cost: null });
   });
@@ -162,6 +168,7 @@ describe('turning points', () => {
         session(1, { alliance: 40 }, { alliance: 60 }),
       ]),
       itay,
+      'he',
     )!;
     expect(r.turningPoints.opened).toBe(0);
   });
@@ -173,6 +180,7 @@ describe('turning points', () => {
         session(1, { alliance: 55 }, { alliance: 25 }),
       ]),
       itay,
+      'he',
     )!;
     expect(r.turningPoints).toEqual({ opened: 0, cost: 1 });
   });
@@ -186,19 +194,20 @@ describe('the session list', () => {
         session(1, { alliance: 42, insight: 22 }, { alliance: 70, insight: 22 }),
       ]),
       itay,
+      'he',
     )!;
     expect(r.sessions[0]!.inert).toBe(true);
     expect(r.sessions[1]!.inert).toBe(false);
   });
 
   it('carries the movement for drawing a shape, and says what every count is', () => {
-    const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 52 })]), itay)!;
+    const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 52 })]), itay, 'he')!;
     expect(r.sessions[0]!.delta.alliance).toBe(12);
     expect(MECHANIC_NOTE).toContain('לא מדד קליני');
   });
 
   it('writes a note for the hour rather than leaving it blank', () => {
-    const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 70, insight: 40 })]), itay)!;
+    const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 70, insight: 40 })]), itay, 'he')!;
     expect(r.sessions[0]!.notes.length).toBeGreaterThan(0);
   });
 });
@@ -211,6 +220,7 @@ describe('the tally of moves', () => {
         session(1, {}, {}, { techniquesUsed: ['openQuestion'] }),
       ]),
       itay,
+      'he',
     )!;
     expect(r.tally.map((t) => [t.id, t.count])).toEqual([
       ['openQuestion', 2],
@@ -219,13 +229,13 @@ describe('the tally of moves', () => {
   });
 
   it('labels each move, so the screen is not a list of identifiers', () => {
-    const r = reviewArc(played([session(0, {}, {}, { techniquesUsed: ['validation'] })]), itay)!;
+    const r = reviewArc(played([session(0, {}, {}, { techniquesUsed: ['validation'] })]), itay, 'he')!;
     expect(r.tally[0]!.label).not.toBe('validation');
     expect(r.tally[0]!.label.length).toBeGreaterThan(0);
   });
 
   it('is empty, not absent, for an arc where nothing was played', () => {
-    expect(reviewArc(played([session(0, {}, {})]), itay)!.tally).toEqual([]);
+    expect(reviewArc(played([session(0, {}, {})]), itay, 'he')!.tally).toEqual([]);
   });
 });
 
@@ -236,13 +246,14 @@ describe('the closing account', () => {
         outcome: 'dropout',
       }),
       itay,
+      'he',
     )!;
     expect(r.closing[0]).toContain('השנייה');
     expect(r.closing.join(' ')).toContain('עזיבה היא תוצאה');
   });
 
   it('says it plainly when they never came back at all', () => {
-    const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 8 })], { outcome: 'dropout' }), itay)!;
+    const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 8 })], { outcome: 'dropout' }), itay, 'he')!;
     expect(r.closing[0]).toContain('הראשונה');
   });
 
@@ -250,17 +261,18 @@ describe('the closing account', () => {
     const feminine = reviewArc(
       played([session(0, { alliance: 40 }, { alliance: 8 })], { outcome: 'dropout', caseId: 'x' }),
       { ...itay, voice: 'f' },
+    'he',
     )!;
     expect(feminine.closing[0]).toContain('היא לא חזרה');
   });
 
   it('counts the sessions the case planned when the arc completed', () => {
-    const r = reviewArc(played([session(0, {}, {})]), itay)!;
+    const r = reviewArc(played([session(0, {}, {})]), itay, 'he')!;
     expect(r.closing[0]).toContain(String(itay.sessions.length));
   });
 
   it('never renders a vital as a figure', () => {
-    const r = reviewArc(played([session(0, { alliance: 35 }, { alliance: 71, insight: 44 })]), itay)!;
+    const r = reviewArc(played([session(0, { alliance: 35 }, { alliance: 71, insight: 44 })]), itay, 'he')!;
     const prose = [...r.closing, ...r.sessions.flatMap((s) => s.notes)].join(' ');
     for (const n of ['71', '44', '35']) expect(prose).not.toContain(n);
   });

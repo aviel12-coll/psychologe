@@ -1,5 +1,7 @@
+import { t } from '../../i18n/lang';
+import type { Lang, Text } from '../../i18n/lang';
 import { apiHeaders, apiUrl, reportQuotaRefusal } from './config';
-import type { GameState, TranscriptEntry } from '../types';
+import type { GameState, Role, TranscriptEntry } from '../types';
 
 /**
  * Client half of the rephraser.
@@ -18,18 +20,36 @@ export type Rephraser = (args: {
   playerLine: string;
   history: TranscriptEntry[];
   voice?: 'm' | 'f';
+  /** The language to rewrite in. The server refuses a request without it. */
+  lang: Lang;
+  /** Which room, so the server names the two speakers correctly. */
+  role?: Role;
 }) => Promise<string>;
 
-export const apiRephrase: Rephraser = async ({ authored, playerLine, history, voice }) => {
+export const apiRephrase: Rephraser = async ({
+  authored,
+  playerLine,
+  history,
+  voice,
+  lang,
+  role,
+}) => {
   try {
     const res = await fetch(apiUrl('/api/respond'), {
       method: 'POST',
       headers: apiHeaders(),
+      /*
+       * One language on the wire, as with the classifier: the transcript
+       * is authored as `{ he, en }` pairs and the model is being asked to
+       * rewrite one line, not to translate.
+       */
       body: JSON.stringify({
         authored,
         playerLine,
         voice,
-        history: history.slice(-6).map((e) => ({ who: e.who, text: e.text })),
+        lang,
+        role: role ?? 'therapist',
+        history: history.slice(-6).map((e) => ({ who: e.who, text: t(e.text, lang) })),
       }),
     });
     if (res.status === 429) {
@@ -44,10 +64,17 @@ export const apiRephrase: Rephraser = async ({ authored, playerLine, history, vo
   }
 };
 
-/** The last thing the patient said, and the line the player said before it. */
+/**
+ * The last thing the patient said, and the line the player said before it.
+ *
+ * Both come back as authored `Text`, because the transcript holds authored
+ * text and not sentences. Whoever sends this to be rephrased resolves it in
+ * the language the player is reading, which is also the language the
+ * rewrite has to come back in.
+ */
 export function lastExchange(
   state: GameState,
-): { index: number; authored: string; playerLine: string } | null {
+): { index: number; authored: Text; playerLine: Text } | null {
   for (let i = state.transcript.length - 1; i >= 0; i--) {
     const entry = state.transcript[i];
     if (!entry || entry.who !== 'person') continue;

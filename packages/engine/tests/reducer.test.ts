@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../src/i18n/lang';
 import { availableChoices, currentNode, initGame, reducer } from '../src/engine/reducer';
 import type { Action, GameState } from '../src/engine/types';
 import { testCase } from './helpers';
@@ -123,7 +124,10 @@ describe('delayed feedback', () => {
     s = step(s, { type: 'START_SESSION' });
     expect(s.pending).toHaveLength(0);
     expect(s.vitals.insight).toBeGreaterThan(insightBefore);
-    expect(s.sessionNotes.join(' ')).toContain('הרשימה');
+    // The note is a pair, like everything else in `sessionNotes`, so the
+    // run can be read in either language afterwards.
+    expect(s.sessionNotes.map((n) => t(n, 'he')).join(' ')).toContain('הרשימה');
+    expect(s.sessionNotes.map((n) => t(n, 'en')).join(' ')).toContain('the list');
   });
 });
 

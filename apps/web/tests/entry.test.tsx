@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { CASES, roleOf } from '@therapy-sim/engine';
+import { CASES, UI, roleOf, t } from '@therapy-sim/engine';
+import type { Lang, Text } from '@therapy-sim/engine';
 import App from '../src/ui/App';
 
 /**
@@ -20,10 +21,22 @@ import App from '../src/ui/App';
 
 afterEach(cleanup);
 
+/**
+ * Which language the document is in right now.
+ *
+ * Read off `<html>` rather than tracked here, because that attribute is the
+ * app's own source of truth: `lang.ts` writes it and `useLang` reads it
+ * back. A test that kept its own copy would pass while the two disagreed.
+ */
+const lang = (): Lang => (document.documentElement.lang === 'en' ? 'en' : 'he');
+
+/** Authored text, in the language the page is currently showing. */
+const say = (x: Text): string => t(x, lang());
+
 /** The case the app actually drew, found by the name in the heading. */
 function drawn() {
   const heading = screen.getByRole('heading', { level: 1 }).textContent ?? '';
-  const found = Object.values(CASES).find((c) => heading.startsWith(c.name));
+  const found = Object.values(CASES).find((c) => heading.startsWith(say(c.name)));
   expect(found, `no case matches the heading ${JSON.stringify(heading)}`).toBeDefined();
   return found!;
 }
@@ -33,14 +46,14 @@ describe('the first screen', () => {
     render(<App />);
     // The composer is the proof: a list has no text field in it.
     expect(screen.getByRole('textbox')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'מי מחכה' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: say(UI.whoWaits) })).toBeNull();
   });
 
   it('opens inside the hour, with the patient having spoken first', () => {
     render(<App />);
     const c = drawn();
     const opener = c.nodes[c.sessions[0]!.entryNode]!;
-    expect(document.body.textContent).toContain(opener.text);
+    expect(document.body.textContent).toContain(say(opener.text));
   });
 
   it('never prints the clinical clause of the patient it drew', () => {
@@ -63,13 +76,13 @@ describe('the first screen', () => {
 
   it('says who made the appointment instead', () => {
     render(<App />);
-    expect(document.body.textContent).toContain(drawn().referral);
+    expect(document.body.textContent).toContain(say(drawn().referral));
   });
 
   it('keeps the fiction line and real help reachable from the list', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /לרשימת המקרים/ }));
-    expect(document.body.textContent).toContain('בדיה. לא כלי הדרכה קליני.');
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(say(UI.backToList)) }));
+    expect(document.body.textContent).toContain(say(UI.fiction));
     expect(document.body.textContent).toContain('1201');
   });
 });
@@ -115,7 +128,7 @@ describe('the turn counter', () => {
        stops trying, and a test that knew only the first sentence would
        fail the day a second role shipped, which is exactly what it did. */
     const stake = roleOf(c.role).stake;
-    expect(document.body.textContent).toContain(c.voice === 'f' ? stake.f : stake.m);
+    expect(document.body.textContent).toContain(say(c.voice === 'f' ? stake.f : stake.m));
   });
 
   it('spells the count rather than printing a digit beside a noun', () => {
@@ -132,18 +145,18 @@ describe('the turn counter', () => {
 describe('the list, now that it is not the front door', () => {
   it('offers the blind entry back', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /לרשימת המקרים/ }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(say(UI.backToList)) }));
     expect(screen.getByRole('button', { name: /לקחת את מי שמחכה/ })).toBeTruthy();
   });
 
   it('still lets a player choose, and then tells them who they chose', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /לרשימת המקרים/ }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(say(UI.backToList)) }));
 
     const c = Object.values(CASES)[0]!;
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(c.name) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(say(c.name)) }));
 
     // A chosen run is not blind, so the clause is not withheld from it.
-    expect(document.body.textContent).toContain(c.presenting);
+    expect(document.body.textContent).toContain(say(c.presenting));
   });
 });

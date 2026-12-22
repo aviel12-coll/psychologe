@@ -98,6 +98,8 @@ function post(path = '/api/classify', init: RequestInit = {}): Request {
     body: JSON.stringify({
       text: 'איך את ישנה?',
       choices: [{ id: 'na_sleep_probe', text: 'איך את ישנה?', technique: 'probe' }],
+      lang: 'he',
+      role: 'therapist',
     }),
     ...init,
   });
@@ -234,7 +236,12 @@ describe('routing', () => {
     const respond = new Request('https://x.workers.dev/api/respond', {
       method: 'POST',
       headers: { [DEVICE_HEADER]: DEVICE },
-      body: JSON.stringify({ authored: 'אני עייפה', playerLine: 'איך את?' }),
+      body: JSON.stringify({
+        authored: 'אני עייפה',
+        playerLine: 'איך את?',
+        lang: 'he',
+        role: 'therapist',
+      }),
     });
     expect((await worker.fetch(respond, env())).status).toBe(200);
 
@@ -357,6 +364,8 @@ describe('the Durable Object counter', () => {
       body: JSON.stringify({
         text: 'איך את ישנה?',
         choices: [{ id: 'na_sleep_probe', text: 'איך את ישנה?', technique: 'probe' }],
+        lang: 'he',
+        role: 'therapist',
       }),
     });
     await worker.fetch(other, e);

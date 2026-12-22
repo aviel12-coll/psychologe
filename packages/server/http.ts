@@ -1,6 +1,7 @@
 import { classify } from './classify';
 import { respond } from './respond';
 import {
+  ERROR_UI_KEY,
   MAX_BODY_BYTES,
   MAX_CHOICES,
   MAX_HISTORY,
@@ -10,6 +11,7 @@ import {
   type ErrorBody,
   type ErrorCode,
 } from './protocol';
+import { ROLE_IDS } from './roles';
 import type { QuotaStore } from './quota';
 
 /**
@@ -30,19 +32,22 @@ export type ApiResult = {
   headers?: Record<string, string>;
 };
 
-const MESSAGES: Record<ErrorCode, string> = {
-  bad_method: 'שיטה לא נתמכת.',
-  body_too_large: 'הבקשה ארוכה מדי.',
-  bad_json: 'הבקשה אינה JSON תקין.',
-  bad_request: 'הבקשה אינה בפורמט הצפוי.',
-  missing_device_id: 'חסר מזהה מכשיר.',
-  bad_device_id: 'מזהה המכשיר אינו תקין.',
-  quota_exceeded: 'נגמרה המכסה היומית. נסו שוב מחר — או שחקו בלי חיבור לשרת.',
-  upstream_error: 'השירות אינו זמין כרגע.',
-};
-
-function fail(status: number, error: ErrorCode, extra: Partial<ErrorBody> = {}): ApiResult {
-  const body: ErrorBody = { error, message: MESSAGES[error], ...extra };
+/**
+ * A refusal, with no prose in it.
+ *
+ * This function used to attach a Hebrew sentence from a table above. It
+ * does not any more, and the table is gone: see the note on `ErrorBody` in
+ * `protocol.ts` for why a server that ships sentences cannot ship two
+ * languages honestly. What goes out is the code the client branches on and
+ * the name of the sentence in the engine's `UI` table, which both apps
+ * already read for everything else they say.
+ */
+function fail(
+  status: number,
+  error: ErrorCode,
+  extra: Partial<ErrorBody> = {},
+): ApiResult {
+  const body: ErrorBody = { error, uiKey: ERROR_UI_KEY[error], ...extra };
   return { status, body };
 }
 
@@ -63,6 +68,13 @@ function check(route: ApiRoute, body: unknown): string | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return 'not an object';
   const o = body as Record<string, unknown>;
   let total = 0;
+
+  /* Both endpoints, before anything route-specific: a turn with no language
+     and no room is a turn nobody can answer in the right words. Checked
+     here as well as in the schemas so that the log line names the field,
+     which is the thing a client author needs on their first run. */
+  if (o.lang !== 'he' && o.lang !== 'en') return 'lang';
+  if (typeof o.role !== 'string' || !(ROLE_IDS as string[]).includes(o.role)) return 'role';
 
   if (route === 'classify') {
     if (tooLong(o.text)) return 'text';

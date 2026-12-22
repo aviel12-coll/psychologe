@@ -1,3 +1,5 @@
+import type { Lang, Localized } from '../i18n/lang';
+import { t } from '../i18n/lang';
 import type { Role, TechniqueId } from './types';
 
 /**
@@ -42,30 +44,22 @@ import type { Role, TechniqueId } from './types';
 export type RoleProfile = {
   id: Role;
   /** What the player is, when a screen has to say it. */
-  you: string;
+  you: Localized;
   /** What the other person is, in the singular. */
-  them: string;
+  them: Localized;
   /** The hour itself. */
-  meeting: string;
-  /** Its plural, because Hebrew does not form one by appending to the singular. */
-  meetings: string;
+  meeting: Localized;
+  /** Its plural, because neither language forms one by appending. */
+  meetings: Localized;
   /**
-   * The grammatical gender of `meeting`, because Hebrew ordinals agree with
-   * their noun: פגישה is feminine and שיעור and מפגש are masculine, so "the
-   * third one" is three different words depending on the room. The review
-   * reads this; see `meetingOrdinal`.
+   * The grammatical gender of the Hebrew `meeting`, because Hebrew ordinals
+   * agree with their noun: פגישה is feminine and שיעור and מפגש are
+   * masculine, so "the third one" is three different words depending on the
+   * room. English has no such problem and ignores this. See `meetingOrdinal`.
    */
   meetingGender: 'm' | 'f';
-  /**
-   * What an ending that nobody wanted actually means, in this room.
-   *
-   * The therapist version is the point of the whole review screen and it
-   * does not transfer: "a patient leaving is an outcome, not a failure" is
-   * a true statement about therapy and a strange one about a lesson.
-   */
-  ended: string;
   /** The front of the card: what this job is, in one line. */
-  blurb: string;
+  blurb: Localized;
   /**
    * The moves this role may play.
    *
@@ -75,14 +69,23 @@ export type RoleProfile = {
    */
   techniques: TechniqueId[];
   /**
-   * What running out of turns costs, in this room, for a patient addressed
-   * as masculine and as feminine. Said on the first hour only; see
-   * `turnsLine`.
+   * What an ending that nobody wanted actually means, in this room.
+   *
+   * The therapist version is the point of the whole review screen and it
+   * does not transfer: "a patient leaving is an outcome, not a failure" is
+   * a true statement about therapy and a strange one about a lesson.
    */
-  stake: { m: string; f: string };
+  ended: Localized;
+  /**
+   * What running out of turns costs, in this room, for a person addressed
+   * as masculine and as feminine. Said on the first hour only; see
+   * `turnsLine`. English carries the split too, because the pronoun is the
+   * whole point of the sentence.
+   */
+  stake: { m: Localized; f: Localized };
 };
 
-/** Listening is listening. These four belong to every job here. */
+/** Listening is listening. These five belong to every job here. */
 export const SHARED_TECHNIQUES: TechniqueId[] = [
   'reflection',
   'validation',
@@ -94,73 +97,137 @@ export const SHARED_TECHNIQUES: TechniqueId[] = [
 export const ROLES: Record<Role, RoleProfile> = {
   therapist: {
     id: 'therapist',
-    you: 'מטפל',
-    them: 'מטופל',
-    meeting: 'פגישה',
-    meetings: 'פגישות',
+    you: { he: 'מטפל', en: 'therapist' },
+    them: { he: 'מטופל', en: 'patient' },
+    meeting: { he: 'פגישה', en: 'session' },
+    meetings: { he: 'פגישות', en: 'sessions' },
     meetingGender: 'f',
-    ended:
-      'עזיבה היא תוצאה, לא כישלון. היא אומרת משהו נכון על השעות האלה, ' +
-      'וגם מטפלים מנוסים פוגשים אותה.',
-    blurb: 'אדם נכנס לחדר. אתה לא יודע עדיין מה הוא בא להגיד.',
+    blurb: {
+      he: 'אדם נכנס לחדר. אתה לא יודע עדיין מה הוא בא להגיד.',
+      en: 'Someone walks in. You do not yet know what they came to say.',
+    },
     techniques: [...SHARED_TECHNIQUES, 'psychoeducation', 'interpretation', 'confrontation'],
+    ended: {
+      he:
+        'עזיבה היא תוצאה, לא כישלון. היא אומרת משהו נכון על השעות האלה, ' +
+        'וגם מטפלים מנוסים פוגשים אותה.',
+      en:
+        'Someone leaving is an outcome, not a failure. It says something true ' +
+        'about these hours, and experienced therapists meet it too.',
+    },
     stake: {
-      m: 'אם הוא לא ירגיש בטוח עד אז, הוא לא יחזור.',
-      f: 'אם היא לא תרגיש בטוחה עד אז, היא לא תחזור.',
+      m: {
+        he: 'אם הוא לא ירגיש בטוח עד אז, הוא לא יחזור.',
+        en: 'If he does not feel safe by then, he will not come back.',
+      },
+      f: {
+        he: 'אם היא לא תרגיש בטוחה עד אז, היא לא תחזור.',
+        en: 'If she does not feel safe by then, she will not come back.',
+      },
     },
   },
 
   teacher: {
     id: 'teacher',
-    you: 'מורה',
-    them: 'תלמיד',
-    meeting: 'שיעור',
-    meetings: 'שיעורים',
+    you: { he: 'מורה', en: 'teacher' },
+    them: { he: 'תלמיד', en: 'student' },
+    meeting: { he: 'שיעור', en: 'lesson' },
+    meetings: { he: 'שיעורים', en: 'lessons' },
     meetingGender: 'm',
-    ended:
-      'תלמיד שמפסיק לבוא לשיעורי העזר לא בהכרח ויתר עליך. לרוב הוא ויתר ' +
-      'על עצמו, וזה קורה לפני שהוא יוצא מהחדר.',
-    blurb: 'תלמיד נשאר אחרי השיעור. הוא טועה, ואתה עוד לא יודע במה.',
-    techniques: [...SHARED_TECHNIQUES, 'elicit', 'probeReasoning', 'revoice', 'scaffold', 'checkUnderstanding'],
+    blurb: {
+      he: 'תלמיד נשאר אחרי השיעור. הוא טועה, ואתה עוד לא יודע במה.',
+      en: 'A student stayed behind. He has something wrong, and you do not yet know what.',
+    },
+    techniques: [
+      ...SHARED_TECHNIQUES,
+      'elicit',
+      'probeReasoning',
+      'revoice',
+      'scaffold',
+      'checkUnderstanding',
+    ],
+    ended: {
+      he:
+        'תלמיד שמפסיק לבוא לשיעורי העזר לא בהכרח ויתר עליך. לרוב הוא ויתר ' +
+        'על עצמו, וזה קורה לפני שהוא יוצא מהחדר.',
+      en:
+        'A student who stops coming has not usually given up on you. He has ' +
+        'given up on himself, and that happens before he leaves the room.',
+    },
     stake: {
-      m: 'אם הוא יצא מכאן בלי להבין, הוא יפסיק לנסות.',
-      f: 'אם היא תצא מכאן בלי להבין, היא תפסיק לנסות.',
+      m: {
+        he: 'אם הוא יצא מכאן בלי להבין, הוא יפסיק לנסות.',
+        en: 'If he walks out of here without understanding, he will stop trying.',
+      },
+      f: {
+        he: 'אם היא תצא מכאן בלי להבין, היא תפסיק לנסות.',
+        en: 'If she walks out of here without understanding, she will stop trying.',
+      },
     },
   },
 
   coach: {
     id: 'coach',
-    you: 'מאמן',
-    them: 'מתאמן',
-    meeting: 'מפגש',
-    meetings: 'מפגשים',
+    you: { he: 'מאמן', en: 'coach' },
+    them: { he: 'מתאמן', en: 'client' },
+    meeting: { he: 'מפגש', en: 'session' },
+    meetings: { he: 'מפגשים', en: 'sessions' },
     meetingGender: 'm',
-    ended:
-      'אימון שנפסק באמצע הוא לרוב סימן שהמפגשים הפכו לשיחה נעימה בלי ' +
-      'מחויבות. זה נוח לשני הצדדים, ולכן קשה לראות את זה מבפנים.',
-    blurb: 'מישהו שיודע מה הוא רוצה, ולא עושה את זה. השאלה היא למה.',
+    blurb: {
+      he: 'מישהו שיודע מה הוא רוצה, ולא עושה את זה. השאלה היא למה.',
+      en: 'Someone who knows what they want and is not doing it. The question is why.',
+    },
     techniques: [...SHARED_TECHNIQUES, 'goalFrame', 'challenge', 'commitment'],
+    ended: {
+      he:
+        'אימון שנפסק באמצע הוא לרוב סימן שהמפגשים הפכו לשיחה נעימה בלי ' +
+        'מחויבות. זה נוח לשני הצדדים, ולכן קשה לראות את זה מבפנים.',
+      en:
+        'Coaching that stops partway usually means the sessions had become a ' +
+        'pleasant conversation with nothing riding on it. That suits both ' +
+        'sides, which is why it is hard to see from the inside.',
+    },
     stake: {
-      m: 'אם הוא יצא בלי צעד אחד שהוא לקח על עצמו, המפגש לא קרה.',
-      f: 'אם היא תצא בלי צעד אחד שהיא לקחה על עצמה, המפגש לא קרה.',
+      m: {
+        he: 'אם הוא יצא בלי צעד אחד שהוא לקח על עצמו, המפגש לא קרה.',
+        en: 'If he leaves without one step he has taken on, the session did not happen.',
+      },
+      f: {
+        he: 'אם היא תצא בלי צעד אחד שהיא לקחה על עצמה, המפגש לא קרה.',
+        en: 'If she leaves without one step she has taken on, the session did not happen.',
+      },
     },
   },
 
   facilitator: {
     id: 'facilitator',
-    you: 'מנחה',
-    them: 'משתתף',
-    meeting: 'מפגש',
-    meetings: 'מפגשים',
+    you: { he: 'מנחה', en: 'facilitator' },
+    them: { he: 'משתתף', en: 'participant' },
+    meeting: { he: 'מפגש', en: 'session' },
+    meetings: { he: 'מפגשים', en: 'sessions' },
     meetingGender: 'm',
-    ended:
-      'משתתף שנשר מקבוצה כמעט תמיד שתק לפני שהוא הלך. השתיקה היא מה ' +
-      'שאפשר היה לראות, ולא העזיבה.',
-    blurb: 'בחדר יש יותר מקול אחד, ואחד מהם תופס את כולו.',
+    blurb: {
+      he: 'בחדר יש יותר מקול אחד, ואחד מהם תופס את כולו.',
+      en: 'There is more than one voice in the room, and one of them is taking all of it.',
+    },
     techniques: [...SHARED_TECHNIQUES, 'invite', 'surfaceConflict', 'commonGround'],
+    ended: {
+      he:
+        'משתתף שנשר מקבוצה כמעט תמיד שתק לפני שהוא הלך. השתיקה היא מה ' +
+        'שאפשר היה לראות, ולא העזיבה.',
+      en:
+        'A participant who drops out of a group almost always went quiet first. ' +
+        'The silence is the part you could have seen; the leaving is not.',
+    },
     stake: {
-      m: 'אם הוא ייצא מרגיש שדרסו אותו, הוא לא ידבר במפגש הבא.',
-      f: 'אם היא תצא מרגישה שדרסו אותה, היא לא תדבר במפגש הבא.',
+      m: {
+        he: 'אם הוא ייצא מרגיש שדרסו אותו, הוא לא ידבר במפגש הבא.',
+        en: 'If he leaves feeling steamrolled, he will not speak at the next session.',
+      },
+      f: {
+        he: 'אם היא תצא מרגישה שדרסו אותה, היא לא תדבר במפגש הבא.',
+        en: 'If she leaves feeling steamrolled, she will not speak at the next session.',
+      },
     },
   },
 };
@@ -175,19 +242,24 @@ export function roleOf(role: Role | undefined): RoleProfile {
 
 /* Hebrew ordinals, written out rather than interpolated, for the same
    reason `caseCountLine` spells its numbers: "פגישה 3" is a spreadsheet and
-   "הפגישה השלישית" is a sentence. Two tables, because the ordinal agrees
-   with the noun and the four roles do not share one. */
-const ORDINAL_F = ['הראשונה', 'השנייה', 'השלישית', 'הרביעית', 'החמישית', 'השישית'];
-const ORDINAL_M = ['הראשון', 'השני', 'השלישי', 'הרביעי', 'החמישי', 'השישי'];
+   "הפגישה השלישית" is a sentence. Two tables, because the Hebrew ordinal
+   agrees with the noun and the four roles do not share one. English needs
+   only the one. */
+const ORDINAL_HE_F = ['הראשונה', 'השנייה', 'השלישית', 'הרביעית', 'החמישית', 'השישית'];
+const ORDINAL_HE_M = ['הראשון', 'השני', 'השלישי', 'הרביעי', 'החמישי', 'השישי'];
+const ORDINAL_EN = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 
-/** "הפגישה השלישית", or "השיעור השלישי". Indexed 0-based, as `SessionRecord` is. */
-export function meetingOrdinal(role: RoleProfile, index: number): string {
-  const table = role.meetingGender === 'f' ? ORDINAL_F : ORDINAL_M;
+/**
+ * "הפגישה השלישית", or "השיעור השלישי", or "the third session".
+ * Indexed 0-based, as `SessionRecord` is.
+ */
+export function meetingOrdinal(role: RoleProfile, index: number, lang: Lang): string {
+  const noun = t(role.meeting, lang);
+  if (lang === 'en') {
+    const word = ORDINAL_EN[index];
+    return word ? `the ${word} ${noun}` : `${noun} ${index + 1}`;
+  }
+  const table = role.meetingGender === 'f' ? ORDINAL_HE_F : ORDINAL_HE_M;
   const word = table[index];
-  return word ? `${definite(role.meeting)} ${word}` : `${role.meeting} מספר ${index + 1}`;
-}
-
-/** `פגישה` -> `הפגישה`. One place, so the review never writes "ה" itself. */
-function definite(noun: string): string {
-  return `ה${noun}`;
+  return word ? `ה${noun} ${word}` : `${noun} מספר ${index + 1}`;
 }

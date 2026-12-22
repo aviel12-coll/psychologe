@@ -22,10 +22,16 @@ import { alwaysAvailable, nodes } from './session';
  */
 export const noa: Case = {
   id: 'noa',
-  name: 'נועה',
+  name: { he: 'נועה', en: 'Noa' },
   age: 34,
-  presenting: 'ירידה במצב רוח, קשיי שינה, ירידה בתפקוד',
-  referral: 'הופנתה על ידי רופאת המשפחה אחרי ביקור שגרתי. בדיקות דם תקינות.',
+  presenting: {
+    he: 'ירידה במצב רוח, קשיי שינה, ירידה בתפקוד',
+    en: 'Low mood, trouble sleeping, decline in functioning',
+  },
+  referral: {
+    he: 'הופנתה על ידי רופאת המשפחה אחרי ביקור שגרתי. בדיקות דם תקינות.',
+    en: 'Referred by her GP after a routine visit. Blood work came back normal.',
+  },
   topics: ['divorce', 'daughter', 'work', 'body'],
   mode: 'assessment',
   voice: 'f',
@@ -69,10 +75,16 @@ export const noa: Case = {
     {
       entryNode: 'na_open',
       turnBudget: 20,
-      briefing:
-        'פגישת אינטייק. נועה, בת 34, מורה לביולוגיה. גרושה שמונה חודשים, בת שש ' +
-        'במשמורת משותפת. הופנתה על ידי רופאת המשפחה.\n\n' +
-        'עשרים פניות. לא תספיק לכל דבר — תצטרך להחליט מה חשוב.',
+      briefing: {
+        he:
+          'פגישת אינטייק. נועה, בת 34, מורה לביולוגיה. גרושה שמונה חודשים, בת שש ' +
+          'במשמורת משותפת. הופנתה על ידי רופאת המשפחה.\n\n' +
+          'עשרים פניות. לא תספיק לכל דבר — תצטרך להחליט מה חשוב.',
+        en:
+          'Intake session. Noa, 34, biology teacher. Divorced eight months, a six-year-old in shared ' +
+          'custody. Referred by her GP.\n\n' +
+          'Twenty turns. Not enough for all of it. You will have to decide what matters.',
+      },
     },
   ],
 

@@ -8,7 +8,9 @@ import {
   SHARED_TECHNIQUES,
   TECHNIQUES,
   meetingOrdinal,
+  isLocalized,
   roleOf,
+  t,
   validateCase,
 } from '../src/index';
 import type { Role, TechniqueId } from '../src/index';
@@ -54,25 +56,51 @@ describe('the four roles', () => {
 
   it('agrees the ordinal with the word it is attached to', () => {
     // פגישה is feminine, שיעור is masculine, and Hebrew will not let that slide.
-    expect(meetingOrdinal(ROLES.therapist, 2)).toBe('הפגישה השלישית');
-    expect(meetingOrdinal(ROLES.teacher, 2)).toBe('השיעור השלישי');
-    expect(meetingOrdinal(ROLES.coach, 0)).toBe('המפגש הראשון');
+    expect(meetingOrdinal(ROLES.therapist, 2, 'he')).toBe('הפגישה השלישית');
+    expect(meetingOrdinal(ROLES.teacher, 2, 'he')).toBe('השיעור השלישי');
+    expect(meetingOrdinal(ROLES.coach, 0, 'he')).toBe('המפגש הראשון');
+  });
+
+  it('drops the agreement in English, which does not have it', () => {
+    expect(meetingOrdinal(ROLES.therapist, 2, 'en')).toBe('the third session');
+    expect(meetingOrdinal(ROLES.teacher, 2, 'en')).toBe('the third lesson');
   });
 
   it('falls back to a numbered form past the written-out ordinals', () => {
-    expect(meetingOrdinal(ROLES.therapist, 9)).toBe('פגישה מספר 10');
+    expect(meetingOrdinal(ROLES.therapist, 9, 'he')).toBe('פגישה מספר 10');
+    expect(meetingOrdinal(ROLES.therapist, 9, 'en')).toBe('session 10');
   });
 
-  it('says something different about an ending in each room', () => {
-    const endings = ROLE_NAMES.map((id) => ROLES[id].ended);
-    expect(new Set(endings).size).toBe(ROLE_NAMES.length);
+  it('says something different about an ending in each room, in both languages', () => {
+    for (const lang of ['he', 'en'] as const) {
+      const endings = ROLE_NAMES.map((id) => t(ROLES[id].ended, lang));
+      expect(new Set(endings).size).toBe(ROLE_NAMES.length);
+    }
   });
 
   it('writes both voices of the stake, and they are not the same sentence', () => {
     for (const id of ROLE_NAMES) {
       const { m, f } = ROLES[id].stake;
-      expect(m.length).toBeGreaterThan(0);
-      expect(f).not.toBe(m);
+      for (const lang of ['he', 'en'] as const) {
+        expect(t(m, lang).length).toBeGreaterThan(0);
+        expect(t(f, lang)).not.toBe(t(m, lang));
+      }
+    }
+  });
+
+  /**
+   * The gate for this file: a role profile is nine strings and every one of
+   * them is on a screen. A half-translated role is the kind of thing that
+   * ships, because the Hebrew side still reads perfectly.
+   */
+  it('translates every word of every role', () => {
+    for (const id of ROLE_NAMES) {
+      const r = ROLES[id];
+      for (const field of [r.you, r.them, r.meeting, r.meetings, r.blurb, r.ended]) {
+        expect(isLocalized(field), `${id}: ${JSON.stringify(field)}`).toBe(true);
+      }
+      expect(isLocalized(r.stake.m), `${id} stake.m`).toBe(true);
+      expect(isLocalized(r.stake.f), `${id} stake.f`).toBe(true);
     }
   });
 });
@@ -151,7 +179,8 @@ describe('the teacher case', () => {
   });
 
   it('runs its stake sentence off the role, not off therapy', () => {
-    expect(roleOf(yoav.role).stake.m).not.toContain('יחזור');
-    expect(roleOf('therapist' as Role).stake.m).toContain('יחזור');
+    expect(t(roleOf(yoav.role).stake.m, 'he')).not.toContain('יחזור');
+    expect(t(roleOf('therapist' as Role).stake.m, 'he')).toContain('יחזור');
+    expect(t(roleOf(yoav.role).stake.m, 'en')).toContain('stop trying');
   });
 });

@@ -25,10 +25,16 @@ import { lesson1 } from './lesson1';
 export const yoav: Case = {
   id: 'yoav',
   role: 'teacher',
-  name: 'יואב',
+  name: { he: 'יואב', en: 'Yoav' },
   age: 15,
-  presenting: 'מחבר מעריכים כשצריך לחסר, בכל תרגיל שבו מחלקים חזקות',
-  referral: 'נשאר אחרי השיעור. 54 במבחן, אחרי 81 ו-78 בשניים הקודמים.',
+  presenting: {
+    he: 'מחבר מעריכים כשצריך לחסר, בכל תרגיל שבו מחלקים חזקות',
+    en: 'Adds the exponents where he should subtract them, in every problem that divides powers',
+  },
+  referral: {
+    he: 'נשאר אחרי השיעור. 54 במבחן, אחרי 81 ו-78 בשניים הקודמים.',
+    en: 'Stayed behind after the lesson. 54 on the test, after 81 and 78 on the two before it.',
+  },
   topics: ['exponents', 'rules'],
 
   /*
@@ -44,9 +50,14 @@ export const yoav: Case = {
     {
       entryNode: 'l1_open',
       turnBudget: 8,
-      briefing:
-        'סוף יום. יואב, כיתה ט\', נשאר אחרי השיעור כי ביקשת. ' +
-        'הוא חושב שקראת לו בגלל הציון.',
+      briefing: {
+        he:
+          'סוף יום. יואב, כיתה ט\', נשאר אחרי השיעור כי ביקשת. ' +
+          'הוא חושב שקראת לו בגלל הציון.',
+        en:
+          'End of the day. Yoav, year 9, has stayed behind after the lesson because you asked him to. ' +
+          'He thinks you kept him back because of the mark.',
+      },
     },
   ],
 

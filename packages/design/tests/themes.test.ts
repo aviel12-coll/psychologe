@@ -320,12 +320,17 @@ describe('the registry', () => {
     }
   });
 
-  it('gives every theme a label and a note for the picker', () => {
+  it('gives every theme a label and a note for the picker, in both languages', () => {
     for (const name of THEME_NAMES) {
-      expect(THEMES[name].label.length).toBeGreaterThan(0);
-      expect(THEMES[name].note.length).toBeGreaterThan(0);
-      // Shown to a Hebrew reader; a theme labelled with its key is a bug.
-      expect(THEMES[name].label).not.toBe(name);
+      for (const lang of ['he', 'en'] as const) {
+        expect(THEMES[name].label[lang].length).toBeGreaterThan(0);
+        expect(THEMES[name].note[lang].length).toBeGreaterThan(0);
+        // A theme labelled with its key is a bug, in either language.
+        expect(THEMES[name].label[lang]).not.toBe(name);
+      }
+      // And a pair where both sides are the same string is a translation
+      // nobody did, which reads as a bug to exactly the people it is for.
+      expect(THEMES[name].label.en).not.toBe(THEMES[name].label.he);
     }
   });
 });

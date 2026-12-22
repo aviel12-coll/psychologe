@@ -1,5 +1,5 @@
 import { handleApi, toResponse, type ApiRoute } from './http';
-import { DEVICE_HEADER, MAX_BODY_BYTES } from './protocol';
+import { DEVICE_HEADER, ERROR_UI_KEY, MAX_BODY_BYTES, type ErrorBody } from './protocol';
 import { DAILY_CALL_LIMIT, dayKey, dayResetAt, type QuotaStore, type QuotaVerdict } from './quota';
 
 /**
@@ -174,7 +174,11 @@ export default {
 
     const rawBody = await readBody(request);
     if (rawBody === null) {
-      return new Response(JSON.stringify({ error: 'body_too_large', message: 'הבקשה ארוכה מדי.' }), {
+      // The one refusal that never reaches `handleApi`, because the body was
+      // never read: built by hand, and built from the same table, so the
+      // client reads a 413 from here exactly as it reads one from there.
+      const body: ErrorBody = { error: 'body_too_large', uiKey: ERROR_UI_KEY.body_too_large };
+      return new Response(JSON.stringify(body), {
         status: 413,
         headers: { 'content-type': 'application/json; charset=utf-8', ...headers },
       });

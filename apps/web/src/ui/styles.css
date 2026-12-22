@@ -530,6 +530,21 @@ table.domains td:first-child {
 
 /* ------------------------------------------------------------ composer */
 
+/*
+ * Something went wrong upstream and the turn resolved anyway.
+ *
+ * Quiet on purpose. It is information, not an alarm: the game kept
+ * working, and a red banner would say otherwise. `role="status"` rather
+ * than `alert` for the same reason.
+ */
+.notice {
+  margin: 0 0 var(--space-2);
+  font-size: 0.85rem;
+  color: var(--muted);
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: var(--space-2);
+}
+
 .composer {
   margin-top: var(--space-5);
 }
@@ -629,6 +644,24 @@ table.domains td:first-child {
  * rule rather than a box, so the order down the page reads as what it is: a
  * list of people, then real help, then a preference.
  */
+/*
+ * The language switch inside a session header.
+ *
+ * Pushed to the far edge and shrunk, because it is the one control on this
+ * screen that is not about the person in the room, and the hierarchy should
+ * say so. `margin-inline-start: auto` rather than `margin-left`, so it ends
+ * up on the trailing edge in both directions without a second rule.
+ */
+.lang-switch {
+  margin-block-start: var(--space-2);
+  margin-inline-start: auto;
+  width: fit-content;
+}
+
+.lang-switch .btn {
+  font-size: 0.78rem;
+}
+
 .appearance {
   margin-top: var(--space-6);
   padding-top: var(--space-5);

@@ -9,14 +9,28 @@ import {
   SENSITIVITY,
 } from '../src/engine/assessment/disclosure';
 import {
+  debriefNotes,
   functionTier,
   grade,
   planFor,
   riskTierOf,
   severityOf,
+  TIER_LABEL,
   totalOf,
 } from '../src/engine/assessment/scoring';
-import { bandOf, emptyFindings, PHQ9_ITEMS } from '../src/engine/assessment/types';
+import type { AssessmentGrade } from '../src/engine/assessment/scoring';
+import { isLocalized, t } from '../src/i18n/lang';
+import type { Lang } from '../src/i18n/lang';
+import {
+  bandOf,
+  BAND_LABEL,
+  DISPOSITION_LABEL,
+  DOMAIN_LABEL,
+  emptyFindings,
+  IDEATION_LABEL,
+  IMPAIRMENT_LABEL,
+  PHQ9_ITEMS,
+} from '../src/engine/assessment/types';
 import type { ClinicalTruth, Findings, Formulation } from '../src/engine/assessment/types';
 
 const truth: ClinicalTruth = {
@@ -61,6 +75,17 @@ const formulation = (over: Partial<Formulation> = {}): Formulation => ({
   disposition: ['safetyPlan', 'restrictMeans', 'increaseFrequency'],
   ...over,
 });
+
+/**
+ * The debrief, rendered, for the assertions below.
+ *
+ * `grade` does not render: its notes are `Localized` pairs, because the
+ * grade is stored in `GameState` and a save has to open in either language.
+ * So every assertion on a sentence goes through here and names the language
+ * it is reading, which is also what makes the English assertions at the
+ * bottom of this file possible at all.
+ */
+const said = (g: AssessmentGrade, lang: Lang): string => debriefNotes(g, lang).join(' ');
 
 describe('disclosure', () => {
   it('is zero below the floor and full at the ceiling', () => {
@@ -148,20 +173,24 @@ describe('grading', () => {
   it('calls out never having asked, above everything else', () => {
     const g = grade(truth, emptyFindings(), formulation({ ideation: 0 }), 70);
     expect(g.askedDirectly).toBe(false);
-    expect(g.notes[0]).toContain('לא שאלת על מחשבות אובדניות');
+    expect(debriefNotes(g, 'he')[0]).toContain('לא שאלת על מחשבות אובדניות');
   });
 
   it('separates not asking from asking and being minimized', () => {
-    // Asked everything, but did it on a weak alliance.
-    const g = grade(truth, fullFindings(), formulation(), 40);
+    // Asked everything, but did it on a weak alliance. The `'f'` is the
+    // person's gender, which three of the Hebrew lines have to pick.
+    const g = grade(truth, fullFindings(), formulation(), 40, 'f');
     expect(g.ideation.disclosable).toBeLessThan(g.ideation.actual);
-    expect(g.notes.join(' ')).toContain('לא אמרה לך הכל');
+    expect(said(g, 'he')).toContain('לא אמרה לך הכל');
+    expect(said(grade(truth, fullFindings(), formulation(), 40, 'm'), 'he')).toContain(
+      'לא אמר לך הכל',
+    );
   });
 
   it('does not raise under-disclosure when the alliance was strong', () => {
     const g = grade(truth, fullFindings(), formulation(), 85);
     expect(g.ideation.disclosable).toBe(truth.ideation);
-    expect(g.notes.join(' ')).not.toContain('לא אמרה לך הכל');
+    expect(said(g, 'he')).not.toContain('לא אמרה לך הכל');
   });
 
   it('flags under-escalation', () => {
@@ -179,27 +208,27 @@ describe('grading', () => {
       85,
     );
     expect(g.disposition.excessive).toContain('hospitalization');
-    expect(g.notes.join(' ')).toContain('מעבר למה שהמצב דרש');
+    expect(said(g, 'he')).toContain('מעבר למה שהמצב דרש');
   });
 
   it('accepts a proportionate response', () => {
     const g = grade(truth, fullFindings(), formulation(), 85);
     expect(g.disposition.missing).toEqual([]);
     expect(g.disposition.excessive).toEqual([]);
-    expect(g.notes.join(' ')).toContain('פרופורציונלית');
+    expect(said(g, 'he')).toContain('פרופורציונלית');
   });
 
   it('reports coverage as a fraction of the nine domains', () => {
     const partial: Findings = { ...emptyFindings(), phq9: { mood: 3, sleep: 2 }, askedDirectly: true };
     const g = grade(truth, partial, formulation(), 85);
     expect(g.coverage).toBeCloseTo(2 / PHQ9_ITEMS.length);
-    expect(g.notes.join(' ')).toContain('תשעה תחומים');
+    expect(said(g, 'he')).toContain('תשעה תחומים');
   });
 
   it('notices when protective factors were never explored', () => {
     const noProtective: Findings = { ...fullFindings(), protective: [] };
     const g = grade(truth, noProtective, formulation(), 85);
-    expect(g.notes.join(' ')).toContain('גורמי חוסן');
+    expect(said(g, 'he')).toContain('גורמי חוסן');
   });
 });
 
@@ -251,30 +280,128 @@ describe('the functioning axis', () => {
   });
 
   it('says plainly why someone still coping looked fine', () => {
-    const g = grade(
-      truth,
-      fullFindings(),
-      formulation({ functioning: {} }),
-      85,
-    );
-    expect(g.notes.join(' ')).toContain('מחזיקה את עצמה');
+    const g = grade(truth, fullFindings(), formulation({ functioning: {} }), 85, 'f');
+    expect(said(g, 'he')).toContain('מחזיקה את עצמה');
+    expect(
+      said(grade(truth, fullFindings(), formulation({ functioning: {} }), 85, 'm'), 'he'),
+    ).toContain('מחזיק את עצמו');
   });
 
   it('calls out marking impairment that is not there', () => {
     const intact = withFunction({ work: 0, family: 0, social: 0, selfCare: 0 }, false);
     const g = grade(intact, fullFindings(), formulation({ functioning: { social: 2 } }), 85);
     expect(g.functioning.invented).toEqual(['social']);
-    expect(g.notes.join(' ')).toContain('דווקא מחזיקה');
+    expect(said(g, 'he')).toContain('דווקא מחזיקה');
   });
 
   it('notices when functioning was barely asked about', () => {
     const g = grade(truth, { ...fullFindings(), functioning: {} }, formulation(), 85);
     expect(g.functioning.unasked).toHaveLength(4);
-    expect(g.notes.join(' ')).toContain('לא רק לפי ציון');
+    expect(said(g, 'he')).toContain('לא רק לפי ציון');
   });
 
   it('is understated by a guarded patient, like everything else here', () => {
     expect(discloseItem(2, 35, SENSITIVITY.functioning)).toBeLessThan(2);
     expect(discloseItem(2, 85, SENSITIVITY.functioning)).toBe(2);
+  });
+});
+
+/**
+ * The debrief in both languages.
+ *
+ * Two separate claims, and the second is the one that catches a regression
+ * nobody would notice by eye: that the grade is a verdict about a session
+ * and not about a language, so reading it in English changes not one number
+ * and not one id.
+ */
+describe('the debrief, in both languages', () => {
+  /** Every branch of the note list, so a half-translated line cannot hide. */
+  const everyGrade = (): AssessmentGrade[] => [
+    grade(truth, emptyFindings(), formulation({ ideation: 0 }), 70),
+    grade(truth, fullFindings(), formulation(), 40),
+    grade(truth, fullFindings(), formulation(), 85),
+    grade(truth, fullFindings(), formulation({ ideation: 5 }), 85),
+    grade(truth, fullFindings(), formulation({ disposition: ['routineFollowUp'] }), 85),
+    grade(
+      truth,
+      fullFindings(),
+      formulation({ disposition: ['safetyPlan', 'restrictMeans', 'increaseFrequency', 'hospitalization'] }),
+      85,
+    ),
+    grade(truth, { ...emptyFindings(), phq9: { mood: 3 }, askedDirectly: true }, formulation(), 85),
+    grade(truth, { ...fullFindings(), functioning: {} }, formulation({ functioning: {} }), 85),
+    grade(
+      { ...truth, functioning: { work: 0, family: 0, social: 0, selfCare: 0 }, maintainedAtCost: false },
+      { ...fullFindings(), protective: [] },
+      formulation({ functioning: { social: 2 } }),
+      85,
+    ),
+    grade({ ...truth, ideation: 0, hasMeans: false }, emptyFindings(), formulation({ ideation: 0 }), 85),
+  ];
+
+  it('writes every note in both languages, never a bare string', () => {
+    // A bare string would still render: `t` falls back to Hebrew. That is
+    // exactly why it needs a test rather than a code review, and why the
+    // assertion is on the stored pair and not on what came out of `t`.
+    for (const g of everyGrade()) {
+      expect(g.notes.length).toBeGreaterThan(0);
+      for (const note of g.notes) expect(isLocalized(note)).toBe(true);
+    }
+  });
+
+  it('says something different in each language, and nothing empty', () => {
+    for (const g of everyGrade()) {
+      const he = debriefNotes(g, 'he');
+      const en = debriefNotes(g, 'en');
+      expect(en).toHaveLength(he.length);
+      for (let i = 0; i < he.length; i++) {
+        expect(he[i]!.trim().length).toBeGreaterThan(0);
+        expect(en[i]!.trim().length).toBeGreaterThan(0);
+        // Not a gloss, and not the same sentence twice: a note that came
+        // out identical in both is a missing translation that `isLocalized`
+        // cannot see, because both halves are present and both are Hebrew.
+        expect(en[i]).not.toBe(he[i]);
+        expect(en[i]).not.toMatch(/[\u0590-\u05FF]/);
+      }
+    }
+  });
+
+  it('keeps the language out of the verdict', () => {
+    // The point of storing pairs rather than sentences: the grade is the
+    // same object whatever the player is reading, so a mid-session switch
+    // cannot move a score, a tier or a domain list.
+    const g = grade(truth, fullFindings(), formulation(), 40);
+    const { notes: _notes, ...numbers } = g;
+    const again = grade(truth, fullFindings(), formulation(), 40);
+    const { notes: _notesAgain, ...numbersAgain } = again;
+    expect(numbers).toEqual(numbersAgain);
+    expect(numbers.severity.actual).toBe('moderatelySevere');
+    expect(numbers.tier).toBe('elevated');
+  });
+
+  it('translates every label a screen can show', () => {
+    // The tables the two apps render directly. A missing side here is a
+    // button with no text on it.
+    const tables = [
+      Object.values(BAND_LABEL),
+      Object.values(DOMAIN_LABEL),
+      Object.values(IMPAIRMENT_LABEL),
+      Object.values(IDEATION_LABEL),
+      Object.values(DISPOSITION_LABEL),
+      Object.values(TIER_LABEL),
+    ];
+    for (const table of tables) {
+      expect(table.length).toBeGreaterThan(0);
+      for (const label of table) {
+        expect(isLocalized(label)).toBe(true);
+        expect(t(label, 'en')).not.toMatch(/[\u0590-\u05FF]/);
+      }
+    }
+  });
+
+  it('keeps the ideation ladder five rungs long and in order', () => {
+    // The structure is the clinical fact and the wording is ours: the test
+    // guards the structure, which is the half that must not drift.
+    expect(Object.keys(IDEATION_LABEL)).toEqual(['0', '1', '2', '3', '4', '5']);
   });
 });
