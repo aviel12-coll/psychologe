@@ -14,6 +14,7 @@ import {
   loadCase,
   openingLine,
   reducer,
+  startBlindRun,
   setApiBase,
   setDeviceId,
 } from '@therapy-sim/engine';
@@ -66,6 +67,21 @@ setApiBase(resolveApiBase());
 
 type Screen = 'loading' | 'disclaimer' | 'resume' | 'picker' | 'playing';
 
+const ROSTER = Object.values(CASES);
+
+/**
+ * Open a run without being told who is in it.
+ *
+ * Handed back already in the hour: there is no briefing to read on the
+ * first session of a blind run (`briefingFor` withholds it, and the reason
+ * is in `intake.ts`), so a briefing screen would be an empty card with a
+ * button on it. The patient speaking first is the entry.
+ */
+function blindRun(): { state: GameState; patientCase: PatientCase } {
+  const { state, patientCase } = startBlindRun(ROSTER, Math.floor(Math.random() * 1e9));
+  return { patientCase, state: reducer(state, { type: 'START_SESSION' }, patientCase) };
+}
+
 /**
  * `initialWindowMetrics` is what keeps the first frame from being drawn with
  * zero insets and then jumping once the provider has measured the window.
@@ -86,6 +102,22 @@ function Root() {
   const [saved, setSaved] = useState<GameState | null>(null);
   /** The state a running game was resumed from; null for a fresh game. */
   const [resuming, setResuming] = useState<GameState | null>(null);
+  /**
+   * How many blind runs have been opened this launch.
+   *
+   * It is the key on `Play`, and it is what makes "another one" a new draw
+   * rather than the same person again: without it React keeps the mounted
+   * reducer, which still holds the previous patient.
+   */
+  const [draw, setDraw] = useState(0);
+
+  const startBlind = () => {
+    const run = blindRun();
+    setResuming(run.state);
+    setCaseId(run.patientCase.id);
+    setDraw((n) => n + 1);
+    setScreen('playing');
+  };
   const t = useTheme();
 
   // Read the save once, before deciding what the first screen is. A save for
@@ -154,7 +186,7 @@ function Root() {
 
       {screen === 'disclaimer' && (
         <Disclaimer
-          onAccept={() => setScreen(saved ? 'resume' : 'picker')}
+          onAccept={() => (saved ? setScreen('resume') : startBlind())}
           onCrisis={() => setCrisis(true)}
         />
       )}
@@ -170,7 +202,7 @@ function Root() {
           onFresh={() => {
             void clear();
             setSaved(null);
-            setScreen('picker');
+            startBlind();
           }}
           onCrisis={() => setCrisis(true)}
         />
@@ -183,13 +215,14 @@ function Root() {
             setCaseId(id);
             setScreen('playing');
           }}
+          onBlind={startBlind}
           onCrisis={() => setCrisis(true)}
         />
       )}
 
       {screen === 'playing' && caseId && (
         <Play
-          key={resuming ? `${caseId}:resumed` : caseId}
+          key={resuming ? `${caseId}:${draw}` : caseId}
           caseId={caseId}
           initial={resuming}
           onCrisis={() => setCrisis(true)}
@@ -227,7 +260,15 @@ function Root() {
  * whatever the cards under it say, because the heading is what tells you
  * which kind of thing you are looking at.
  */
-function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
+function Picker({
+  onPick,
+  onBlind,
+  onCrisis,
+}: {
+  onPick: (id: string) => void;
+  onBlind: () => void;
+  onCrisis: () => void;
+}) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -245,6 +286,26 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
           {caseCountLine(Object.keys(CASES).length)}
         </Text>
       </View>
+      {/*
+        The list is no longer the front door, so it has to offer the front
+        door back. Reading the complaint off a card is how a clinician stops
+        listening and starts confirming, and this screen is where that is
+        still possible: anyone who came here chose to know first.
+      */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="לקחת את מי שמחכה, בלי לדעת מי זה"
+        onPress={onBlind}
+        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+      >
+        <Card padding="lg" gap={0}>
+          <Text style={[t.type.headline, rtl, { color: t.fg }]}>לקחת את מי שמחכה</Text>
+          <Text style={[t.type.caption, rtl, { color: t.muted }]}>
+            בלי לדעת מי זה. התיק נפתח בסוף.
+          </Text>
+        </Card>
+      </Pressable>
+
       {Object.values(CASES).map((c) => {
         const opening = openingLine(c);
         return (

@@ -17,7 +17,13 @@ import {
   createClassifier,
   isAssessment,
   lastExchange,
+  MECHANIC_NOTE,
+  readPose,
   readSignals,
+  briefingFor,
+  intakeReveal,
+  reviewArc,
+  turnsLine,
   techniqueLabel,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
@@ -25,6 +31,7 @@ import { HelpButton } from '../components/HelpButton';
 import { HIT, rtl, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { Figure } from '../components/Figure';
 import { Presence } from '../components/Presence';
 import { Turn } from '../components/Turn';
 import { Input } from '../components/Input';
@@ -99,23 +106,14 @@ export function Session({
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
-          <Text style={[t.type.title2, s.closedTitle, rtl, { color: t.fg }]}>
-            {state.outcome === 'dropout' ? 'הטיפול נפסק' : 'סוף הקשת'}
-          </Text>
-          {state.sessionNotes.length > 0 && (
-            <Card padding="lg">
-              {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
-                  • {n}
-                </Text>
-              ))}
-            </Card>
-          )}
+          <Closing patientCase={patientCase} state={state} />
           <Button label="לרשימת המקרים" onPress={onExit} variant="primary" fullWidth />
         </ScrollView>
       </View>
     );
   }
+
+  const briefing = briefingFor(state, patientCase);
 
   if (state.phase === 'briefing' || state.phase === 'session_summary') {
     return (
@@ -132,10 +130,15 @@ export function Session({
               ))}
             </Card>
           )}
-          <Card padding="lg">
-            <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
-            <Text style={[t.type.body, rtl, { color: t.fg }]}>{plan?.briefing}</Text>
-          </Card>
+          {/* Withheld on the first hour of a blind run: the briefing
+              states the complaint in prose, which is the card arriving a
+              screen later. See `intake.ts`. */}
+          {briefing !== null && (
+            <Card padding="lg">
+              <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
+              <Text style={[t.type.body, rtl, { color: t.fg }]}>{briefing}</Text>
+            </Card>
+          )}
           <Button
             label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
             onPress={() => dispatch({ type: 'START_SESSION' })}
@@ -148,6 +151,7 @@ export function Session({
   }
 
   const signals = orderByChannel(readSignals(state, patientCase.voice));
+  const counter = turnsLine(state, patientCase);
 
   return (
     // The view starts at the top of the window, so the keyboard's overlap is
@@ -158,6 +162,13 @@ export function Session({
       keyboardVerticalOffset={0}
     >
       <Header patientCase={patientCase} state={state} onCrisis={onCrisis} onExit={onExit} />
+
+      {/* The figure, and then the same thing in words. It is hidden from
+          VoiceOver: the lines below it are the better reading, and they are
+          the only ones that know the patient's grammatical gender. */}
+      <View style={[s.room, { backgroundColor: t.sunken }]}>
+        <Figure pose={readPose(state.vitals)} width={160} />
+      </View>
 
       {signals.length > 0 && (
         <View
@@ -171,6 +182,11 @@ export function Session({
               {sig.text}
             </Text>
           ))}
+          {/* What running out costs. Said on the first hour only; the engine
+              decides that, not this screen. */}
+          {counter[1] && (
+            <Text style={[t.type.micro, rtl, { color: t.muted }]}>{counter[1]}</Text>
+          )}
         </View>
       )}
 
@@ -263,7 +279,14 @@ function Header({
   const where = isAssessment(patientCase)
     ? 'פגישת הערכה'
     : `פגישה ${state.sessionIndex + 1} מתוך ${patientCase.sessions.length}`;
-  const turns = state.phase === 'in_session' ? turnsLine(state.turnsRemaining) : null;
+  /* The engine's sentence, not a local one. This file carried its own
+     three-line version that printed a digit from three upwards ("נותרו 6
+     פניות"), which is the same convention-instead-of-derivation the design
+     registry was built to end. `turnsLine` also says what running out
+     costs; that second sentence is too long for the header and is under
+     the figure instead. */
+  const counter = turnsLine(state, patientCase);
+  const turns = state.phase === 'in_session' ? counter[0]?.replace(/\.$/, '') : null;
 
   return (
     <View
@@ -305,11 +328,94 @@ function Header({
   );
 }
 
-/** Hebrew counts its nouns, so "נותרו 1 פניות" is not a sentence. */
-function turnsLine(left: number): string {
-  if (left === 1) return 'נותרה פנייה אחת';
-  if (left === 2) return 'נותרו שתי פניות';
-  return `נותרו ${left} פניות`;
+/**
+ * The arc's ending, and who it was.
+ *
+ * The phone half of `Closing` and `Reveal` in `apps/web/src/ui/App.tsx`.
+ * Everything on it comes from `reviewArc`, so the two apps cannot tell the
+ * player different things about the same run, and the account is tested
+ * against a run rather than against a screenshot.
+ *
+ * It used to be this session's notes under a heading, which is the last
+ * hour and not the arc: six sessions held together read the same three
+ * lines as one.
+ */
+function Closing({ patientCase, state }: { patientCase: PatientCase; state: GameState }) {
+  const t = useTheme();
+  const review = reviewArc(state, patientCase);
+  const held = state.blind ? intakeReveal(patientCase) : null;
+
+  return (
+    <>
+      <Text style={[t.type.title2, s.closedTitle, rtl, { color: t.fg }]}>
+        {state.outcome === 'dropout' ? 'איך זה נגמר' : 'סוף הקשת'}
+      </Text>
+
+      {review ? (
+        <>
+          <Card padding="lg">
+            {review.closing.map((line, i) => (
+              <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
+                {line}
+              </Text>
+            ))}
+          </Card>
+
+          <Card padding="lg">
+            <Text style={[t.type.label, rtl, { color: t.muted }]}>השעות</Text>
+            {review.sessions.map((h) => (
+              <View key={h.index} style={s.hour}>
+                <Text style={[t.type.callout, rtl, { color: t.fg }]}>
+                  פגישה {h.index + 1}
+                  {h.index === review.turningPoints.opened ? ' · כאן זה נפתח' : ''}
+                  {h.index === review.turningPoints.cost ? ' · כאן זה נסדק' : ''}
+                </Text>
+                {h.notes.map((n, i) => (
+                  <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
+                    {n}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </Card>
+
+          {review.tally.length > 0 && (
+            <Card padding="lg">
+              <Text style={[t.type.label, rtl, { color: t.muted }]}>מה עשית</Text>
+              {review.tally.map((move) => (
+                <Text key={move.id} style={[t.type.body, rtl, { color: t.fg }]}>
+                  {move.label} · {move.count}
+                </Text>
+              ))}
+              <Text style={[t.type.micro, rtl, { color: t.muted }]}>{MECHANIC_NOTE}</Text>
+            </Card>
+          )}
+        </>
+      ) : (
+        state.sessionNotes.length > 0 && (
+          <Card padding="lg">
+            {state.sessionNotes.map((n, i) => (
+              <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
+                • {n}
+              </Text>
+            ))}
+          </Card>
+        )
+      )}
+
+      {/* What the run was asking, answered where it can no longer tell the
+          player what to look for. */}
+      {held && (
+        <Card padding="lg">
+          <Text style={[t.type.label, rtl, { color: t.muted }]}>עם מי ישבת</Text>
+          <Text style={[t.type.body, rtl, { color: t.fg }]}>{held.presenting}</Text>
+          <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
+            {held.topics.join(' · ')}
+          </Text>
+        </Card>
+      )}
+    </>
+  );
 }
 
 function Composer({
@@ -463,6 +569,14 @@ const s = StyleSheet.create({
    * neither - the lines are what somebody in the room would notice, and they
    * are set as noticing.
    */
+  hour: {
+    marginTop: spacing.sm,
+    gap: spacing.xs,
+  },
+  room: {
+    alignItems: 'center',
+    paddingTop: spacing.md,
+  },
   signals: {
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.md,
