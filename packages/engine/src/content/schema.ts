@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import type { Condition, Effect, Case } from '../engine/types';
+import type { Condition, Effect, Case, TechniqueId } from '../engine/types';
+import { roleOf } from '../engine/roles';
+import { TECHNIQUES } from '../engine/techniques';
 
 /**
  * Content validation.
@@ -105,16 +107,16 @@ const next = z.union([
   }),
 ]);
 
-const technique = z.enum([
-  'reflection',
-  'validation',
-  'openQuestion',
-  'psychoeducation',
-  'interpretation',
-  'confrontation',
-  'silence',
-  'boundary',
-]);
+/*
+ * Derived from `TECHNIQUES` rather than typed out again.
+ *
+ * This list was a second copy of the union in `types.ts`, and the first
+ * thing that happened when a role added five moves was that the copy said
+ * they did not exist. There is one list now, and the cast at the end is
+ * what a zod enum needs to accept a runtime array.
+ */
+const TECHNIQUE_IDS = Object.keys(TECHNIQUES) as [TechniqueId, ...TechniqueId[]];
+const technique = z.enum(TECHNIQUE_IDS);
 
 const choice = z.object({
   id: z.string().min(1),
@@ -143,6 +145,7 @@ const vitals = z.object({
 
 export const caseSchema = z.object({
   id: z.string().min(1),
+  role: z.enum(['therapist', 'teacher', 'coach', 'facilitator']).optional(),
   name: z.string().min(1),
   age: z.number().int().positive(),
   presenting: z.string().min(1),
@@ -211,8 +214,16 @@ export function validateCase(input: unknown): { case: Case; warnings: string[] }
   const errors: string[] = [];
   const warnings: string[] = [];
 
+  const role = roleOf(parsed.role);
+  const allowed = new Set<TechniqueId>(role.techniques);
+
   const always = parsed.alwaysAvailable ?? [];
   for (const ch of always) {
+    if (!allowed.has(ch.technique)) {
+      errors.push(
+        `alwaysAvailable choice "${ch.id}" plays "${ch.technique}", which a ${role.id} does not have`,
+      );
+    }
     if (ch.next.kind === 'node' && !parsed.nodes[ch.next.id]) {
       errors.push(`alwaysAvailable choice "${ch.id}" points at missing node "${ch.next.id}"`);
     }
@@ -225,6 +236,20 @@ export function validateCase(input: unknown): { case: Case; warnings: string[] }
     const seen = new Set<string>();
     for (const ch of n.choices) {
       if (seen.has(ch.id)) errors.push(`node "${id}" has duplicate choice id "${ch.id}"`);
+      /*
+       * A move its own job does not have.
+       *
+       * Nothing else in the engine would notice: `resolveTechnique` happily
+       * resolves an interpretation inside a maths lesson, the reducer
+       * applies it, and the transcript labels it. The only sign would be a
+       * teacher offered "פרשנות" on a screen, which is the kind of thing
+       * that gets read as a design decision rather than as a typo.
+       */
+      if (!allowed.has(ch.technique)) {
+        errors.push(
+          `node "${id}" choice "${ch.id}" plays "${ch.technique}", which a ${role.id} does not have`,
+        );
+      }
       if (alwaysIds.has(ch.id)) {
         errors.push(`node "${id}" reuses the alwaysAvailable choice id "${ch.id}"`);
       }

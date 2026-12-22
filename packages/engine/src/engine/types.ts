@@ -36,15 +36,48 @@ export const VITAL_KEYS = ['alliance', 'distress', 'insight', 'defenses'] as con
 
 /* ------------------------------------------------------ techniques */
 
+/**
+ * The four jobs the engine can simulate. See `roles.ts`.
+ *
+ * Optional on a `Case` and defaulting to `therapist`, so the three cases
+ * written before any of this keep working without a field they never had.
+ */
+export type Role = 'therapist' | 'teacher' | 'coach' | 'facilitator';
+
+/**
+ * Every move any role can play.
+ *
+ * One union rather than a union per role, so `techniqueLabel` stays total
+ * and a transcript entry does not have to carry its role to be read. Which
+ * moves a given role may actually offer is in `ROLES`, and `validateCase`
+ * holds a case to it: a lesson offering an interpretation is a content bug
+ * that nothing else here would catch.
+ */
 export type TechniqueId =
+  /* shared: listening is listening */
   | 'reflection'
   | 'validation'
   | 'openQuestion'
+  | 'silence'
+  | 'boundary'
+  /* therapist */
   | 'psychoeducation'
   | 'interpretation'
   | 'confrontation'
-  | 'silence'
-  | 'boundary';
+  /* teacher */
+  | 'elicit'
+  | 'probeReasoning'
+  | 'revoice'
+  | 'scaffold'
+  | 'checkUnderstanding'
+  /* coach */
+  | 'goalFrame'
+  | 'challenge'
+  | 'commitment'
+  /* facilitator */
+  | 'invite'
+  | 'surfaceConflict'
+  | 'commonGround';
 
 /* ------------------------------------------------------ conditions */
 
@@ -128,6 +161,8 @@ export type CaseMode = 'arc' | 'assessment';
 
 export type Case = {
   id: string;
+  /** Which job the player is doing here. Defaults to 'therapist'. */
+  role?: Role;
   name: string;
   age: number;
   presenting: string;

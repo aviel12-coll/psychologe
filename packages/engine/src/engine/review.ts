@@ -1,3 +1,5 @@
+import { meetingOrdinal, roleOf } from './roles';
+import type { RoleProfile } from './roles';
 import { summarize } from './signals';
 import { techniqueLabel } from './techniques';
 import type { GameState, Outcome, Case, SessionRecord, TechniqueId, Vitals } from './types';
@@ -154,14 +156,6 @@ const deltaOf = (r: SessionRecord): Vitals => ({
 
 const say = (voice: Voice, m: string, f: string): string => (voice === 'f' ? f : m);
 
-/**
- * Hebrew ordinals, written out, for the same reason `caseCountLine` in the
- * content picker spells its numbers: "פגישה 3" is a spreadsheet and
- * "הפגישה השלישית" is a sentence. Indexed 0-based to match `SessionRecord`.
- */
-const ORDINAL = ['הראשונה', 'השנייה', 'השלישית', 'הרביעית', 'החמישית', 'השישית'];
-
-const ordinal = (index: number): string => ORDINAL[index] ?? `מספר ${index + 1}`;
 
 /* --------------------------------------------------- the account */
 
@@ -172,6 +166,7 @@ const ordinal = (index: number): string => ORDINAL[index] ?? `מספר ${index +
  * stopped after and leaves the judgement out of it.
  */
 function closingLines(
+  role: RoleProfile,
   outcome: Outcome,
   held: number,
   planned: number,
@@ -179,6 +174,12 @@ function closingLines(
   turningPoints: { opened: number | null; cost: number | null },
   voice: Voice,
 ): string[] {
+  /* Every sentence below that named a פגישה now asks the role what the
+     hour is called, and `meetingOrdinal` agrees the ordinal with it. The
+     alternative, four copies of this function, is four places for the same
+     wording to drift. */
+  const nth = (index: number) => meetingOrdinal(role, index);
+  const lastOne = role.meetingGender === 'f' ? 'האחרונה' : 'האחרון';
   const lines: string[] = [];
 
   switch (outcome) {
@@ -187,41 +188,41 @@ function closingLines(
         held === 1
           ? say(
               voice,
-              'הוא לא חזר אחרי הפגישה הראשונה.',
-              'היא לא חזרה אחרי הפגישה הראשונה.',
+              `הוא לא חזר אחרי ${nth(0)}.`,
+              `היא לא חזרה אחרי ${nth(0)}.`,
             )
           : say(
               voice,
-              `הוא הפסיק להגיע אחרי הפגישה ${ordinal(held - 1)}.`,
-              `היא הפסיקה להגיע אחרי הפגישה ${ordinal(held - 1)}.`,
+              `הוא הפסיק להגיע אחרי הפגישה ${nth(held - 1)}.`,
+              `היא הפסיקה להגיע אחרי הפגישה ${nth(held - 1)}.`,
             ),
       );
       lines.push(
         turningPoints.cost !== null
-          ? `הקשר נסדק בפגישה ${ordinal(turningPoints.cost)}, ומשם הוא לא התאושש.`
+          ? `הקשר נסדק ב${nth(turningPoints.cost)}, ומשם הוא לא התאושש.`
           : 'הקשר לא נשבר בבת אחת. הוא נשחק לאורך כל הדרך.',
       );
-      // The point of the whole feature, said plainly.
-      lines.push(
-        'עזיבה היא תוצאה, לא כישלון. היא אומרת משהו נכון על השעות האלה — ' +
-          'וגם מטפלים מנוסים פוגשים אותה.',
-      );
+      // The point of the whole feature, said plainly, and said differently
+      // in each of the four rooms.
+      lines.push(role.ended);
       break;
 
     case 'completed':
       lines.push(
         say(
           voice,
-          `הוא הגיע לכל ${planned} הפגישות, ויצא מהאחרונה בדלת ולא בבריחה.`,
-          `היא הגיעה לכל ${planned} הפגישות, ויצאה מהאחרונה בדלת ולא בבריחה.`,
+          planned === 1
+            ? `הוא נשאר עד הסוף, ויצא בדלת ולא בבריחה.`
+            : `הוא הגיע לכל ${planned} ה${role.meetings}, ויצא מ${lastOne} בדלת ולא בבריחה.`,
+          planned === 1
+            ? `היא נשארה עד הסוף, ויצאה בדלת ולא בבריחה.`
+            : `היא הגיעה לכל ${planned} ה${role.meetings}, ויצאה מ${lastOne} בדלת ולא בבריחה.`,
         ),
       );
       break;
 
     case 'ongoing':
-      lines.push(
-        `הקשת נעצרה באמצע: ${held} מתוך ${planned} פגישות. התיק נשאר פתוח.`,
-      );
+      lines.push(`הקשת נעצרה באמצע: ${held} מתוך ${planned}. התיק נשאר פתוח.`);
       break;
   }
 
@@ -264,8 +265,8 @@ function closingLines(
     lines.push(
       say(
         voice,
-        `הפגישה ${ordinal(turningPoints.opened)} היא זו שבה הוא נפתח.`,
-        `הפגישה ${ordinal(turningPoints.opened)} היא זו שבה היא נפתחה.`,
+        `${nth(turningPoints.opened)} ${role.meetingGender === 'f' ? 'היא זו' : 'הוא זה'} שבה הוא נפתח.`,
+        `${nth(turningPoints.opened)} ${role.meetingGender === 'f' ? 'היא זו' : 'הוא זה'} שבה היא נפתחה.`,
       ),
     );
   }
@@ -355,6 +356,7 @@ export function reviewArc(state: GameState, c: Case): ArcReview | null {
     tally,
     turnsSpent: sessions.reduce((sum, s) => sum + s.turnsUsed, 0),
     closing: closingLines(
+      roleOf(c.role),
       state.outcome,
       sessions.length,
       c.sessions.length,

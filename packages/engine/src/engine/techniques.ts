@@ -158,6 +158,186 @@ export const TECHNIQUES: Record<TechniqueId, TechniqueProfile> = {
     ],
     fatigue: 0.2,
   },
+
+  /* ----------------------------------------------------- the teacher
+   *
+   * The same design pillar, in a classroom: a move is a function of where
+   * the student already is. Telling someone the answer when they were two
+   * steps from it is not a small gain, it is a loss, and the engine says so
+   * with `replace`.
+   *
+   * These numbers are invented, like every number in `techniques.ts`, and
+   * `SOURCES.md` marks them ❌.
+   *
+   * `docs/research/teacher-eval.md` is the survey of what is actually
+   * validated in this literature, and it is less than anyone would guess.
+   * Three things in it bear directly on the moves below:
+   *
+   *  - Feedback is the one place with a large, hard finding, and it points
+   *    the wrong way for a game: Kluger and DeNisi, 607 effect sizes, mean
+   *    d = .41, and **over a third of feedback interventions made
+   *    performance worse**. `scaffold` and `checkUnderstanding` both carry
+   *    a branch where the move costs something, and that is why.
+   *  - Wait time is the most-cited questioning finding there is, and it
+   *    cannot exist in a turn-based text interface at all. There is
+   *    deliberately no `wait` move here. `silence` is shared from the
+   *    therapist and means something else: choosing not to fill the gap.
+   *  - The Danielson framework is licence-blocked for software the same way
+   *    DSM-5 and C-SSRS are. Structure may inform this; wording may not,
+   *    and none is reproduced.
+   */
+
+  elicit: {
+    id: 'elicit',
+    label: 'הזמנה להסביר',
+    blurb: 'לבקש ממנו להראות איך הוא הגיע לזה, לפני שאתה מתקן.',
+    base: { insight: 5, defenses: -2, alliance: 2 },
+    modifiers: [
+      // A student who is sure you think they are stupid hears "show me your
+      // working" as "prove it". Lowering the guard has to come first.
+      { when: atLeast(defenses, 70), delta: { insight: -3, defenses: 4, alliance: -3 }, replace: true },
+      { when: atLeast(alliance, 55), delta: { insight: 4 } },
+    ],
+    fatigue: 0.25,
+  },
+
+  probeReasoning: {
+    id: 'probeReasoning',
+    label: 'חקירת הנמקה',
+    blurb: 'לשאול למה דווקא שם, על הצעד שהוא עשה ולא על התשובה.',
+    base: { insight: 6, distress: 3, defenses: 1 },
+    modifiers: [
+      { when: atLeast(alliance, 55), delta: { insight: 3, distress: -3, defenses: -3 } },
+      // Pressing on the reasoning of someone who is already sure they are
+      // failing is an interrogation.
+      { when: atLeast(distress, 70), delta: { alliance: -5, distress: 5, defenses: 6 }, replace: true },
+    ],
+    fatigue: 0.3,
+  },
+
+  revoice: {
+    id: 'revoice',
+    label: 'ניסוח מחדש',
+    blurb: 'להחזיר את מה שאמר במילים מדויקות יותר, ולהשאיר את זה שלו.',
+    base: { alliance: 4, insight: 3, defenses: -3 },
+    modifiers: [
+      // The move's whole value is that the idea stays the student's. Used on
+      // someone who said almost nothing, there is nothing to give back and
+      // it reads as putting words in their mouth.
+      { when: atMost(alliance, 30), delta: { alliance: -2, insight: 0 } },
+    ],
+    fatigue: 0.3,
+  },
+
+  scaffold: {
+    id: 'scaffold',
+    label: 'פיגום',
+    blurb: 'לתת את הצעד החסר, לא את התשובה.',
+    base: { insight: 6, distress: -5, defenses: -2 },
+    modifiers: [
+      // Handed to someone who was already nearly there, it takes the
+      // arriving away from them. The understanding arrives; the belief that
+      // they can get there does not.
+      { when: atLeast(vital('insight'), 65), delta: { insight: 2, alliance: -4 }, replace: true },
+    ],
+    fatigue: 0.35,
+  },
+
+  checkUnderstanding: {
+    id: 'checkUnderstanding',
+    label: 'בדיקת הבנה',
+    blurb: 'לבקש ממנו להסביר בחזרה, במקום לשאול אם הבין.',
+    base: { insight: 4, defenses: 2, distress: 2 },
+    modifiers: [
+      // The point of the move is that it can fail. Asked of a student who
+      // has not got there, it tells you so, which is worth more than the
+      // nod it replaces, and costs something.
+      { when: atMost(vital('insight'), 40), delta: { distress: 6, defenses: 4, insight: 2 } },
+      { when: atLeast(alliance, 55), delta: { distress: -3, defenses: -3 } },
+    ],
+    fatigue: 0.3,
+  },
+
+  /* ------------------------------------------------------- the coach */
+
+  goalFrame: {
+    id: 'goalFrame',
+    label: 'מיקוד במטרה',
+    blurb: 'לשאול מה הוא רוצה שיהיה שונה, ולהישאר שם.',
+    base: { insight: 4, distress: -3, alliance: 2 },
+    modifiers: [
+      // Steering someone towards an outcome while they are still describing
+      // the problem is the commonest coaching failure, and it reads as not
+      // listening.
+      { when: atLeast(distress, 65), delta: { alliance: -5, defenses: 5, insight: 0 }, replace: true },
+    ],
+    fatigue: 0.3,
+  },
+
+  challenge: {
+    id: 'challenge',
+    label: 'אתגור',
+    blurb: 'לשים מול העיניים את הפער בין מה שהוא אומר למה שהוא עושה.',
+    base: { insight: 8, alliance: -4, defenses: 4 },
+    modifiers: [
+      { when: atLeast(alliance, 70), delta: { alliance: 4, defenses: -8, insight: 4 } },
+      { when: atMost(alliance, 45), delta: { alliance: -8, defenses: 10, insight: -4 }, replace: true },
+    ],
+    fatigue: 0.4,
+  },
+
+  commitment: {
+    id: 'commitment',
+    label: 'מחויבות לצעד',
+    blurb: 'לסגור על דבר אחד שהוא עושה עד הפעם הבאה.',
+    base: { insight: 3, alliance: 3, distress: -2 },
+    modifiers: [
+      // Asked for before anything has been worked out, it produces a
+      // sentence nobody believes, including him.
+      { when: atMost(vital('insight'), 35), delta: { alliance: -4, insight: 0, defenses: 3 }, replace: true },
+    ],
+    fatigue: 0.45,
+  },
+
+  /* -------------------------------------------------- the facilitator */
+
+  invite: {
+    id: 'invite',
+    label: 'הזמנת קול',
+    blurb: 'לפנות למי שלא דיבר, בלי להעמיד אותו.',
+    base: { alliance: 5, insight: 3, defenses: -3 },
+    modifiers: [
+      // Turning to someone who is not ready, in front of everyone, is the
+      // move that makes them never speak again.
+      { when: atLeast(defenses, 70), delta: { alliance: -4, defenses: 6, distress: 6 }, replace: true },
+    ],
+    fatigue: 0.3,
+  },
+
+  surfaceConflict: {
+    id: 'surfaceConflict',
+    label: 'הצפת מחלוקת',
+    blurb: 'להגיד בקול שיש כאן שתי עמדות, במקום להחליק.',
+    base: { insight: 7, distress: 5, alliance: -2 },
+    modifiers: [
+      { when: atLeast(alliance, 65), delta: { alliance: 5, distress: -4, defenses: -5 } },
+      { when: atMost(alliance, 40), delta: { alliance: -7, distress: 9, defenses: 8 }, replace: true },
+    ],
+    fatigue: 0.4,
+  },
+
+  commonGround: {
+    id: 'commonGround',
+    label: 'סימון מה משותף',
+    blurb: 'לומר מה כולם כבר מסכימים עליו, ולבנות משם.',
+    base: { alliance: 5, distress: -4, defenses: -3 },
+    modifiers: [
+      // Reaching for what everyone agrees on while the disagreement is live
+      // is how a group learns that this room does not hold difficulty.
+      { when: atLeast(distress, 70), delta: { alliance: -3, insight: -2 }, replace: true },
+    ],
+    fatigue: 0.35,
+  },
 };
 
 const VITALS: (keyof VitalsDelta)[] = ['alliance', 'distress', 'insight', 'defenses'];

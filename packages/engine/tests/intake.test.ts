@@ -12,7 +12,10 @@ import { deserialize, serialize } from '../src/engine/save';
 import { CASES, itay, noa, yigal } from '../src/content';
 import type { Case } from '../src/engine/types';
 
-const roster: Case[] = [itay, noa, yigal];
+/* Every shipped case, read from the registry rather than listed again, so
+   that adding one makes the "reaches every case" test real instead of
+   making it fail. */
+const roster: Case[] = Object.values(CASES);
 
 describe('pickCase', () => {
   it('draws from the roster and advances the cursor', () => {

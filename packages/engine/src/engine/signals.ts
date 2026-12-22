@@ -1,3 +1,4 @@
+import { roleOf } from './roles';
 import type { GameState, Case, Vitals } from './types';
 
 /**
@@ -214,10 +215,10 @@ export function turnsLine(state: GameState, c: Case): string[] {
   const arc = c.mode !== 'assessment';
   if (!arc || state.sessionIndex > 0) return [count];
 
-  return [
-    count,
-    c.voice === 'f'
-      ? 'אם היא לא תרגיש בטוחה עד אז, היא לא תחזור.'
-      : 'אם הוא לא ירגיש בטוח עד אז, הוא לא יחזור.',
-  ];
+  /* What running out costs is not the same sentence in four rooms. A
+     patient who does not come back, a student who stops trying and a
+     participant who stops speaking are three different losses, and the
+     counter is only worth reading if it names the right one. */
+  const stake = roleOf(c.role).stake;
+  return [count, c.voice === 'f' ? stake.f : stake.m];
 }

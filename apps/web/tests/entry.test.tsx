@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { CASES } from '@therapy-sim/engine';
+import { CASES, roleOf } from '@therapy-sim/engine';
 import App from '../src/ui/App';
 
 /**
@@ -106,11 +106,16 @@ describe('the figure', () => {
 });
 
 describe('the turn counter', () => {
-  it('says what running out costs, on the first hour', () => {
+  it('says what running out costs, on the first hour, in the right room', () => {
     render(<App />);
     const c = drawn();
     if (c.mode === 'assessment') return;
-    expect(document.body.textContent).toMatch(/לא (יחזור|תחזור)/);
+    /* Asked of the role rather than spelled out here. The therapist's
+       stake is that he does not come back and the teacher's is that he
+       stops trying, and a test that knew only the first sentence would
+       fail the day a second role shipped, which is exactly what it did. */
+    const stake = roleOf(c.role).stake;
+    expect(document.body.textContent).toContain(c.voice === 'f' ? stake.f : stake.m);
   });
 
   it('spells the count rather than printing a digit beside a noun', () => {
