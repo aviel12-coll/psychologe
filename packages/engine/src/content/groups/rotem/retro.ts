@@ -68,6 +68,27 @@ export const retro: Record<string, DialogueNode> = {
         next: { kind: 'node', id: 'g1_shifts' },
       },
       {
+        id: 'g1_open_structure',
+        /*
+         * The role's own move, on the first screen.
+         *
+         * It was not here, and `npm run balance` said what that cost:
+         * reflection came out at +182% lift because it was the one move
+         * on the opening node that reliably went anywhere, which turns
+         * turn one into a single right answer rather than a choice.
+         * Stopping a room that is six minutes into one person's monologue
+         * and having everyone write is a completely ordinary thing for a
+         * facilitator to do, and leaving it off the first screen was an
+         * oversight rather than a design.
+         */
+        text: {
+          he: 'בואו נעצור רגע. שתי דקות, כל אחד כותב לעצמו מה לדעתו קרה.',
+          en: 'Let\'s stop a moment. Two minutes, everyone writes down what they think happened.',
+        },
+        technique: 'structure',
+        next: { kind: 'node', id: 'g1_written' },
+      },
+      {
         id: 'g1_open_common',
         /* Pleasant, available, and the first step towards the dead end. */
         text: {
@@ -400,6 +421,26 @@ export const retro: Record<string, DialogueNode> = {
           en: 'You stopped raising it because it had already been decided.',
         },
         technique: 'reflection',
+        topic: 'theRoom',
+        next: { kind: 'node', id: 'g1_real' },
+      },
+      {
+        id: 'g1_speaks_validate',
+        /*
+         * The second unconditional way out of this node.
+         *
+         * There was one, and `balance` read it as reflection being worth
+         * +182%: she has just said the thing, and the only move that did
+         * not gate on a stat or file it away was the reflection. One
+         * right answer at the last door is not a choice. Saying that it
+         * cost her something to say is the other obvious thing a human
+         * does here, and validation was nearly unused in this hour.
+         */
+        text: {
+          he: 'להגיד את זה עכשיו, בחדר הזה, זה לא דבר קטן.',
+          en: 'Saying that now, in this room, is not a small thing.',
+        },
+        technique: 'validation',
         topic: 'theRoom',
         next: { kind: 'node', id: 'g1_real' },
       },

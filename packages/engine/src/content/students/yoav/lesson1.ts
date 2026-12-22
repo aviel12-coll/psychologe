@@ -385,6 +385,23 @@ export const lesson1: Record<string, DialogueNode> = {
     ],
   },
 
+  /**
+   * He sees it.
+   *
+   * The moment the lesson exists for, and until the balance pass it was
+   * worth exactly as much as any other turn: `npm run bestline` put the
+   * best possible line through a loop between `l1_rules` and `l1_thinks`
+   * that never arrived here at all, and the ceiling on understanding came
+   * out below what counts as having understood. A breakthrough the
+   * optimiser routes around is not a breakthrough.
+   *
+   * So the two choices that consolidate it carry content effects on top
+   * of their technique. Not for arriving: for what is done with it.
+   * Having him say it back is the only evidence that it is his, and
+   * naming it as something he saw rather than remembered is the belief
+   * the whole hour is about. Taking the third choice ends the lesson on
+   * your sentence instead of his, and is worth the technique alone.
+   */
   l1_opens: {
     id: 'l1_opens',
     speaker: 'person',
@@ -402,6 +419,7 @@ export const lesson1: Record<string, DialogueNode> = {
         technique: 'checkUnderstanding',
         topic: 'exponents',
         next: { kind: 'node', id: 'l1_close' },
+        effects: [{ kind: 'vitals', delta: { insight: 10, alliance: 3 } }],
       },
       {
         id: 'l1_opens_revoice',
@@ -412,6 +430,7 @@ export const lesson1: Record<string, DialogueNode> = {
         technique: 'revoice',
         topic: 'rules',
         next: { kind: 'node', id: 'l1_close' },
+        effects: [{ kind: 'vitals', delta: { insight: 8, defenses: -6 } }],
       },
       {
         id: 'l1_opens_praise',

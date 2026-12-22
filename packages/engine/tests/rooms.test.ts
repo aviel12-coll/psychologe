@@ -274,3 +274,95 @@ describe('the arc screens, in a room that is not therapy', () => {
     expect(notes.map((n) => t(n, 'en')).join(' ')).toContain('paragraph');
   });
 });
+
+describe('every room can actually be won', () => {
+  /**
+   * The bug this exists for was in the shipped teacher case and nothing
+   * caught it: the best line any player could take ended below the
+   * understanding that counts as having understood, and the node where
+   * the student sees it was not on that line at all. The case read well,
+   * every test passed, and it was unwinnable.
+   *
+   * `npm run bestline` finds that by walking the whole tree, which is too
+   * slow for a suite. This is the cheap version: a greedy search that
+   * keeps the best few lines at each depth. It can miss an optimum, so it
+   * is only ever asserted in one direction. A pass means the case is
+   * winnable; a fail means it very probably is not, and is worth the
+   * minute `bestline` takes to confirm.
+   */
+  function reachableCeiling(c: Case, keep = 60): GameState[] {
+    let frontier = [reducer(initGame(c, 1), { type: 'START_SESSION' }, c)];
+    const terminal: GameState[] = [];
+
+    for (let depth = 0; depth < 40 && frontier.length; depth++) {
+      const next: GameState[] = [];
+      for (const s of frontier) {
+        if (s.phase === 'case_closed') {
+          terminal.push(s);
+          continue;
+        }
+        if (s.phase === 'session_summary' || s.phase === 'briefing') {
+          next.push(reducer(s, { type: 'START_SESSION' }, c));
+          continue;
+        }
+        const choices = availableChoices(s, c);
+        if (choices.length === 0) {
+          next.push(reducer(s, { type: 'END_SESSION' }, c));
+          continue;
+        }
+        for (const choice of choices) {
+          const after = reducer(s, { type: 'CHOOSE', choiceId: choice.id }, c);
+          if (after !== s) next.push(after);
+        }
+      }
+      // Keep the most promising lines, by the two vitals every room is
+      // scored on, plus a nudge for having reached a designed ending.
+      frontier = next
+        .sort(
+          (a, b) =>
+            b.vitals.insight + b.vitals.alliance + b.flags.length * 5 -
+            (a.vitals.insight + a.vitals.alliance + a.flags.length * 5),
+        )
+        .slice(0, keep);
+    }
+    return [...terminal, ...frontier];
+  }
+
+  it('lets the student reach the understanding the lesson is scored on', () => {
+    const best = reachableCeiling(loadCase('yoav'));
+    const top = Math.max(...best.map((s) => s.vitals.insight));
+    // `balance.ts` calls the lesson won at 45. It used to top out at 43,
+    // which is the whole reason this test is here.
+    expect(top).toBeGreaterThanOrEqual(45);
+    expect(best.some((s) => !s.flags.includes('told_the_rule'))).toBe(true);
+  });
+
+  it('lets the coaching arc end on a step rather than a plan', () => {
+    const best = reachableCeiling(dana);
+    const won = best.filter(
+      (s) =>
+        (s.flags.includes('took_a_step') || s.flags.includes('showed_someone')) &&
+        !s.flags.includes('made_a_plan'),
+    );
+    expect(won.length).toBeGreaterThan(0);
+  });
+
+  it('lets the room change', () => {
+    const best = reachableCeiling(rotem);
+    expect(best.some((s) => s.flags.includes('room_changed'))).toBe(true);
+  });
+
+  it('keeps every designed ending reachable, including the bad ones', () => {
+    // A dead end nobody can land on is not a lesson, and the flags are
+    // how the review screen knows which hour this was.
+    const endings: [Case, string[]][] = [
+      [loadCase('yoav'), ['told_the_rule']],
+      [dana, ['made_a_plan', 'took_a_step']],
+      [rotem, ['smoothed_over', 'room_changed']],
+    ];
+    for (const [c, flags] of endings) {
+      const reached = new Set(reachableCeiling(c, 120).flatMap((s) => s.flags));
+      for (const f of flags) expect([...reached], `${c.id} cannot reach ${f}`).toContain(f);
+    }
+  });
+});
