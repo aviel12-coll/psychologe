@@ -20,3 +20,7 @@ data/
 # Proxy dashboard traffic logs: full prompts and replies
 traffic.jsonl
 traffic-*.jsonl
+
+# Coursework that landed in this working tree by accident. It carries a
+# student ID and this repository is public.
+lab09-report.md

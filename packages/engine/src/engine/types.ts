@@ -14,7 +14,7 @@ import type { AssessmentGrade } from './assessment/scoring';
 import type { Voice } from './signals';
 import type { Classification } from './input/types';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /* ---------------------------------------------------------- vitals */
 
@@ -198,6 +198,20 @@ export type GameState = {
   /** Advances on every random draw, so a save replays identically. */
   rngCursor: number;
   caseId: string;
+  /**
+   * The run began without the player being told who they were meeting.
+   *
+   * In state rather than in the view, because it has to survive a reload:
+   * a blind run restored from a save and then rendered against an
+   * unredacted briefing would hand over the clinical clause the run exists
+   * to withhold, and it would do it silently. See `intake.ts`.
+   *
+   * Required rather than optional, so that both renderers have to say what
+   * they do about it, for the same reason `technique: null` above is not an
+   * absent field. `undefined` would read as false everywhere by accident,
+   * and the accident leaks the wrong way.
+   */
+  blind: boolean;
   phase: Phase;
   sessionIndex: number;
   nodeId: string | null;
