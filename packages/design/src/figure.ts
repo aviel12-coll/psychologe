@@ -863,11 +863,185 @@ const SHIRA: Face = {
   build: { bulk: 0.84, head: 0.88 },
 };
 
+/**
+ * Alon, 14, ninth grade, back row of a literature class.
+ *
+ * The youngest on the roster, and the build carries almost all of it: the
+ * smallest body under the largest head here. Fourteen is not a short adult,
+ * and getting that ratio right matters more than anything drawn on the
+ * face.
+ *
+ * The fringe is long enough to be in the way and is not tidied, which is
+ * the one thing about him a drawing is allowed to say. He is written as
+ * tired rather than hostile, and the figure must not editorialise past
+ * that: his opening vitals already put him slumped and off your eye, so
+ * the posture says it and the face does not have to.
+ */
+const ALON: Face = {
+  hair: [
+    [-11.4, -3.4],
+    [-12.4, -8.6],
+    [-6.4, -14.2],
+    [1.6, -14.6],
+    [8.6, -11.8],
+    [12, -5],
+    [11.8, 1.4],
+    [9, -0.8],
+    [5.4, -5.4],
+    [-1.4, -6.4],
+    [-7.4, -4.6],
+    [-10.4, -2.2],
+  ],
+  neckline: [
+    [-5.5, 3.5],
+    [0, 7],
+    [5.5, 3.5],
+  ],
+  build: { bulk: 0.78, head: 0.92 },
+};
+
+/**
+ * Doron, 44, who booked the appointment himself and brought his own
+ * formulation with him.
+ *
+ * Neat, and the neatness is the point: a side parting that somebody put
+ * there on purpose. He is articulate, cooperative and pleasant, and every
+ * one of those is a reason the hour can go nowhere, so he is the patient
+ * who must not look like he needs anything. He is the third clean-shaven
+ * man here, which is why the parting carries him: Ran is thinning, Avi is
+ * cropped, and this is a full head of hair with a line in it.
+ */
+const DORON: Face = {
+  hair: [
+    [-10.8, -6.2],
+    [-11.8, -10],
+    [-6, -14.2],
+    [1.6, -14.4],
+    [8.4, -11.6],
+    [12, -5],
+    [11.8, 1.2],
+    [9, -1.4],
+    [6, -6.4],
+    [0.5, -9.4],
+    [-5, -9],
+    [-8.8, -8],
+  ],
+  extras: [
+    // The parting, a single stroke. At card size it is one pixel of
+    // intent, and it is the difference between combed and merely short.
+    { points: [[-4.6, -10.6], [1.6, -11.6], [7, -10.4]], closed: false, stroke: true },
+  ],
+  neckline: [
+    [-6, 3],
+    [-2.5, 7],
+    [0, 3.5],
+    [2.5, 7],
+    [6, 3],
+  ],
+  build: { bulk: 1.02, head: 0.85 },
+};
+
+/**
+ * Hana, 49, whose mother has lived with her for three years.
+ *
+ * Hair to the jaw and tucked behind the ear, which is the fifth distinct
+ * way of wearing it in this set and had to be: Noa's knot is low, Dana's
+ * is high, Shira's is long and loose and Bracha's is short and set. A bob
+ * is the one length left that reads at card size.
+ *
+ * Drawn as somebody who is managing, because she is. Her position is that
+ * she does not have a problem, she has a situation, and she is not wrong
+ * about the situation; a figure that looked worn down would decide that
+ * for the player, and this case exists because the score understates the
+ * life rather than the other way round.
+ */
+const HANA: Face = {
+  hair: [
+    [-10.8, -4.8],
+    [-12, -9],
+    [-6.2, -14],
+    [1.6, -14.2],
+    [8.6, -11.4],
+    [12.4, -4.6],
+    [12.4, 4.4],
+    [9.6, 2.2],
+    [6.6, -4],
+    [0, -7.6],
+    [-5.6, -7],
+    [-9.4, -6.2],
+  ],
+  extras: [
+    // The ear left out of it, which is what stops a bob reading as a helmet.
+    { points: [[-9.8, -3.2], [-11.2, 0.4], [-9.6, 3.4]], closed: false, stroke: true },
+  ],
+  neckline: [
+    [-4.5, 3.5],
+    [0, 8],
+    [4.5, 3.5],
+  ],
+  build: { bulk: 0.94, head: 0.82 },
+};
+
+/**
+ * Lior, 37, eleven years driving a city bus.
+ *
+ * A moustache and nothing else on the jaw, which is the only facial hair
+ * in this set that is not Yigal's full beard. At the size this is read, a
+ * beard is a mass and a moustache is a mark, and the two silhouettes do
+ * not collide.
+ *
+ * Otherwise unremarkable on purpose. He has priced every answer before
+ * sitting down and he can tell when he is being managed; the hour turns on
+ * being told the truth about the limits of the room, not on anything his
+ * face is doing.
+ */
+const LIOR: Face = {
+  hair: [
+    [-10.4, -6.8],
+    [-11.4, -10],
+    [-5.8, -13.8],
+    [1.4, -14.2],
+    [8, -11.6],
+    [11.6, -5.4],
+    [11.6, 0.4],
+    [9.2, -2.2],
+    [6.4, -7],
+    [0.6, -9.6],
+    [-4.8, -9.2],
+    [-8.6, -8.4],
+  ],
+  extras: [
+    {
+      points: [
+        [-10.6, 3.2],
+        [-6.6, 2.6],
+        [-2.8, 3.4],
+        [-3.6, 5.2],
+        [-7, 4.8],
+        [-10.2, 5],
+      ],
+      closed: true,
+    },
+  ],
+  neckline: [
+    [-6, 3],
+    [-2.5, 7],
+    [0, 3.5],
+    [2.5, 7],
+    [6, 3],
+  ],
+  build: { bulk: 1.04, head: 0.84 },
+};
+
 const FACES: Record<CharacterId, Face> = {
+  alon: ALON,
   avi: AVI,
   bracha: BRACHA,
   dana: DANA,
+  doron: DORON,
+  hana: HANA,
   itay: ITAY,
+  lior: LIOR,
   noa: NOA,
   ran: RAN,
   shira: SHIRA,
@@ -882,20 +1056,28 @@ const FACES: Record<CharacterId, Face> = {
  * being in the room. A fourth patient gets a fourth face, drawn for them.
  */
 export type CharacterId =
+  | 'alon'
   | 'avi'
   | 'bracha'
   | 'dana'
+  | 'doron'
+  | 'hana'
   | 'itay'
+  | 'lior'
   | 'noa'
   | 'ran'
   | 'shira'
   | 'yigal';
 
 export const CHARACTER_IDS: readonly CharacterId[] = [
+  'alon',
   'avi',
   'bracha',
   'dana',
+  'doron',
+  'hana',
   'itay',
+  'lior',
   'noa',
   'ran',
   'shira',
