@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { HIT, rtlCenter, useTheme, spacing } from '../theme';
+import { useWords } from '../lang';
+import { HIT, useTheme, spacing } from '../theme';
 
 /**
  * The way out, on every screen.
@@ -10,10 +11,11 @@ import { HIT, rtlCenter, useTheme, spacing } from '../theme';
  */
 export function HelpButton({ onPress }: { onPress: () => void }) {
   const t = useTheme();
+  const { ui, dirCenter } = useWords();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="עזרה — מספרים לעזרה מיידית"
+      accessibilityLabel={ui('helpA11y')}
       onPress={onPress}
       hitSlop={spacing.sm}
       style={({ pressed }) => [
@@ -24,7 +26,7 @@ export function HelpButton({ onPress }: { onPress: () => void }) {
         },
       ]}
     >
-      <Text style={[t.type.callout, s.text, rtlCenter, { color: t.danger }]}>עזרה</Text>
+      <Text style={[t.type.callout, s.text, dirCenter, { color: t.danger }]}>{ui('help')}</Text>
     </Pressable>
   );
 }
@@ -33,6 +35,12 @@ export function HelpButton({ onPress }: { onPress: () => void }) {
  * The same button at the top of a scrolling page, where the parent is a
  * column: without this wrapper the 44pt box stretches the full width and
  * swallows taps meant for the page.
+ *
+ * The row is start-aligned to the left in both languages, which is not an
+ * oversight. In English that is the reader's start edge; in Hebrew it is
+ * the far end of the line, and moving it would be a change to where this
+ * app has always put its way out rather than a translation of anything. The
+ * web build puts the same control in the same corner.
  */
 export function HelpRow({ onPress }: { onPress: () => void }) {
   return (

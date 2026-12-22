@@ -10,6 +10,7 @@ import {
   ROLES,
   ROLE_NAMES,
   TECHNIQUES,
+  TOPIC_LABEL,
   UI,
   availableChoices,
   initGame,
@@ -108,6 +109,31 @@ describe('nothing ships half-translated', () => {
     }
   });
 
+  /**
+   * The reveal card prints a case's `topics`, which are machine keys.
+   *
+   * They are English because ids here are English, and they went to the
+   * screen raw, so a Hebrew player read "work · family · body". The ids
+   * stay ids; `TOPIC_LABEL` says them out loud. This fails if a case ships
+   * a topic nobody named, which is the only way that regresses.
+   */
+  it('names every topic any shipped case uses', () => {
+    const unnamed = new Set<string>();
+    for (const c of Object.values(CASES)) {
+      for (const id of c.topics) if (!TOPIC_LABEL[id]) unnamed.add(id);
+    }
+    expect([...unnamed], 'topics with no label').toEqual([]);
+  });
+
+  it('points its arrows out of the page in both directions', () => {
+    // "Back" and "leave" both go out, and out is a different way in each
+    // language. These two disagreed: one pointed into an English page.
+    expect(UI.backArrow.he).toContain('→');
+    expect(UI.backArrow.en).toContain('←');
+    expect(UI.exitShort.he).toContain('→');
+    expect(UI.exitShort.en).toContain('←');
+  });
+
   it('calls each language by its own name, untranslated', () => {
     expect(LANG_LABEL.he).toBe('עברית');
     expect(LANG_LABEL.en).toBe('English');
@@ -196,6 +222,28 @@ describe('the language is not part of the game', () => {
     }
   });
 
+  /**
+   * A rephrase is the server's better version of one authored line, in one
+   * language. It used to overwrite the pair with that sentence, so a player
+   * who switched afterwards read the old language for the rest of the run,
+   * and carried it into their save.
+   */
+  it('keeps a rephrase to the language it was written in', () => {
+    const c = CASES.itay!;
+    let state = reducer(initGame(c, 2), { type: 'START_SESSION' }, c);
+    const choice = availableChoices(state, c)[0]!;
+    state = reducer(state, { type: 'CHOOSE', choiceId: choice.id }, c);
+
+    const index = state.transcript.map((e) => e.who).lastIndexOf('person');
+    const authored = state.transcript[index]!.text;
+    const fitted = 'שורה שהשרת התאים.';
+    const after = reducer(state, { type: 'REPHRASE', index, text: fitted, lang: 'he' }, c);
+
+    expect(t(after.transcript[index]!.text, 'he')).toBe(fitted);
+    expect(t(after.transcript[index]!.text, 'en')).toBe(t(authored, 'en'));
+    expect(isLocalized(after.transcript[index]!.text)).toBe(true);
+  });
+
   it('writes the whole arc review in either language, with the same shape', () => {
     const c = CASES.itay!;
     const state = reducer(initGame(c, 5), { type: 'START_SESSION' }, c);
@@ -207,6 +255,10 @@ describe('the language is not part of the game', () => {
         if (lang === 'en') expect(line, line).not.toMatch(/[א-ת]/);
         else expect(line, line).toMatch(/[א-ת]/);
       }
+      // The counting footnote too, which was hard-coded Hebrew in the web
+      // build and so was never anyone's job to translate.
+      if (lang === 'en') expect(review!.spent).not.toMatch(/[א-ת]/);
+      expect(review!.spent).toMatch(/\d/);
     }
   });
 

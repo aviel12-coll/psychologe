@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, ActivityIndicator } from 'react-native';
 import type { ViewStyle, TextStyle } from 'react-native';
-import { HIT, rtlCenter, useTheme, spacing } from '../theme';
+import { useWords } from '../lang';
+import { HIT, useTheme, spacing } from '../theme';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -25,6 +26,11 @@ export function Button({
   fullWidth = false,
 }: ButtonProps) {
   const t = useTheme();
+  // The label is centred, so nothing here aligns; the direction is still
+  // carried, because a label like "Session 2" or "פגישה 2" with no
+  // direction set is reordered by the device locale rather than by the
+  // language the player chose.
+  const { dirCenter } = useWords();
 
   const containerStyle: ViewStyle = {
     ...s.base,
@@ -36,7 +42,7 @@ export function Button({
   };
 
   const textBaseStyle: TextStyle = {
-    ...rtlCenter,
+    ...dirCenter,
     ...(size === 'sm' && t.type.callout),
     ...(size === 'md' && t.type.bodyMedium),
     ...(size === 'lg' && t.type.headline),

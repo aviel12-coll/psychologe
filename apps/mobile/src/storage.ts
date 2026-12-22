@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SAVE_KEY, deserialize, serialize } from '@therapy-sim/engine';
 import type { GameState } from '@therapy-sim/engine';
-import { THEME_STORAGE_KEY } from '@therapy-sim/design';
+import { LANG_STORAGE_KEY, THEME_STORAGE_KEY } from '@therapy-sim/design';
 
 /**
  * The phone's half of saving. Everything portable (the format, the version,
@@ -60,6 +60,37 @@ export async function loadThemeName(): Promise<string | null> {
 export async function saveThemeName(name: string): Promise<void> {
   try {
     await AsyncStorage.setItem(THEME_STORAGE_KEY, name);
+  } catch {
+    // Costs the preference next launch, never the tap.
+  }
+}
+
+/**
+ * Which language the player chose.
+ *
+ * The same argument as the theme above, and the same key as the web build
+ * reads out of `localStorage`. Sharing the constant buys no shared state,
+ * because `AsyncStorage` and `localStorage` are different stores and
+ * nothing syncs between them; it buys the guarantee that the key cannot be
+ * changed in one app only. `lang.ts` decides whether what comes back is
+ * still a language this build ships.
+ *
+ * Not in the save file, for the reason the whole i18n module exists: the
+ * save holds ids and a seed, so it opens in whichever language the app is
+ * set to, and clearing your progress does not reset the interface.
+ */
+export async function loadLang(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(LANG_STORAGE_KEY);
+  } catch {
+    // Hebrew is a fine answer to a storage failure.
+    return null;
+  }
+}
+
+export async function saveLang(lang: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(LANG_STORAGE_KEY, lang);
   } catch {
     // Costs the preference next launch, never the tap.
   }

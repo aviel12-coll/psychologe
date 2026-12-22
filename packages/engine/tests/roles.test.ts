@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { spentLine } from '../src/engine/review.strings';
 import {
   CASES,
   itay,
@@ -182,5 +183,34 @@ describe('the teacher case', () => {
     expect(t(roleOf(yoav.role).stake.m, 'he')).not.toContain('יחזור');
     expect(t(roleOf('therapist' as Role).stake.m, 'he')).toContain('יחזור');
     expect(t(roleOf(yoav.role).stake.m, 'en')).toContain('stop trying');
+  });
+});
+
+describe('counting the hours', () => {
+  /**
+   * Hebrew will not take a digit in front of a singular noun, and the one
+   * that follows has to agree in gender with it. Three roles, two genders,
+   * and the number word changes with the noun, which is the kind of thing
+   * that reads as a typo rather than as a bug and so never gets reported.
+   */
+  it('spells the one, and agrees it with the role own noun', () => {
+    expect(spentLine(6, 1, ROLES.therapist).he).toBe('6 פניות לאורך פגישה אחת.');
+    expect(spentLine(6, 1, ROLES.teacher).he).toBe('6 פניות לאורך שיעור אחד.');
+    expect(spentLine(6, 1, ROLES.coach).he).toBe('6 פניות לאורך מפגש אחד.');
+  });
+
+  it('uses the plural past one, in each room own word', () => {
+    expect(spentLine(12, 4, ROLES.therapist).he).toBe('12 פניות לאורך 4 פגישות.');
+    expect(spentLine(12, 4, ROLES.teacher).he).toBe('12 פניות לאורך 4 שיעורים.');
+  });
+
+  it('spells the single turn too, on both sides of the sentence', () => {
+    expect(spentLine(1, 1, ROLES.therapist).he).toBe('פנייה אחת לאורך פגישה אחת.');
+    expect(spentLine(1, 1, ROLES.therapist).en).toBe('One turn across 1 session.');
+  });
+
+  it('writes English without the agreement it does not have', () => {
+    expect(spentLine(12, 4, ROLES.teacher).en).toBe('12 turns across 4 lessons.');
+    expect(spentLine(12, 1, ROLES.teacher).en).toBe('12 turns across 1 lesson.');
   });
 });

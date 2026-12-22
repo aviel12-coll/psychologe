@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { TextInput, StyleSheet } from 'react-native';
 import type { TextInputProps } from 'react-native';
-import { rtl, useTheme, spacing } from '../theme';
+import { useWords } from '../lang';
+import { useTheme, spacing } from '../theme';
 
 type InputProps = TextInputProps & {
   value: string;
@@ -21,6 +22,7 @@ type InputProps = TextInputProps & {
  */
 export function Input({ value, onChangeText, style, ...props }: InputProps) {
   const t = useTheme();
+  const { dir } = useWords();
   const [focused, setFocused] = useState(false);
 
   return (
@@ -32,7 +34,7 @@ export function Input({ value, onChangeText, style, ...props }: InputProps) {
       style={[
         s.input,
         t.type.body,
-        rtl,
+        dir,
         {
           borderRadius: t.radius.md,
           color: t.fg,

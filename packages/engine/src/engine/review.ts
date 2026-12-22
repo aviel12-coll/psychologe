@@ -1,7 +1,8 @@
-import type { Lang } from '../i18n/lang';
+import type { Lang, Localized } from '../i18n/lang';
 import { t, tAll } from '../i18n/lang';
 import { meetingOrdinal, roleOf } from './roles';
 import type { RoleProfile } from './roles';
+import type { Role } from './types';
 import { summarize } from './signals';
 import { techniqueLabel } from './techniques';
 import type { GameState, Outcome, Case, SessionRecord, TechniqueId, Vitals } from './types';
@@ -13,6 +14,7 @@ import {
   crackedAt,
   notBackAfter,
   openedAt,
+  spentLine,
   stayedToTheEnd,
   stoppedComingAfter,
   stoppedMidArc,
@@ -101,7 +103,10 @@ const SESSION_MOVED = 8;
  * Said wherever a count appears, because a count is the one kind of number
  * this module is willing to show and the player should be told what it is.
  */
-export const MECHANIC_NOTE = 'ספירות של מהלכים ותורות במשחק. לא מדד קליני.';
+export const MECHANIC_NOTE: Localized = {
+  he: 'ספירות של מהלכים ותורות במשחק. לא מדד קליני.',
+  en: 'Counts of moves and turns in a game. Not a clinical measure.',
+};
 
 /* ----------------------------------------------------- the shapes */
 
@@ -155,6 +160,17 @@ export type ArcReview = {
   /** Moves played across the whole arc, most used first. Mechanics. */
   tally: TechniqueTally[];
   turnsSpent: number;
+  /**
+   * "Nineteen turns across four sessions."
+   *
+   * Built here rather than at the screen because it needs the role's own
+   * plural (a teacher's arc counts lessons) and the counts are already in
+   * hand. A component that had to fetch the role to say one footnote was
+   * how the web build ended up with that sentence hard-coded in Hebrew.
+   */
+  spent: string;
+  /** Which room this was, so a screen can name its hours without the case. */
+  role: Role;
   /** The account the player reads. First line is the outcome and its cause. */
   closing: string[];
 };
@@ -324,6 +340,8 @@ export function reviewArc(state: GameState, c: Case, lang: Lang): ArcReview | nu
     // dependent on which technique happened to be seen first.
     .sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1));
 
+  const turnsSpent = sessions.reduce((sum, s) => sum + s.turnsUsed, 0);
+
   return {
     outcome: state.outcome,
     sessionsHeld: sessions.length,
@@ -332,7 +350,9 @@ export function reviewArc(state: GameState, c: Case, lang: Lang): ArcReview | nu
     turningPoints,
     arrival,
     tally,
-    turnsSpent: sessions.reduce((sum, s) => sum + s.turnsUsed, 0),
+    turnsSpent,
+    spent: t(spentLine(turnsSpent, sessions.length, roleOf(c.role)), lang),
+    role: c.role ?? 'therapist',
     closing: closingLines(
       roleOf(c.role),
       state.outcome,

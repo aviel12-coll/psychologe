@@ -16,3 +16,4 @@ export function loadCase(id: string): Case {
 export { itay, noa, yigal, yoav, validateCase };
 export * from './crisis';
 export * from './picker';
+export * from './topics';

@@ -1,6 +1,7 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HIT, rtl, rtlCenter, useTheme, spacing } from '../theme';
+import { useWords } from '../lang';
+import { HIT, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 // The list itself lives in the engine, so the phone and the web build
@@ -21,6 +22,7 @@ import { CRISIS_LEAD, CRISIS_RESOURCES, CRISIS_TITLE } from '@therapy-sim/engine
 
 export function Crisis({ onClose }: { onClose: () => void }) {
   const t = useTheme();
+  const { ui, txt, dir, dirCenter, startEdge } = useWords();
   const insets = useSafeAreaInsets();
 
   return (
@@ -28,28 +30,33 @@ export function Crisis({ onClose }: { onClose: () => void }) {
       <View style={[s.bar, { paddingTop: insets.top + spacing.sm, borderColor: t.line }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="חזרה"
+          accessibilityLabel={ui('back')}
           onPress={onClose}
           hitSlop={spacing.sm}
           style={({ pressed }) => [
             s.barTap,
+            startEdge,
             { borderRadius: t.radius.sm, backgroundColor: pressed ? t.pressed : 'transparent' },
           ]}
         >
-          <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>→ חזרה</Text>
+          {/* The arrow is "back", not "left": `UI.backArrow` turns it round
+              for an English page, because an arrow pointing out of the
+              screen is the one thing a direction switch must not leave
+              behind. */}
+          <Text style={[t.type.callout, dir, { color: t.fgQuiet }]}>{ui('backArrow')}</Text>
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
-        <Text style={[t.type.title2, rtl, { color: t.fg }]}>{CRISIS_TITLE}</Text>
-        <Text style={[t.type.body, s.lead, rtl, { color: t.fgQuiet }]}>
-          {CRISIS_LEAD}
-        </Text>
+        <Text style={[t.type.title2, dir, { color: t.fg }]}>{txt(CRISIS_TITLE)}</Text>
+        <Text style={[t.type.body, s.lead, dir, { color: t.fgQuiet }]}>{txt(CRISIS_LEAD)}</Text>
 
         {CRISIS_RESOURCES.map((r) => (
-          <Card key={r.name} padding="lg">
-            <Text style={[t.type.headline, rtl, { color: t.fg }]}>{r.name}</Text>
-            <Text style={[t.type.subheadline, rtl, { color: t.fgQuiet }]}>{r.detail}</Text>
+          // Keyed on where it sends you, not on the name: the name is a pair
+          // now, and the URL is the one stable identifier a resource has.
+          <Card key={r.action?.url ?? r.name.he} padding="lg">
+            <Text style={[t.type.headline, dir, { color: t.fg }]}>{txt(r.name)}</Text>
+            <Text style={[t.type.subheadline, dir, { color: t.fgQuiet }]}>{txt(r.detail)}</Text>
             {r.action && (
               <Pressable
                 accessibilityRole="button"
@@ -59,15 +66,15 @@ export function Crisis({ onClose }: { onClose: () => void }) {
                   { borderRadius: t.radius.md, borderColor: t.danger, opacity: pressed ? 0.8 : 1 },
                 ]}
               >
-                <Text style={[t.type.bodyMedium, rtlCenter, { color: t.danger }]}>
-                  {r.action.label}
+                <Text style={[t.type.bodyMedium, dirCenter, { color: t.danger }]}>
+                  {txt(r.action.label)}
                 </Text>
               </Pressable>
             )}
           </Card>
         ))}
 
-        <Button label="חזרה" onPress={onClose} variant="ghost" fullWidth />
+        <Button label={ui('back')} onPress={onClose} variant="ghost" fullWidth />
       </ScrollView>
     </View>
   );
@@ -83,7 +90,8 @@ const s = StyleSheet.create({
     minHeight: HIT,
     minWidth: HIT,
     justifyContent: 'center',
-    alignItems: 'flex-end',
+    /* The edge comes from `startEdge`: the label hugs the right of its 44pt
+       box in Hebrew and the left of it in English. */
   },
   page: {
     padding: spacing.lg,

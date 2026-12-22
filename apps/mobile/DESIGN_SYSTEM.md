@@ -221,13 +221,17 @@ Slow: 300ms  - Complex animations
 - Use appropriate button variants to establish hierarchy
 - Keep touch targets at least 44pt (HIT constant)
 
-## RTL Considerations
+## Direction (RTL and LTR)
 
-All components and screens support RTL layout:
-- Text alignment uses `rtl` or `rtlCenter` helpers
-- `writingDirection: 'rtl'` is set on all text
-- Row layouts use `flexDirection: 'row-reverse'` where needed
-- Arrows and navigation elements point appropriately
+The app is bilingual, so direction is per language and comes from
+`useWords()` in `src/lang.ts`, not from the theme:
+- Text alignment and order use the `dir` and `dirCenter` styles
+- `writingDirection` is set on every text style, both languages
+- Rows whose child order is direction-dependent use the `row` style
+- A control at the reader's start edge uses `startEdge`
+- `I18nManager.forceRTL` is deliberately never called: it needs a relaunch,
+  and switching language must not cost a running session
+- Arrows live inside the strings in `UI`, so they turn round with the text
 
 ## Accessibility
 

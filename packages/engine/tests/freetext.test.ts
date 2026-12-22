@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../src/i18n/lang';
 import { loadCase } from '../src/content';
 import { availableChoices, initGame, reducer } from '../src/engine/reducer';
 import { LocalClassifier, readPhrasing } from '../src/engine/input/local';
@@ -223,9 +224,16 @@ describe('rephrasing the authored line', () => {
       classification: said({ choiceId: 'na_p_sleep', confidence: 0.9 }),
     });
     const { index } = lastExchange(s)!;
-    const after = step(s, { type: 'REPHRASE', index, text: 'שאלת על שינה. אני מתעוררת בשלוש וחצי.' });
+    const authored = s.transcript[index]!.text;
+    const fitted = 'שאלת על שינה. אני מתעוררת בשלוש וחצי.';
+    const after = step(s, { type: 'REPHRASE', index, text: fitted, lang: 'he' });
 
-    expect(after.transcript[index]?.text).toBe('שאלת על שינה. אני מתעוררת בשלוש וחצי.');
+    // The Hebrew is the fitted line; the English is still the authored one,
+    // because the server rewrote one language and said nothing about the
+    // other. A player who switches reads the stiffer authored line there,
+    // which is the same fallback a failed rephrase already gives them.
+    expect(t(after.transcript[index]!.text, 'he')).toBe(fitted);
+    expect(t(after.transcript[index]!.text, 'en')).toBe(t(authored, 'en'));
     expect(after.transcript.length).toBe(s.transcript.length);
     expect(after.vitals).toEqual(s.vitals);
     expect(after.findings).toEqual(s.findings);
@@ -238,8 +246,8 @@ describe('rephrasing the authored line', () => {
       classification: said({ choiceId: 'na_p_sleep', confidence: 0.9 }),
     });
     const therapistIndex = s.transcript.map((e) => e.who).lastIndexOf('player');
-    expect(step(s, { type: 'REPHRASE', index: therapistIndex, text: 'משהו אחר' })).toBe(s);
-    expect(step(s, { type: 'REPHRASE', index: 999, text: 'משהו' })).toBe(s);
-    expect(step(s, { type: 'REPHRASE', index: 0, text: '   ' })).toBe(s);
+    expect(step(s, { type: 'REPHRASE', index: therapistIndex, text: 'משהו אחר', lang: 'he' })).toBe(s);
+    expect(step(s, { type: 'REPHRASE', index: 999, text: 'משהו', lang: 'he' })).toBe(s);
+    expect(step(s, { type: 'REPHRASE', index: 0, text: '   ', lang: 'he' })).toBe(s);
   });
 });

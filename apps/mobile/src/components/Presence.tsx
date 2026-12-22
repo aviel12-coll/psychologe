@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { rtlCenter, useTheme } from '../theme';
+import { caseInitial } from '@therapy-sim/engine';
+import { useWords } from '../lang';
+import { useTheme } from '../theme';
 
 /**
  * A mark for a patient, and a deliberately plain one.
@@ -21,11 +23,20 @@ import { rtlCenter, useTheme } from '../theme';
  * convention and the avatar convention is exactly the promise of a likeness
  * this is refusing to make.
  *
+ * The name arrives already resolved into one language. The letter on the
+ * plate is then `caseInitial` from the engine rather than this file's own
+ * slice, because the two apps drawing a different letter for the same
+ * person is the same class of silent divergence as two copies of a phone
+ * number: nothing fails, the two builds just quietly stop being the same
+ * app. It takes the language because "נועה" and "Noa" do not start with
+ * the same character.
+ *
  * It appears in two places and they are the same mark on purpose: the person
  * you chose in the list is the person sitting in front of you in the header.
  */
 export function Presence({ name, size = 'lg' }: { name: string; size?: 'lg' | 'sm' }) {
   const t = useTheme();
+  const { lang, dirCenter } = useWords();
   const box = size === 'lg' ? 44 : 36;
 
   return (
@@ -49,24 +60,14 @@ export function Presence({ name, size = 'lg' }: { name: string; size?: 'lg' | 's
         style={[
           size === 'lg' ? t.type.title3 : t.type.headline,
           s.letter,
-          rtlCenter,
+          dirCenter,
           { color: t.muted },
         ]}
       >
-        {initialOf(name)}
+        {caseInitial(name, lang)}
       </Text>
     </View>
   );
-}
-
-/**
- * The first letter, by code point rather than by index.
- *
- * `name[0]` is a UTF-16 unit, and a name that begins outside the basic plane
- * would give half a character. No case to fold: Hebrew has none.
- */
-function initialOf(name: string): string {
-  return [...name.trim()][0] ?? '';
 }
 
 const s = StyleSheet.create({

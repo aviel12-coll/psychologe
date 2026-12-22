@@ -1,4 +1,6 @@
 import type { Localized } from '../i18n/lang';
+import { t } from '../i18n/lang';
+import type { RoleProfile } from './roles';
 
 /** A line that names the person, so Hebrew inflects it and English needs a pronoun. */
 export type Gendered = { m: Localized; f: Localized };
@@ -126,3 +128,34 @@ export const openedAt = (nth: string, hebrewIsFeminine: boolean): Gendered => {
     },
   };
 };
+
+/**
+ * "Nineteen turns across four sessions."
+ *
+ * Both nouns need a singular, and Hebrew will not take a digit in front of
+ * one: "1 פגישות" is not a near miss, it is not Hebrew. So the count of
+ * one is spelled as a word on both sides of the sentence, which is also
+ * how the rest of this module writes a one.
+ *
+ * The role supplies both forms of its own noun, so a teacher's arc counts
+ * lessons and a facilitator's counts meetings.
+ */
+export function spentLine(turns: number, sessions: number, role: RoleProfile): Localized {
+  const he = {
+    turns: turns === 1 ? 'פנייה אחת' : `${turns} פניות`,
+    // "אחת" for פגישה, "אחד" for שיעור and מפגש: the number agrees with
+    // the noun, and the role is the only thing that knows which it is.
+    sessions:
+      sessions === 1
+        ? `${t(role.meeting, 'he')} ${role.meetingGender === 'f' ? 'אחת' : 'אחד'}`
+        : `${sessions} ${t(role.meetings, 'he')}`,
+  };
+  const en = {
+    turns: turns === 1 ? 'One turn' : `${turns} turns`,
+    sessions: `${sessions} ${t(sessions === 1 ? role.meeting : role.meetings, 'en')}`,
+  };
+  return {
+    he: `${he.turns} לאורך ${he.sessions}.`,
+    en: `${en.turns} across ${en.sessions}.`,
+  };
+}

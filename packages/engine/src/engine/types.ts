@@ -1,4 +1,4 @@
-import type { Text } from '../i18n/lang';
+import type { Lang, Text } from '../i18n/lang';
 /** Core domain types. Pure data: everything here must be JSON-serializable. */
 
 import type {
@@ -297,7 +297,21 @@ export type Action =
   | { type: 'END_SESSION' }
   | { type: 'SAY'; text: string; classification: Classification }
   /** Replace a patient line with one worded to fit what was actually asked. */
-  | { type: 'REPHRASE'; index: number; text: string }
+  | {
+      type: 'REPHRASE';
+      index: number;
+      text: string;
+      /**
+       * The language the rewrite is in.
+       *
+       * Required, because a rewrite is a better version of the authored
+       * line in one language and says nothing about the other. Without
+       * this the reducer would have to overwrite the pair with a single
+       * sentence, and a player who switched afterwards would be reading
+       * the wrong language for the rest of the run, and in their save.
+       */
+      lang: Lang;
+    }
   | {
       type: 'SUBMIT_READ';
       severity: SeverityBand;

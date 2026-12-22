@@ -78,6 +78,17 @@ export function currentNode(state: GameState, c: Case): DialogueNode | null {
   return c.nodes[state.nodeId] ?? null;
 }
 
+/**
+ * Widen a `Text` to a pair, so one half can be replaced.
+ *
+ * A bare string is Hebrew from before the second language, and widening it
+ * puts the same Hebrew on both sides: that is what the save test asserts
+ * and the honest answer, since there is no English to recover.
+ */
+function asPair(text: Text): Localized {
+  return typeof text === 'string' ? { he: text, en: text } : text;
+}
+
 /** The line between one hour and the next, in both languages. */
 function sessionDivider(c: Case, sessionIndex: number): Localized {
   if (isAssessment(c)) return { he: '— אינטייק —', en: '— Intake —' };
@@ -377,7 +388,21 @@ export function reducer(state: GameState, action: Action, c: Case): GameState {
       const entry = state.transcript[action.index];
       if (!entry || entry.who !== 'person' || !action.text.trim()) return state;
       const transcript = [...state.transcript];
-      transcript[action.index] = { who: 'person', text: action.text };
+      /*
+       * Only the half that was rewritten changes.
+       *
+       * The server fitted the authored line to what the player actually
+       * said, in one language. The other language still has its authored
+       * line, which is a correct answer, just a stiffer one, and that is
+       * precisely the fallback the rephraser already uses when the call
+       * fails. Overwriting the pair with the fitted sentence would have
+       * been the third place in this file to put a finished sentence into
+       * state, and would have followed the player into their save.
+       */
+      transcript[action.index] = {
+        who: 'person',
+        text: { ...asPair(entry.text), [action.lang]: action.text },
+      };
       return { ...state, transcript };
     }
 

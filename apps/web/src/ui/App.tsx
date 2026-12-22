@@ -19,6 +19,10 @@ import {
   MECHANIC_NOTE,
   apiRephrase,
   availableChoices,
+  meetingOrdinal,
+  quoted,
+  sentenceCase,
+  topicLine,
   blindIntake,
   briefingFor,
   caseCountLine,
@@ -306,18 +310,6 @@ function Picker({ onPick, onIntake }: { onPick: (id: string) => void; onIntake: 
   );
 }
 
-/**
- * Quotation marks, which the two languages do not draw the same way.
- *
- * Hebrew uses the gershayim pair ״…״ and English uses curly doubles. Doing
- * this with CSS `quotes` would be the tidier answer and it is not available
- * here: the text is interpolated into a span, not wrapped in a `<q>`, and
- * wrapping it in one would change what a screen reader announces.
- */
-function quoted(line: string, lang: Lang): string {
-  return lang === 'he' ? `״${line}״` : `“${line}”`;
-}
-
 /** "An arc of six sessions", agreeing with whatever the role calls an hour. */
 function arcLength(c: Case, lang: Lang): string {
   const word = t(roleOf(c.role).meetings, lang);
@@ -472,7 +464,7 @@ function Session({
     })
       .then((text) => {
         if (cancelled || text === txt(exchange.authored)) return;
-        dispatch({ type: 'REPHRASE', index: exchange.index, text });
+        dispatch({ type: 'REPHRASE', index: exchange.index, text, lang });
       })
       .finally(() => {
         if (!cancelled) setFitting(false);
@@ -627,7 +619,7 @@ function startLabel(c: Case, index: number, lang: Lang): string {
  * are. No vital is printed, in this screen or anywhere else.
  */
 function Closing({ review, state }: { review: ArcReview | null; state: GameState }) {
-  const { ui, txt } = useWords();
+  const { lang, ui, txt } = useWords();
 
   if (!review) {
     return (
@@ -656,7 +648,9 @@ function Closing({ review, state }: { review: ArcReview | null; state: GameState
         <ol className="hours">
           {review.sessions.map((h) => (
             <li key={h.index}>
-              <strong>פגישה {h.index + 1}</strong>
+              {/* "The third lesson", not "Session 3": the role owns the
+                  word, and the ordinal agrees with it in Hebrew. */}
+              <strong>{sentenceCase(meetingOrdinal(roleOf(review.role), h.index, lang))}</strong>
               <ul>
                 {h.notes.map((n, i) => (
                   <li key={i}>{n}</li>
@@ -682,7 +676,7 @@ function Closing({ review, state }: { review: ArcReview | null; state: GameState
             ))}
           </ul>
           <p className="muted">
-            {review.turnsSpent} פניות לאורך {review.sessionsHeld} פגישות. {MECHANIC_NOTE}
+            {review.spent} {txt(MECHANIC_NOTE)}
           </p>
         </section>
       )}
@@ -698,13 +692,13 @@ function Closing({ review, state }: { review: ArcReview | null; state: GameState
  * where the pain was, which is the other thing nobody hands you.
  */
 function Reveal({ caseFile }: { caseFile: Case }) {
-  const { ui, txt } = useWords();
+  const { lang, ui, txt } = useWords();
   const held = intakeReveal(caseFile);
   return (
     <section className="card">
       <h2>{ui('whoYouSatWith')}</h2>
       <p>{txt(held.presenting)}</p>
-      <p className="muted">{held.topics.join(' · ')}</p>
+      <p className="muted">{topicLine(held.topics, lang)}</p>
     </section>
   );
 }

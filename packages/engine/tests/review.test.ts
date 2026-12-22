@@ -203,7 +203,13 @@ describe('the session list', () => {
   it('carries the movement for drawing a shape, and says what every count is', () => {
     const r = reviewArc(played([session(0, { alliance: 40 }, { alliance: 52 })]), itay, 'he')!;
     expect(r.sessions[0]!.delta.alliance).toBe(12);
-    expect(MECHANIC_NOTE).toContain('לא מדד קליני');
+    expect(MECHANIC_NOTE.he).toContain('לא מדד קליני');
+    expect(MECHANIC_NOTE.en).toContain('Not a clinical measure');
+    // The counts come with their own sentence now, in the role's word for
+    // an hour, so the screen does not have to build it out of fragments.
+    expect(r.spent).toContain('פגישה');
+    expect(reviewArc(played([session(0, { alliance: 40 }, { alliance: 52 })]), itay, 'en')!.spent)
+      .toContain('session');
   });
 
   it('writes a note for the hour rather than leaving it blank', () => {

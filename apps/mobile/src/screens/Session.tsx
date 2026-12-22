@@ -18,17 +18,22 @@ import {
   isAssessment,
   lastExchange,
   MECHANIC_NOTE,
+  topicLine,
+  meetingOrdinal,
   readPose,
   readSignals,
   briefingFor,
   intakeReveal,
   reviewArc,
+  roleOf,
   turnsLine,
   techniqueLabel,
 } from '@therapy-sim/engine';
-import type { Action, GameState, Case, Signal } from '@therapy-sim/engine';
+import type { Action, GameState, Case, Lang, Localized, Signal } from '@therapy-sim/engine';
 import { HelpButton } from '../components/HelpButton';
-import { HIT, rtl, useTheme, spacing } from '../theme';
+import { LanguageChoice } from '../components/LanguageChoice';
+import { sentenceCase, useWords } from '../lang';
+import { HIT, useTheme, spacing } from '../theme';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Figure } from '../components/Figure';
@@ -37,6 +42,34 @@ import { Turn } from '../components/Turn';
 import { Input } from '../components/Input';
 
 const classifier = createClassifier();
+
+/*
+ * Three lines of wording this screen builds itself, because each one
+ * interpolates a number and so cannot be a row in `UI`. The web build has
+ * its own copies of the first two; all three would rather live beside
+ * `caseCountLine` and `meetingOrdinal` in the engine, which is where the
+ * other counted sentences already are.
+ *
+ * Each takes the role's noun already resolved rather than the case and the
+ * language, for two reasons: a teacher's case counts lessons and a
+ * supervisor's counts meetings, so the word cannot be baked in; and `t` in
+ * every component in this file is the theme, so a module that also imported
+ * the engine's `t` would be one careless edit away from resolving a style
+ * object as a sentence.
+ */
+
+/** "Start session 3", on the button that opens an hour. */
+function startLabel(word: string, index: number, lang: Lang): string {
+  return lang === 'he' ? `התחל ${word} ${index + 1}` : `Start ${word} ${index + 1}`;
+}
+
+/** "Session 2 of 6", under the name in the header. */
+function placeInArc(word: string, index: number, total: number, lang: Lang): string {
+  const named = sentenceCase(word);
+  return lang === 'he'
+    ? `${named} ${index + 1} מתוך ${total}`
+    : `${named} ${index + 1} of ${total}`;
+}
 
 /**
  * Is the keyboard up?
@@ -72,6 +105,7 @@ export function Session({
   onExit: () => void;
 }) {
   const t = useTheme();
+  const { lang, ui, txt, dir } = useWords();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -107,7 +141,7 @@ export function Session({
         <Header caseFile={caseFile} state={state} onCrisis={onCrisis} onExit={onExit} />
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
           <Closing caseFile={caseFile} state={state} />
-          <Button label="לרשימת המקרים" onPress={onExit} variant="primary" fullWidth />
+          <Button label={ui('backToList')} onPress={onExit} variant="primary" fullWidth />
         </ScrollView>
       </View>
     );
@@ -122,10 +156,10 @@ export function Session({
         <ScrollView contentContainerStyle={[s.page, { paddingBottom: insets.bottom + spacing.xxxl }]}>
           {state.sessionNotes.length > 0 && (
             <Card padding="lg">
-              <Text style={[t.type.label, rtl, { color: t.muted }]}>אחרי הפגישה</Text>
+              <Text style={[t.type.label, dir, { color: t.muted }]}>{ui('afterTheHour')}</Text>
               {state.sessionNotes.map((n, i) => (
-                <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
-                  • {n}
+                <Text key={i} style={[t.type.body, dir, { color: t.fg }]}>
+                  • {txt(n)}
                 </Text>
               ))}
             </Card>
@@ -135,12 +169,16 @@ export function Session({
               screen later. See `intake.ts`. */}
           {briefing !== null && (
             <Card padding="lg">
-              <Text style={[t.type.label, rtl, { color: t.muted }]}>תדרוך</Text>
-              <Text style={[t.type.body, rtl, { color: t.fg }]}>{briefing}</Text>
+              <Text style={[t.type.label, dir, { color: t.muted }]}>{ui('briefing')}</Text>
+              <Text style={[t.type.body, dir, { color: t.fg }]}>{txt(briefing)}</Text>
             </Card>
           )}
           <Button
-            label={isAssessment(caseFile) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
+            label={
+              isAssessment(caseFile)
+                ? ui('begin')
+                : startLabel(txt(roleOf(caseFile.role).meeting), state.sessionIndex, lang)
+            }
             onPress={() => dispatch({ type: 'START_SESSION' })}
             variant="primary"
             fullWidth
@@ -150,8 +188,11 @@ export function Session({
     );
   }
 
-  const signals = orderByChannel(readSignals(state, caseFile.voice));
-  const counter = turnsLine(state, caseFile);
+  // `?? 'm'` for the same reason the engine's own review does it: the
+  // observation lines inflect, and a case that does not state a voice has
+  // always been read as masculine rather than as a third thing.
+  const signals = orderByChannel(readSignals(state, caseFile.voice ?? 'm', lang));
+  const counter = turnsLine(state, caseFile, lang);
 
   return (
     // The view starts at the top of the window, so the keyboard's overlap is
@@ -178,14 +219,14 @@ export function Session({
           accessibilityLabel={signals.map((sig) => sig.text).join(' ')}
         >
           {signals.map((sig, i) => (
-            <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
+            <Text key={i} style={[t.type.footnote, dir, { color: t.muted }]}>
               {sig.text}
             </Text>
           ))}
           {/* What running out costs. Said on the first hour only; the engine
               decides that, not this screen. */}
           {counter[1] && (
-            <Text style={[t.type.micro, rtl, { color: t.muted }]}>{counter[1]}</Text>
+            <Text style={[t.type.micro, dir, { color: t.muted }]}>{counter[1]}</Text>
           )}
         </View>
       )}
@@ -205,12 +246,12 @@ export function Session({
             who={entry.who}
             tag={
               entry.who === 'player' && entry.technique !== null
-                ? techniqueLabel(entry.technique)
+                ? techniqueLabel(entry.technique, lang)
                 : undefined
             }
             settling={i === settling}
           >
-            {entry.text}
+            {txt(entry.text)}
           </Turn>
         ))}
       </ScrollView>
@@ -261,6 +302,15 @@ function orderByChannel(signals: Signal[]): Signal[] {
  * The turn counter moved here, out of the observations. It is a rule of the
  * game and not something happening in the room, and while it sat inside the
  * sunken band it was being read as one more thing you could see about him.
+ *
+ * The language switch is here too, between the way out and the way to help,
+ * and it is the one control on this screen that is not about the person in
+ * the room. It is here rather than only at the foot of the case list
+ * because a player must be able to change language *during* an hour: a
+ * switch you can only reach by leaving the session is a switch that costs
+ * you the session, which is the one thing this feature was asked not to do.
+ * Compact, so two words sit between two controls without becoming a third
+ * thing to read.
  */
 function Header({
   caseFile,
@@ -274,18 +324,24 @@ function Header({
   onExit: () => void;
 }) {
   const t = useTheme();
+  const { lang, ui, txt, dir, row, startEdge } = useWords();
   const insets = useSafeAreaInsets();
 
   const where = isAssessment(caseFile)
-    ? 'פגישת הערכה'
-    : `פגישה ${state.sessionIndex + 1} מתוך ${caseFile.sessions.length}`;
+    ? ui('assessmentHour')
+    : placeInArc(
+        txt(roleOf(caseFile.role).meeting),
+        state.sessionIndex,
+        caseFile.sessions.length,
+        lang,
+      );
   /* The engine's sentence, not a local one. This file carried its own
      three-line version that printed a digit from three upwards ("נותרו 6
      פניות"), which is the same convention-instead-of-derivation the design
      registry was built to end. `turnsLine` also says what running out
      costs; that second sentence is too long for the header and is under
      the figure instead. */
-  const counter = turnsLine(state, caseFile);
+  const counter = turnsLine(state, caseFile, lang);
   const turns = state.phase === 'in_session' ? counter[0]?.replace(/\.$/, '') : null;
 
   return (
@@ -295,31 +351,33 @@ function Header({
         { borderColor: t.line, backgroundColor: t.surface, paddingTop: insets.top + spacing.sm },
       ]}
     >
-      <View style={s.headerControls}>
+      <View style={[s.headerControls, row]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="יציאה לרשימת המקרים"
+          accessibilityLabel={ui('exitToList')}
           onPress={onExit}
           hitSlop={spacing.sm}
           style={({ pressed }) => [
             s.headerTap,
+            startEdge,
             { borderRadius: t.radius.sm, backgroundColor: pressed ? t.pressed : 'transparent' },
           ]}
         >
-          {/* Written with the arrow first so the RTL paragraph puts it at the
-              start edge, pointing out of the screen the way back does. */}
-          <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>→ יציאה</Text>
+          {/* The arrow is written into the string, so which way it points is
+              `UI.exitShort`'s decision and not this screen's. */}
+          <Text style={[t.type.callout, dir, { color: t.fgQuiet }]}>{ui('exitShort')}</Text>
         </Pressable>
+        <LanguageChoice compact />
         <HelpButton onPress={onCrisis} />
       </View>
 
-      <View style={s.headerPerson}>
-        <Presence name={caseFile.name} size="sm" />
+      <View style={[s.headerPerson, row]}>
+        <Presence name={txt(caseFile.name)} size="sm" />
         <View style={s.headerPersonText}>
-          <Text style={[t.type.headline, rtl, { color: t.fg }]}>
-            {caseFile.name}, {caseFile.age}
+          <Text style={[t.type.headline, dir, { color: t.fg }]}>
+            {txt(caseFile.name)}, {caseFile.age}
           </Text>
-          <Text style={[t.type.micro, rtl, { color: t.muted }]}>
+          <Text style={[t.type.micro, dir, { color: t.muted }]}>
             {turns ? `${where} · ${turns}` : where}
           </Text>
         </View>
@@ -342,36 +400,41 @@ function Header({
  */
 function Closing({ caseFile, state }: { caseFile: Case; state: GameState }) {
   const t = useTheme();
-  const review = reviewArc(state, caseFile);
+  const { lang, ui, txt, dir } = useWords();
+  const review = reviewArc(state, caseFile, lang);
   const held = state.blind ? intakeReveal(caseFile) : null;
 
   return (
     <>
-      <Text style={[t.type.title2, s.closedTitle, rtl, { color: t.fg }]}>
-        {state.outcome === 'dropout' ? 'איך זה נגמר' : 'סוף הקשת'}
+      <Text style={[t.type.title2, s.closedTitle, dir, { color: t.fg }]}>
+        {ui(state.outcome === 'dropout' ? 'howItEnded' : 'endOfArc')}
       </Text>
 
       {review ? (
         <>
           <Card padding="lg">
             {review.closing.map((line, i) => (
-              <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
+              <Text key={i} style={[t.type.body, dir, { color: t.fg }]}>
                 {line}
               </Text>
             ))}
           </Card>
 
           <Card padding="lg">
-            <Text style={[t.type.label, rtl, { color: t.muted }]}>השעות</Text>
+            <Text style={[t.type.label, dir, { color: t.muted }]}>{ui('theHours')}</Text>
             {review.sessions.map((h) => (
               <View key={h.index} style={s.hour}>
-                <Text style={[t.type.callout, rtl, { color: t.fg }]}>
-                  פגישה {h.index + 1}
-                  {h.index === review.turningPoints.opened ? ' · כאן זה נפתח' : ''}
-                  {h.index === review.turningPoints.cost ? ' · כאן זה נסדק' : ''}
+                {/* "The third session", from the engine: the ordinal agrees
+                    with the role's own noun, which is the kind of thing a
+                    screen interpolating a digit gets wrong in one language
+                    and never notices in the other. */}
+                <Text style={[t.type.callout, dir, { color: t.fg }]}>
+                  {sentenceCase(meetingOrdinal(roleOf(caseFile.role), h.index, lang))}
+                  {h.index === review.turningPoints.opened ? ` · ${ui('openedHere')}` : ''}
+                  {h.index === review.turningPoints.cost ? ` · ${ui('brokeHere')}` : ''}
                 </Text>
                 {h.notes.map((n, i) => (
-                  <Text key={i} style={[t.type.footnote, rtl, { color: t.muted }]}>
+                  <Text key={i} style={[t.type.footnote, dir, { color: t.muted }]}>
                     {n}
                   </Text>
                 ))}
@@ -381,13 +444,13 @@ function Closing({ caseFile, state }: { caseFile: Case; state: GameState }) {
 
           {review.tally.length > 0 && (
             <Card padding="lg">
-              <Text style={[t.type.label, rtl, { color: t.muted }]}>מה עשית</Text>
+              <Text style={[t.type.label, dir, { color: t.muted }]}>{ui('whatYouDid')}</Text>
               {review.tally.map((move) => (
-                <Text key={move.id} style={[t.type.body, rtl, { color: t.fg }]}>
+                <Text key={move.id} style={[t.type.body, dir, { color: t.fg }]}>
                   {move.label} · {move.count}
                 </Text>
               ))}
-              <Text style={[t.type.micro, rtl, { color: t.muted }]}>{MECHANIC_NOTE}</Text>
+              <Text style={[t.type.micro, dir, { color: t.muted }]}>{txt(MECHANIC_NOTE)}</Text>
             </Card>
           )}
         </>
@@ -395,8 +458,8 @@ function Closing({ caseFile, state }: { caseFile: Case; state: GameState }) {
         state.sessionNotes.length > 0 && (
           <Card padding="lg">
             {state.sessionNotes.map((n, i) => (
-              <Text key={i} style={[t.type.body, rtl, { color: t.fg }]}>
-                • {n}
+              <Text key={i} style={[t.type.body, dir, { color: t.fg }]}>
+                • {txt(n)}
               </Text>
             ))}
           </Card>
@@ -407,10 +470,13 @@ function Closing({ caseFile, state }: { caseFile: Case; state: GameState }) {
           player what to look for. */}
       {held && (
         <Card padding="lg">
-          <Text style={[t.type.label, rtl, { color: t.muted }]}>עם מי ישבת</Text>
-          <Text style={[t.type.body, rtl, { color: t.fg }]}>{held.presenting}</Text>
-          <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
-            {held.topics.join(' · ')}
+          <Text style={[t.type.label, dir, { color: t.muted }]}>{ui('whoYouSatWith')}</Text>
+          <Text style={[t.type.body, dir, { color: t.fg }]}>{txt(held.presenting)}</Text>
+          {/* The ids are English keys the coverage logic matches on, so
+              they printed as English on a Hebrew screen. `topicLine` says
+              them out loud; the ids stay ids. */}
+          <Text style={[t.type.footnote, dir, { color: t.muted }]}>
+            {topicLine(held.topics, lang)}
           </Text>
         </Card>
       )}
@@ -434,6 +500,7 @@ function Composer({
   onSettling: (index: number | null) => void;
 }) {
   const t = useTheme();
+  const { lang, ui, txt, row } = useWords();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const handled = useRef(-1);
@@ -448,16 +515,28 @@ function Composer({
     let cancelled = false;
     // The line is already on screen; held back until its wording is final.
     onSettling(exchange.index);
+    // Resolved before it is sent, which is also how the rewrite comes back
+    // in the right language: the server is handed the authored line as the
+    // player is reading it, and answers in kind. There is no `lang` on this
+    // call to forget to pass.
+    const authored = txt(exchange.authored);
     void apiRephrase({
-      authored: exchange.authored,
-      playerLine: exchange.playerLine,
+      authored,
+      playerLine: txt(exchange.playerLine),
       history: state.transcript.slice(0, exchange.index),
       voice: caseFile.voice,
+      // The server refuses a rewrite with no language, and rightly: a
+      // rewrite that came back in the other language would be worse than no
+      // rewrite at all, which is what a failure here falls back to.
+      lang,
+      // Which room it is, so the server names the two speakers the way this
+      // role names them.
+      role: caseFile.role,
     })
       .then((fitted) => {
         if (cancelled) return;
-        if (fitted !== exchange.authored) {
-          dispatch({ type: 'REPHRASE', index: exchange.index, text: fitted });
+        if (fitted !== authored) {
+          dispatch({ type: 'REPHRASE', index: exchange.index, text: fitted, lang });
         }
       })
       .finally(() => {
@@ -477,10 +556,20 @@ function Composer({
     if (!said || busy) return;
     setBusy(true);
     try {
+      const last = lastExchange(state);
       const classification = await classifier.classify({
         text: said,
         choices: availableChoices(state, caseFile),
-        lastPatientLine: lastExchange(state)?.authored,
+        lastPatientLine: last ? txt(last.authored) : undefined,
+        // The offline classifier scores what was typed against the authored
+        // buttons, so it has to be told which vocabulary to expect. A hint
+        // and not a gate: `local.ts` reads both languages' safety words
+        // whatever this says.
+        lang,
+        // The role decides which techniques the moves can be, so the remote
+        // classifier is told it rather than being left to infer it from the
+        // text it was sent.
+        role: caseFile.role,
       });
       setText('');
       dispatch({ type: 'SAY', text: said, classification });
@@ -488,6 +577,19 @@ function Composer({
       setBusy(false);
     }
   }
+
+  /*
+   * The prompt in the box, which Hebrew inflects and English does not.
+   *
+   * This file used to sidestep the problem with a genderless phrasing ("מה
+   * אתה אומר?"), and the web app inflects. Inflecting is the better of the
+   * two: addressing a patient by the right gender is the kind of detail
+   * that decides whether the scene reads as a conversation, the engine
+   * already carries `voice`, and the signals panel above already uses it.
+   * So the phone takes the web's version, which is the point of one table.
+   */
+  const prompt =
+    lang === 'en' ? ui('sayPrompt') : ui(caseFile.voice === 'f' ? 'sayPromptF' : 'sayPromptM');
 
   return (
     <View
@@ -505,13 +607,13 @@ function Composer({
         onChangeText={setText}
         editable={!busy}
         multiline
-        accessibilityLabel="מה אתה אומר?"
-        placeholder="מה אתה אומר?"
+        accessibilityLabel={prompt}
+        placeholder={prompt}
       />
-      <View style={s.composerRow}>
+      <View style={[s.composerRow, row]}>
         <View style={{ flex: 1 }}>
           <Button
-            label={busy ? '' : 'לומר'}
+            label={busy ? '' : ui('say')}
             onPress={() => void send()}
             variant="primary"
             disabled={busy || text.trim() === ''}
@@ -521,7 +623,7 @@ function Composer({
         </View>
         {canEnd && (
           <Button
-            label="לסיים"
+            label={ui('finish')}
             onPress={() => dispatch({ type: 'END_SESSION' })}
             variant="ghost"
             size="md"
@@ -542,13 +644,14 @@ const s = StyleSheet.create({
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
   },
+  /* Neither of these carries a `flexDirection`: both come from
+     `useWords().row`. The way out is at the edge the reader's line starts
+     at and help is at the other one, in both languages. */
   headerControls: {
-    flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   headerPerson: {
-    flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: spacing.md,
   },
@@ -560,7 +663,8 @@ const s = StyleSheet.create({
     minHeight: HIT,
     minWidth: HIT,
     justifyContent: 'center',
-    alignItems: 'flex-end',
+    /* The edge comes from `startEdge`, so the label sits at the right of its
+       44pt box in Hebrew and at the left of it in English. */
   },
   /*
    * Set into the page rather than boxed on top of it: it is not a readout,
@@ -612,7 +716,8 @@ const s = StyleSheet.create({
     gap: spacing.sm,
   },
   composerRow: {
-    flexDirection: 'row-reverse',
+    /* `flexDirection` from `useWords().row`: the primary action leads and
+       the quiet one follows, from whichever edge the reader starts at. */
     gap: spacing.sm,
     alignItems: 'center',
   },

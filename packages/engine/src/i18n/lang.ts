@@ -88,3 +88,34 @@ export function isLocalized(text: Text): text is Localized {
     text.en.trim().length > 0
   );
 }
+
+/**
+ * First letter upper case, for a line that starts a heading.
+ *
+ * The role nouns are authored lower case because the engine writes them
+ * mid-sentence nearly everywhere ("he stopped coming after the third
+ * lesson"). The few places that put one at the head of a line need the
+ * capital, and in English a bold heading that starts lower case reads as a
+ * typo rather than as a style.
+ *
+ * Hebrew has no case to fold, so this is a no-op there, and it is still
+ * called unconditionally: a branch on the language at every call site is
+ * how one of them ends up branching the wrong way.
+ */
+export function sentenceCase(line: string): string {
+  return line.charAt(0).toLocaleUpperCase() + line.slice(1);
+}
+
+/**
+ * Quotation marks, which the two languages do not draw the same way.
+ *
+ * Hebrew uses the gershayim pair ״…״ and English uses curly doubles. Both
+ * apps had written this out, which is one more pair of files that could
+ * drift; the web's version also carried the note that CSS `quotes` would
+ * be tidier and is not available, because the text is interpolated into a
+ * span rather than wrapped in a `<q>`, and wrapping it would change what a
+ * screen reader announces.
+ */
+export function quoted(line: string, lang: Lang): string {
+  return lang === 'he' ? `״${line}״` : `“${line}”`;
+}

@@ -14,24 +14,25 @@ import {
   loadCase,
   openingLine,
   reducer,
+  roleOf,
   startBlindRun,
   setApiBase,
   setDeviceId,
 } from '@therapy-sim/engine';
-import type { Action, GameState, Case } from '@therapy-sim/engine';
+import type { Action, GameState, Case, Lang } from '@therapy-sim/engine';
 import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
+import { LanguageChoice } from './src/components/LanguageChoice';
 import { Presence } from './src/components/Presence';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
-import { clear, deviceId, load, loadThemeName, save } from './src/storage';
+import { clear, deviceId, load, loadLang, loadThemeName, save } from './src/storage';
+import { hydrateLang, quoted, useWords } from './src/lang';
 import {
   HIT,
-  rtl,
-  rtlCenter,
   hydrateTheme,
   setTheme,
   spacing,
@@ -144,7 +145,8 @@ function Root() {
       withTimeout(load(), null),
       withTimeout(deviceId(), ''),
       withTimeout(loadThemeName(), null),
-    ]).then(([state, id, theme]) => {
+      withTimeout(loadLang(), null),
+    ]).then(([state, id, theme, lang]) => {
       if (cancelled) return;
       // Before any screen that could send a request: without a persisted id
       // the server counts a fresh allowance every launch, which is the same
@@ -155,6 +157,10 @@ function Root() {
       // already inside the same timeout as the others: a look is not worth
       // a launch either.
       hydrateTheme(theme);
+      // Same reasoning, and the stakes are higher: a player who chose
+      // English should not read a Hebrew disclaimer for a frame, and the
+      // disclaimer is the first screen of every launch.
+      hydrateLang(lang);
       setSaved(state && CASES[state.caseId] ? state : null);
       setScreen('disclaimer');
     });
@@ -270,6 +276,7 @@ function Picker({
   onCrisis: () => void;
 }) {
   const t = useTheme();
+  const { lang, ui, txt, dir, row } = useWords();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -281,9 +288,9 @@ function Picker({
     >
       <HelpRow onPress={onCrisis} />
       <View style={s.pickerHead}>
-        <Text style={[t.type.title1, rtl, { color: t.fg }]}>מי מחכה</Text>
-        <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
-          {caseCountLine(Object.keys(CASES).length)}
+        <Text style={[t.type.title1, dir, { color: t.fg }]}>{ui('whoWaits')}</Text>
+        <Text style={[t.type.footnote, dir, { color: t.muted }]}>
+          {caseCountLine(Object.keys(CASES).length, lang)}
         </Text>
       </View>
       {/*
@@ -294,59 +301,73 @@ function Picker({
       */}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="לקחת את מי שמחכה, בלי לדעת מי זה"
+        accessibilityLabel={ui('takeWhoeverA11y')}
         onPress={onBlind}
         style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
       >
         <Card padding="lg" gap={0}>
-          <Text style={[t.type.headline, rtl, { color: t.fg }]}>לקחת את מי שמחכה</Text>
-          <Text style={[t.type.caption, rtl, { color: t.muted }]}>
-            בלי לדעת מי זה. התיק נפתח בסוף.
-          </Text>
+          <Text style={[t.type.headline, dir, { color: t.fg }]}>{ui('takeWhoever')}</Text>
+          <Text style={[t.type.caption, dir, { color: t.muted }]}>{ui('takeWhoeverHint')}</Text>
         </Card>
       </Pressable>
 
       {Object.values(CASES).map((c) => {
         const opening = openingLine(c);
+        const name = txt(c.name);
         return (
           <Pressable
             key={c.id}
             accessibilityRole="button"
             // Without this the row is announced as four unrelated strings.
-            accessibilityLabel={`${c.name}, ${c.age}. ${c.referral}`}
+            accessibilityLabel={`${name}, ${c.age}. ${txt(c.referral)}`}
             onPress={() => onPick(c.id)}
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
             <Card padding="lg" gap={0}>
-              <View style={s.caseHead}>
-                <Presence name={c.name} />
+              <View style={[s.caseHead, row]}>
+                <Presence name={name} />
                 <View style={s.caseHeadText}>
-                  <Text style={[t.type.headline, rtl, { color: t.fg }]}>
-                    {c.name}, {c.age}
+                  <Text style={[t.type.headline, dir, { color: t.fg }]}>
+                    {name}, {c.age}
                   </Text>
-                  <Text style={[t.type.caption, rtl, { color: t.muted }]}>{c.referral}</Text>
+                  <Text style={[t.type.caption, dir, { color: t.muted }]}>{txt(c.referral)}</Text>
                 </View>
               </View>
 
               {opening && (
-                <Text style={[t.type.quote, s.caseQuote, rtl, { color: t.fg }]}>
-                  {`״${opening}״`}
+                <Text style={[t.type.quote, s.caseQuote, dir, { color: t.fg }]}>
+                  {quoted(txt(opening), lang)}
                 </Text>
               )}
 
               <View style={[s.caseRule, { backgroundColor: t.line }]} />
-              <Text style={[t.type.micro, rtl, { color: t.muted }]}>
-                {c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`}
+              <Text style={[t.type.micro, dir, { color: t.muted }]}>
+                {c.mode === 'assessment'
+                  ? ui('assessmentHour')
+                  : arcLength(c.sessions.length, txt(roleOf(c.role).meetings), lang)}
                 {' · '}
-                {c.presenting}
+                {txt(c.presenting)}
               </Text>
             </Card>
           </Pressable>
         );
       })}
       <Appearance />
+      <LanguageChoice />
     </ScrollView>
   );
+}
+
+/**
+ * "An arc of six sessions", agreeing with whatever the role calls an hour.
+ *
+ * Interpolates a count, so it cannot be a row in `UI`; the web build has
+ * the same three lines, and both would rather this were in the engine
+ * beside `caseCountLine`. The plural noun comes in resolved because the
+ * roles do not share one: a teacher's case is an arc of lessons.
+ */
+function arcLength(sessions: number, word: string, lang: Lang): string {
+  return lang === 'he' ? `קשת של ${sessions} ${word}` : `An arc of ${sessions} ${word}`;
 }
 
 /**
@@ -368,11 +389,12 @@ function Picker({
  */
 function Appearance() {
   const t = useTheme();
+  const { ui, txt, dir, row } = useWords();
   const chosen = useThemeName();
 
   return (
     <View style={s.appearance}>
-      <Text style={[t.type.label, rtl, { color: t.muted }]}>מראה</Text>
+      <Text style={[t.type.label, dir, { color: t.muted }]}>{ui('appearance')}</Text>
       {THEME_NAMES.map((id: ThemeName) => {
         const on = id === chosen;
         return (
@@ -380,10 +402,11 @@ function Appearance() {
             key={id}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={`${THEMES[id].label}. ${THEMES[id].note}`}
+            accessibilityLabel={`${txt(THEMES[id].label)}. ${txt(THEMES[id].note)}`}
             onPress={() => setTheme(id)}
             style={({ pressed }) => [
               s.look,
+              row,
               {
                 backgroundColor: pressed ? t.pressed : t.surface,
                 borderColor: t.line,
@@ -392,14 +415,16 @@ function Appearance() {
             ]}
           >
             {/* Always drawn, transparent when unselected, so choosing does
-                not shift the row it is on. Reversed row, so it is on the
-                right: see the note in theme.ts. */}
+                not shift the row it is on. The row's direction puts it at
+                the edge the reader starts from: see the note in theme.ts. */}
             <View
               style={[s.lookRule, { backgroundColor: on ? t.accent : 'transparent' }]}
             />
             <View style={s.lookText}>
-              <Text style={[t.type.bodyMedium, rtl, { color: t.fg }]}>{THEMES[id].label}</Text>
-              <Text style={[t.type.micro, rtl, { color: t.muted }]}>{THEMES[id].note}</Text>
+              <Text style={[t.type.bodyMedium, dir, { color: t.fg }]}>
+                {txt(THEMES[id].label)}
+              </Text>
+              <Text style={[t.type.micro, dir, { color: t.muted }]}>{txt(THEMES[id].note)}</Text>
             </View>
           </Pressable>
         );
@@ -467,7 +492,8 @@ const s = StyleSheet.create({
   /* The plate and the name sit on one line; the quote runs the full measure
      of the card below them, which is what gives it the room to be read. */
   caseHead: {
-    flexDirection: 'row-reverse',
+    /* `flexDirection` from `useWords().row`: the mark leads the name, from
+       whichever edge the reader starts at. */
     alignItems: 'flex-start',
     gap: spacing.md,
   },
@@ -488,7 +514,8 @@ const s = StyleSheet.create({
     gap: spacing.sm,
   },
   look: {
-    flexDirection: 'row-reverse',
+    /* `flexDirection` from `useWords().row`, so the accent rule marks the
+       start edge of the row in both languages. */
     alignItems: 'center',
     gap: spacing.md,
     borderWidth: 1,

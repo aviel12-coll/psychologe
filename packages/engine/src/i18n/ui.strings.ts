@@ -43,7 +43,13 @@ export const UI = {
   caseList: { he: 'מקרים', en: 'Cases' },
   backToList: { he: 'לרשימת המקרים', en: 'Back to the case list' },
   exitToList: { he: 'יציאה לרשימת המקרים', en: 'Leave, back to the case list' },
-  exitShort: { he: '→ יציאה', en: '→ Leave' },
+  /*
+   * The arrow points out of the page, which is a different direction in
+   * each language: in Hebrew you leave to the right, in English to the
+   * left. `backArrow` has the same problem and the two disagreed, with
+   * this one pointing into an English page.
+   */
+  exitShort: { he: '→ יציאה', en: '← Leave' },
 
   /* ------------------------------------------------------ the session */
   briefing: { he: 'תדרוך', en: 'Briefing' },
