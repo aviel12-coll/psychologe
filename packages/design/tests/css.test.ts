@@ -35,11 +35,32 @@ function declarations(css: string): string {
 /**
  * Properties the stylesheet is allowed to define for itself.
  *
- * Spacing is the layout grid rather than a look, and it is set in rem
- * against a desktop viewport. The registry's own header says why that line
- * is where it is.
+ * This exemption is the one place the rule above it bends, so the whole
+ * argument is written here rather than two paragraphs away. The registry's
+ * line is that a theme owns taste but owns nothing that is a property of the
+ * medium or of the script: leading, tracking, case and slant are withheld
+ * from it because they are facts about Hebrew rather than preferences, and
+ * type sizes are withheld because a size chosen for a phone at arm's length
+ * is the wrong size on a monitor at twice the distance. Everything in this
+ * pattern is on that same side of the line.
+ *
+ * - Spacing is the layout grid rather than a look, and it is set in rem
+ *   against a desktop viewport and the reader's own font setting.
+ *
+ * - Easing curves and durations are time. A theme that changed them would
+ *   not be a different taste, it would be a different reduced-motion
+ *   contract, and the amplitude argument that keeps sizes out applies
+ *   unchanged: 8px of travel over 260ms on a phone is not the same gesture
+ *   as 8px on a monitor, so the phone must be free to choose other numbers
+ *   for the same choreography. `docs/opening.md` section 5.2 sets out the
+ *   alternative, which was a `motion` field on `ThemeDefinition`, and why
+ *   this is the better half of the trade.
+ *
+ * Note what the pattern still refuses: anything that resolves to a colour, a
+ * weight or a radius. Those are the registry's, and a stylesheet that could
+ * define `--my-bg` could rebuild the palette one property at a time.
  */
-const OWN_PROPERTIES = /^--space-[1-6]$/;
+const OWN_PROPERTIES = /^--(space-[1-6]|ease-[a-z-]+|dur-[a-z-]+)$/;
 
 describe('the web stylesheet', () => {
   it('actually read the stylesheet', () => {

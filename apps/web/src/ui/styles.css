@@ -55,9 +55,16 @@ main {
   padding: var(--space-6) var(--space-4) 6rem;
 }
 
+/*
+ * 1.4 and not the 1.3 this was, which contradicted the registry's own
+ * `DISPLAY_LEADING` and the argument written above it: Hebrew sets a solid
+ * band at full x-height with no ascenders and no descenders, so even a
+ * heading needs more leading than a Latin one. Leading is deliberately not
+ * themeable, which is exactly why nothing could notice the two disagreeing.
+ */
 h1 {
   font-size: 1.6rem;
-  line-height: 1.3;
+  line-height: 1.4;
   font-weight: var(--weight-title1);
   margin: 0;
 }
@@ -288,6 +295,361 @@ p {
   line-height: 1.6;
 }
 
+/* ------------------------------------------------------------- the room */
+
+/*
+ * THE OPENING FRAME
+ *
+ * A room with an empty chair in it, one line of type, and two ways through
+ * the same door. `docs/opening.md` argues every number below; the component
+ * is `Opening.tsx` and its header explains why the chair cannot move. The
+ * short version of the design is that calm governs amplitude and the game
+ * governs structure: nothing here travels more than eight pixels, nothing is
+ * saturated, nothing overshoots and nothing loops, and what makes it read as
+ * a game opening instead of a settings page is that it is one composed frame
+ * with one subject, four beats in a decided order, and one irreversible
+ * event.
+ *
+ * Depth is built out of light and not out of shadow, which is forced rather
+ * than chosen: `room`, the default theme, emits `--card-shadow: none`, so a
+ * design resting on `var(--card-shadow)` would have no depth at all in the
+ * theme most players see, and shadows are close to invisible on a dark page
+ * anyway. So there is a ground plane, a wedge of light, and a contact shade,
+ * and the two translucencies those need are the registry's new `--glow` and
+ * `--shade`.
+ *
+ * 88svh and not 100svh. A frame that exactly fills the viewport hides
+ * whatever is under it, and what is under this one is a list of phone
+ * numbers somebody might need. Twelve percent is enough that the rule above
+ * the crisis block shows without a scroll cue, and `svh` rather than `vh` so
+ * a phone's collapsing browser chrome cannot push it off.
+ */
+/*
+ * The opening is the one screen that is not in the app's column.
+ *
+ * Every other screen is 40rem of centred text, which is right for reading
+ * and wrong for a room: a floor and a wedge of light that stop 11rem short
+ * of the window read as a picture of a room hanging on the page rather than
+ * as the room the player is standing in. So the frame is full bleed and only
+ * what is under it keeps the column. The frame also starts at the very top,
+ * because the page's usual breathing room above a heading is a gap above a
+ * ceiling.
+ */
+main.opening {
+  max-width: none;
+  padding: 0 0 6rem;
+}
+
+.opening-under {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding-inline: var(--space-4);
+}
+
+/*
+ * Laid out from the top, and this is load-bearing rather than a taste.
+ *
+ * A centred column is the obvious way to compose this and it is the way the
+ * chair moves. The words below the chair change when the door opens, from a
+ * title and a subtitle to a name, a referral and an appointment, and in a
+ * centred column anything that changes height below the subject pushes the
+ * subject: 45px of extra text moves the chair 22px up, which is a cut rather
+ * than a door and is exactly the failure `docs/opening.md` warns about.
+ *
+ * So the air above the chair is measured from the viewport and not from
+ * whatever is underneath it. The chair's distance from the top of the frame
+ * is now a function of the window alone, so no change to the text below can
+ * reach it, whatever a future referral turns out to say. The free space falls
+ * at the foot instead, which is the floor, and empty floor under a chair is
+ * the one place in this composition where emptiness is the subject.
+ */
+.room {
+  position: relative;
+  /* This file has no global reset, so the default `content-box` would read
+     `88svh` as the content alone and add the padding on top, making the
+     frame taller than the viewport and hiding the very thing the 88 is for. */
+  box-sizing: border-box;
+  min-block-size: 88svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  padding: max(var(--space-5), 8svh) var(--space-4) var(--space-5);
+  /* Clips the light and the floor to the frame. The frame still grows past
+     88svh on a short viewport, because that is a minimum rather than a
+     height, so nothing is ever clipped that a player needs to read. */
+  overflow: hidden;
+  text-align: center;
+}
+
+/*
+ * The door, which is light.
+ *
+ * There is no door in the art; adding one would mean a second asset in a
+ * different idiom from `figure.ts` and a swinging rectangle in SVG, which is
+ * a three-dimensional effect with nothing holding up the perspective. Light
+ * does the same job for one gradient.
+ *
+ * `to left` is physical and is the one gradient direction in this file,
+ * because CSS gradients have no logical form. It means "away from the start
+ * edge", which in this app is always true: `index.html` is `dir="rtl"` and
+ * there is no left-to-right build of this product. If one is ever made, this
+ * line and the `translateX` in the `arrive` keyframe below are the two places
+ * that have to change, and `apps/web/tests/rtl.test.tsx` will not find them,
+ * because neither is a `left:` declaration.
+ *
+ * The width animates rather than a transform scaling: `transform-origin` has
+ * no logical form either, so scaling from the start edge would need a
+ * physical origin, while `inline-size` on an element anchored with
+ * `inset-inline-start` follows the writing direction for free. It costs a
+ * repaint of one absolutely positioned gradient, which is affordable once per
+ * run.
+ */
+.room-light {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  background: linear-gradient(to left, var(--glow), transparent);
+  pointer-events: none;
+}
+
+/* The width the door is open, and the still state the widening resolves to.
+   On the element from the first frame of the door, so that a skip halfway
+   through lands on exactly this and not on wherever the keyframe had got to. */
+.room-light.open {
+  inline-size: 38%;
+}
+
+/*
+ * The floor: a band of the sunken surface with its top edge dissolved into
+ * transparency, so the room has a ground plane and no horizon line is drawn
+ * on it. In the light schemes `--sunken` is barely distinguishable from the
+ * page, which the registry only promises to 1.03:1, and that is right here: a
+ * floor you can see is a floor you are looking at.
+ */
+.room-floor {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 34%;
+  background: linear-gradient(to bottom, transparent, var(--sunken));
+  pointer-events: none;
+}
+
+/*
+ * The seat, and whoever is in it.
+ *
+ * One box, two SVGs, one viewBox. The empty chair and the person who arrives
+ * in it are drawn from the same shapes into the same cropped box, so they are
+ * registered to each other by construction rather than by two sets of
+ * coordinates agreeing, and the box has a fixed aspect ratio so that adding
+ * the person changes no layout at all. The aspect ratio is `FIGURE_CROP`'s,
+ * which is why the drawing fills it exactly instead of sitting letterboxed in
+ * a square.
+ *
+ * Three limits rather than one: the frame's width on a phone, a ceiling on a
+ * monitor, and the viewport's own height, because a seat sized only from the
+ * width pushes the words off a short laptop window.
+ */
+.room-seat {
+  position: relative;
+  inline-size: min(300px, 62vw, 30svh);
+  aspect-ratio: 70 / 82;
+  flex: 0 0 auto;
+}
+
+.room-chair,
+.room-person {
+  position: absolute;
+  inset: 0;
+}
+
+/* The lettered plate, for a patient the kit has not drawn. Centred in the
+   seat rather than filling it: it is a mark, not a figure. */
+.room-person {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.room-seat svg {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/*
+ * The contact shade: the only thing in the composition saying the chair has
+ * weight and is standing on the floor rather than floating on the page. It
+ * belongs to the chair and is therefore in the frame from the first beat, and
+ * it widens a little as somebody lands in it.
+ */
+.room-shade {
+  position: absolute;
+  inset-inline: 18%;
+  inset-block-end: 12%;
+  block-size: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--shade), transparent 72%);
+  pointer-events: none;
+}
+
+/*
+ * The words, and the two ways in.
+ *
+ * Both are grid stacks with both of their states in the one cell, which is
+ * the second half of the chair not moving. The frame is a centred column, so
+ * anything below the chair that changes height moves the chair; stacking the
+ * before and after in one cell makes each region's height the taller of the
+ * two in both states, so the swap changes nothing. It is also what makes a
+ * crossfade possible at all, since both blocks are in the DOM at once.
+ */
+.room-words,
+.room-ways {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+/*
+ * The measure, and it is set in rem rather than in `ch`.
+ *
+ * `ch` is relative to the element's own font size, and this block holds two
+ * sizes: a 2.25rem title and a 1.05rem line under it. A 34ch cap resolves
+ * against the body size, comes out around 18rem, and breaks a three-word
+ * Hebrew title across two lines, which is the one thing a title must not do.
+ * 28rem is a comfortable measure for the subtitle and the referral, which
+ * are the two sentences here long enough to need one, and it leaves the
+ * title on one line at every size it is read at.
+ */
+.room-words {
+  max-inline-size: 28rem;
+  /*
+   * A band reserved for the caption, rather than a box that fits it.
+   *
+   * The chair is held still by the rule above whatever this does, but the
+   * disclaimer at the foot is not, and it is on screen through the door. The
+   * two states of this region are about 5.5rem and about 8.5rem, so a 9rem
+   * band holds both and nothing below moves when they swap. It is a minimum
+   * and not a height: a reader at a larger font size, or a referral longer
+   * than any yet authored, gets a taller band and a disclaimer that settles
+   * lower rather than a clipped sentence.
+   */
+  min-block-size: 9rem;
+}
+
+.room-ways {
+  inline-size: min(22rem, 100%);
+  gap: var(--space-3);
+}
+
+/*
+ * One of the two states of a region that has two.
+ *
+ * Hidden with `visibility` and not unmounted, because the box is the whole
+ * point: `visibility: hidden` keeps the space while taking the element out of
+ * the tab order and out of the accessibility tree, which is exactly the pair
+ * of properties this needs. `aria-hidden` in the markup says the same thing
+ * out loud rather than relying on it.
+ */
+.room-said {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.room-said[data-shown='false'] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/*
+ * The one hero line in the app, and the only new type this design asks for.
+ *
+ * `hero` is already in the registry for both themes and nothing else on the
+ * web uses it, so this is a weight being spent rather than a token being
+ * added. 1.4 and not 1.3 for the reason on `h1` above. `balance` so the line
+ * breaks where the sentence breaks and not where the column ends, which on a
+ * three-word Hebrew sentence is most of what makes it read as a title.
+ */
+.room-title {
+  font-size: 2.25rem;
+  line-height: 1.4;
+  font-weight: var(--weight-hero);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.room-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+/* Who it is. An `h1`, because it is the heading of the frame the door opens
+   onto, and set quiet anyway: the referral under it is the sentence worth
+   reading and a name set large would be a label on a file. */
+.room-who {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  font-weight: var(--weight-body);
+  line-height: 1.6;
+}
+
+/*
+ * Why they are in the building, which is the front desk's knowledge and not
+ * a formulation: `blindIntake` allows exactly this field. Their own first
+ * line is deliberately not here; it belongs in the transcript at the moment
+ * they say it.
+ */
+.room-referral {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  max-inline-size: 34ch;
+}
+
+.room-appointment {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.room-ways .btn {
+  inline-size: 100%;
+  text-align: center;
+}
+
+/*
+ * The foot of the frame: the disclaimer, and the way to the other roles.
+ *
+ * One region and one beat, because they are the same thing to the eye, the
+ * quietest two lines on the screen. The disclaimer is in the normal flow and
+ * not a footer, not a modal and not behind an info icon: a modal is
+ * dismissible and is therefore dismissed, usually without being read, and a
+ * footer is below the fold on a phone. It is also present in the skipped
+ * state and in the reduced-motion state, because both of those are the final
+ * frame rather than a shortened sequence.
+ */
+.room-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.room-fiction {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 /* ------------------------------------------------------------ surfaces */
 
 .card {
@@ -493,6 +855,43 @@ p {
    padding of the surface they resemble rather than of a control. */
 .btn-case {
   padding: var(--space-4);
+}
+
+/*
+ * The one action on a screen that has exactly one.
+ *
+ * Filled with ink on the page colour, which is the inverse of the body pair
+ * and therefore legible by construction in all four theme-and-scheme
+ * combinations: `themes.test.ts` asserts `contrast(bg, fg) >= 4.5` for
+ * exactly this button. Not the accent, and that is the rule rather than a
+ * preference: the accent is the player's own trace in this interface, it is
+ * spent on their selected pills and their own turns in the transcript and on
+ * nothing else, and a call to action painted in it would quietly make the
+ * app's one meaningful colour mean "press here" too.
+ *
+ * The press behaviour is the base one, inherited and not overridden. The
+ * gloss on the opening frame must not be bought by making its buttons
+ * special; one pixel down and one step into the page is what every other
+ * control in this app does and consistency is worth more than a better
+ * default would be.
+ */
+.btn-ink {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+  font-weight: var(--weight-headline);
+}
+
+.btn-ink:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--fg-quiet);
+  border-color: var(--fg-quiet);
+}
+
+/* The base press paints `--sunken`, which on a filled button would turn the
+   label invisible for as long as the finger is down. */
+.btn-ink:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--fg-quiet);
+  border-color: var(--fg-quiet);
 }
 
 /*
@@ -814,6 +1213,219 @@ table.domains td:first-child {
 
 /* ------------------------------------------------------------- motion */
 
+/*
+ * THE CHOREOGRAPHY OF THE OPENING
+ *
+ * Four beats, about a second in all, and then the screen stops moving and
+ * never starts again. The reasoning, beat by beat, is in `docs/opening.md`
+ * section 4.2; the parts worth having here are why each one is what it is.
+ *
+ * The room arrives before the words, so that the type reads as a caption on a
+ * place rather than as a loading screen about to be replaced. The words only
+ * fade and never travel: moving type is the most common way an opening starts
+ * to feel like a marketing page, and a sentence that slides is a sentence you
+ * watch instead of read. The two ways in are staggered by 60ms, which is the
+ * middle of the 30-to-80ms band practitioner guidance gives, and is the whole
+ * difference between "two buttons appeared" and "there are two of these, and
+ * this one first". The disclaimer is last because it is a statement about the
+ * thing you have just been shown.
+ *
+ * Keyframes rather than transitions, because this plays once and is not
+ * interactive state, and because a keyframe restarts from zero on a replay,
+ * which is the behaviour a replay should have. Every one of them ends on a
+ * state the frame can be in with no animation at all, which is what makes the
+ * sequence skippable at any point and what makes the reduced-motion version
+ * below a composition rather than a disablement.
+ *
+ * NOTHING LOOPS. There is no `infinite` and no `alternate` in this file and
+ * there must not be one: no breathing gradient, no drift, no idle animation
+ * and no cursor parallax. That single rule is where the whole calm-versus-
+ * glossy question was resolved. An ambient loop is the product in a
+ * meditation app; here it would be a thing the player watches instead of
+ * looking through, and stillness is the correct tone five minutes before
+ * somebody in distress says something hard. A reviewer can check this by
+ * watching a still screen stay still.
+ */
+
+:root {
+  /*
+   * The two curves, and the two durations the opening names.
+   *
+   * These are the stylesheet's own properties rather than the registry's, and
+   * `packages/design/tests/css.test.ts` permits exactly this list and says
+   * why next to the pattern. The argument is the one the registry already
+   * makes about type sizes: a theme owns taste, and time is not taste. It is
+   * a property of human perception and of the reduced-motion contract, and
+   * 8px over 260ms on a phone at arm's length is not the same gesture as 8px
+   * on a monitor at twice the distance, so sharing the numbers between the
+   * two media would repeat the mistake that keeping sizes out of the registry
+   * exists to avoid.
+   *
+   * Not the browser's own `ease-out`, which is weak enough that a 260ms rise
+   * reads as a 260ms delay rather than as an arrival. And never `ease-in`
+   * anywhere: it delays the moment the player is watching for, which is the
+   * opposite of what any of this is for.
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* One beat of the entrance. */
+  --dur-beat: 260ms;
+  /*
+   * The door, and the one motion in the app over the 300ms ceiling interface
+   * motion is held to. That ceiling is about motion a player waits through on
+   * the way to a task; the door is not on the way to the content, it is the
+   * content, it happens once per run, and it can be cut short. Games spend
+   * seconds on a door. 620ms is what a door takes.
+   */
+  --dur-door: 620ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Leaving.
+ *
+ * `visibility` is held to the last frame rather than interpolated, because it
+ * is a discrete property and would otherwise flip at the midpoint, taking the
+ * block out of the layout halfway through its own fade.
+ */
+@keyframes vanish {
+  from {
+    opacity: 1;
+    visibility: visible;
+  }
+  99% {
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes widen {
+  from {
+    inline-size: 0;
+  }
+  to {
+    inline-size: 38%;
+  }
+}
+
+/*
+ * Arriving into the chair.
+ *
+ * `translateX` is physical in every writing direction, and the second of the
+ * two deliberate physical values in this file: the start edge here is the
+ * right, so entering from it is a positive X. It also matches the art, which
+ * draws every pose facing left and calls that "forward on a right-to-left
+ * page" in its own comment, so a person entering from the start edge is a
+ * person arriving the way the drawing is already pointed. See the note on
+ * `.room-light` above.
+ *
+ * The door opens onto somebody already seated, because the figure kit draws
+ * seated people only. There is no standing pose and no walk cycle, and
+ * inventing one is new art rather than a transform; the motion is the light
+ * and the arrival. This is the one thing in the design that would most
+ * improve if somebody ever authored a standing pose.
+ */
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * The shade taking the new weight.
+ *
+ * Scale only, where the design document had it growing in from nothing on the
+ * same 480ms. A fade from zero would blink the shade out and back at exactly
+ * the moment the eye is on the chair, and the shade belongs to the chair
+ * rather than to the person: the chair had weight before anybody sat in it.
+ * So it is in the frame from the first beat and widens under the arrival
+ * instead of arriving with it.
+ */
+@keyframes settle {
+  from {
+    transform: scaleX(0.86);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The sequence runs only while the frame says which one is playing, so a
+   skip is one attribute and the still state needs no rules of its own. */
+[data-play='entrance'] .room-floor {
+  animation: appear var(--dur-beat) var(--ease-out) both;
+}
+
+[data-play='entrance'] .room-seat {
+  animation: rise var(--dur-beat) var(--ease-out) both;
+}
+
+[data-play='entrance'] .room-words {
+  animation: appear 320ms var(--ease-out) 180ms both;
+}
+
+[data-play='entrance'] .room-ways .btn:nth-child(1) {
+  animation: rise 240ms var(--ease-out) 520ms both;
+}
+
+[data-play='entrance'] .room-ways .btn:nth-child(2) {
+  animation: rise 240ms var(--ease-out) 580ms both;
+}
+
+[data-play='entrance'] .room-foot {
+  animation: appear 240ms var(--ease-out) 760ms both;
+}
+
+/* The door. The light is a thing moving on screen rather than a thing
+   entering it, which is why it is the one motion on `--ease-in-out`. */
+[data-play='door'] .room-light {
+  animation: widen var(--dur-door) var(--ease-in-out) both;
+}
+
+[data-play='door'] .room-person {
+  animation: arrive 480ms var(--ease-out) 140ms both;
+}
+
+[data-play='door'] .room-shade {
+  animation: settle 480ms var(--ease-out) 140ms both;
+}
+
+[data-play='door'] .room-said[data-shown='false'] {
+  animation: vanish 160ms var(--ease-out) both;
+}
+
+[data-play='door'] .room-said[data-shown='true'] {
+  animation: appear 300ms var(--ease-out) 260ms both;
+}
+
 /* -------------------------------------------------------------- roles */
 
 /*
@@ -880,5 +1492,59 @@ table.domains td:first-child {
 
   .btn:active:not(:disabled):not([aria-disabled='true']) {
     transform: none;
+  }
+
+  /*
+   * THE OPENING, COMPOSED STILL.
+   *
+   * Not the sequence with its durations set to zero, and not the sequence
+   * removed: those are both the same screen with the animation switched off,
+   * and only one of the three is a design. The guidance is that reduced
+   * motion means fewer and gentler animations rather than none, and that what
+   * should go is position change rather than everything.
+   *
+   * So the entrance stops being four staggered beats and becomes one 200ms
+   * fade of the whole composed frame. Every travel is removed and so is the
+   * stagger, because a stagger is time and time is what somebody who asked
+   * for less motion is asking for less of. The rules are written as
+   * replacements for the five beats rather than as `animation: none` on top
+   * of them, which is why the frame itself is the thing that animates here
+   * and nothing inside it does.
+   */
+  [data-play='entrance'] .room-floor,
+  [data-play='entrance'] .room-seat,
+  [data-play='entrance'] .room-words,
+  [data-play='entrance'] .room-ways .btn:nth-child(1),
+  [data-play='entrance'] .room-ways .btn:nth-child(2),
+  [data-play='entrance'] .room-foot {
+    animation: none;
+  }
+
+  [data-play='entrance'] {
+    animation: appear 200ms var(--ease-out) both;
+  }
+
+  /*
+   * The door still opens, as a 200ms crossfade.
+   *
+   * It stays because "somebody came in" is information rather than
+   * decoration, and removing it would mean a player who asked for less motion
+   * gets a cut where everybody else gets an event. What goes is the travel:
+   * the person does not slide in from the start edge, the shade does not
+   * widen, and the light is simply at its open width from the first frame,
+   * which `.room-light.open` already states as a static value.
+   */
+  [data-play='door'] .room-light,
+  [data-play='door'] .room-shade {
+    animation: none;
+  }
+
+  [data-play='door'] .room-person,
+  [data-play='door'] .room-said[data-shown='true'] {
+    animation: appear 200ms var(--ease-out) both;
+  }
+
+  [data-play='door'] .room-said[data-shown='false'] {
+    animation: vanish 200ms var(--ease-out) both;
   }
 }

@@ -17,16 +17,34 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
  */
 
 /**
- * The four shapes the app actually asks for. Not a general design system:
+ * The five shapes the app actually asks for. Not a general design system:
  * every one of these exists because a screen needs it, and when none of them
- * fits the right move is to argue for a fifth, not to pass `className`.
+ * fits the right move is to argue for a sixth, not to pass `className`.
  *
  * - `case`: the case-picker cards, a block of mixed type you press.
  * - `action`: the plain forward action (להתחיל, לומר, להתחייב על ההערכה).
  * - `ghost`: stepping back or out, which should never compete with `action`.
  * - `toggle`: a pill that carries its own on/off state.
+ * - `ink`: the one action on a screen that has exactly one.
+ *
+ * The fifth is the argument this file asks for. `action` and `ghost` are a
+ * pair that works when the forward action is the obvious thing and the way
+ * out is quiet, which is every screen inside a run. The opening frame is the
+ * one screen where two ways forward sit side by side and are deliberately
+ * unequal: a stranger behind the door, or the roster. An outlined `action`
+ * next to a `ghost` states that difference too weakly to be read in the
+ * second the frame is on screen before a player decides.
+ *
+ * It is filled with `fg` on `bg` and not with the accent, which is the part
+ * worth keeping. The accent is the player's own trace in this interface and
+ * is spent on nothing else, a rule the registry states and both apps honour;
+ * the phone settled the same question the same way and calls its buttons
+ * ink. The inverse of the body pair is also legible by construction in all
+ * four theme-and-scheme combinations, so this variant needs no new token and
+ * no new contrast assertion: `tests/themes.test.ts` already asserts
+ * `contrast(bg, fg) >= 4.5` for exactly this.
  */
-export type ButtonVariant = 'case' | 'action' | 'ghost' | 'toggle';
+export type ButtonVariant = 'case' | 'action' | 'ghost' | 'toggle' | 'ink';
 
 type NativeProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,

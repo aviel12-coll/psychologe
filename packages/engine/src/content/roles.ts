@@ -153,3 +153,48 @@ export function roleCountLine(role: RoleDefinition, count: number): string {
   if (!role.countLines) return caseCountLine(count);
   return role.countLines.byCount[count] ?? role.countLines.other;
 }
+
+/**
+ * How many meetings a case is, in its role's word for a meeting.
+ *
+ * The therapist's wording is kept verbatim, because that is what the three
+ * existing cases have always said. Other roles get a digit and the role's
+ * plural noun: a digit sidesteps the number agreeing in gender with the
+ * noun, which is where a generated Hebrew count goes wrong.
+ *
+ * Here rather than in the web app because two screens now say it. It was
+ * the doorway's line, and the opening frame says the same thing at the
+ * moment the door opens; a second copy of a Hebrew sentence that agrees by
+ * convention is the failure this whole directory exists to prevent, and the
+ * phone is about to draw the same frame.
+ */
+export function appointmentLine(c: PatientCase, role: RoleDefinition): string {
+  if (role.id === THERAPIST_ROLE) {
+    return c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`;
+  }
+  const n = c.sessions.length;
+  if (n === 1) return role.sessionNoun;
+  return `${n} ${role.sessionNounPlural}`;
+}
+
+/**
+ * What the button that begins a meeting says.
+ *
+ * An assessment hour has no arc to count through, so it is "להתחיל";
+ * everything else names the role's meeting and which one it is. The index is
+ * the engine's `sessionIndex`, so no caller does the arithmetic twice.
+ *
+ * `assessment` arrives as a boolean rather than being read off the case,
+ * because the answer is `isAssessment()` in the reducer and that is a
+ * narrower question than `mode === 'assessment'`. Taking the boolean keeps
+ * this file out of the reducer, which is the direction this directory is
+ * not allowed to import in.
+ */
+export function startSessionLabel(
+  role: RoleDefinition,
+  sessionIndex: number,
+  assessment: boolean,
+): string {
+  if (assessment) return 'להתחיל';
+  return `התחל ${role.sessionNoun} ${sessionIndex + 1}`;
+}

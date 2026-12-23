@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SAVE_KEY, initGame, itay, noa, serialize } from '@therapy-sim/engine';
+import { OPENING, SAVE_KEY, initGame, itay, noa, serialize } from '@therapy-sim/engine';
 import type { GameState } from '@therapy-sim/engine';
 import App from '../src/ui/App';
 
@@ -43,8 +43,8 @@ describe('a saved run', () => {
     expect(screen.getByRole('heading', { name: 'עצרת באמצע' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'להמשיך משם' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'להתחיל מחדש' })).toBeTruthy();
-    // And not the role picker, which is what the app opens on otherwise.
-    expect(screen.queryByRole('heading', { name: 'באיזה תפקיד להתאמן' })).toBeNull();
+    // And not the opening frame, which is what the app opens on otherwise.
+    expect(screen.queryByRole('heading', { name: OPENING.title })).toBeNull();
   });
 
   it('comes back at the point it stopped, not at the beginning', async () => {
@@ -67,17 +67,25 @@ describe('a saved run', () => {
 
     await user.click(screen.getByRole('button', { name: 'להתחיל מחדש' }));
 
-    expect(screen.getByRole('heading', { name: 'באיזה תפקיד להתאמן' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: OPENING.title })).toBeTruthy();
     expect(localStorage.getItem(SAVE_KEY)).toBeNull();
   });
 
+  /**
+   * The save starts when the hour does, which is one press later than it
+   * used to be: choosing somebody now opens the door on the opening frame,
+   * and the run is only mounted when the player steps through it. A tab
+   * closed while a stranger is standing in the doorway has nothing to save,
+   * which is the honest answer rather than a regression.
+   */
   it('is written as the run goes, so a closed tab is not a lost run', async () => {
     const user = userEvent.setup();
     render(<App />);
     expect(localStorage.getItem(SAVE_KEY)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: /^מטפל[.,]/ }));
+    await user.click(screen.getByRole('button', { name: OPENING.choose }));
     await user.click(screen.getByRole('button', { name: `${itay.name}, ${itay.age}` }));
+    await user.click(screen.getByRole('button', { name: 'התחל פגישה 1' }));
 
     const raw = localStorage.getItem(SAVE_KEY);
     expect(raw).not.toBeNull();
@@ -139,18 +147,18 @@ describe('a save this build cannot use', () => {
     render(<App />);
 
     // Not a crash, and not a resume offer for somebody who is not there.
-    expect(screen.getByRole('heading', { name: 'באיזה תפקיד להתאמן' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: OPENING.title })).toBeTruthy();
   });
 
   it('is ignored when it will not parse', () => {
     localStorage.setItem(SAVE_KEY, '{"schemaVersion":4,"caseId":');
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'באיזה תפקיד להתאמן' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: OPENING.title })).toBeTruthy();
   });
 
   it('is ignored when it is not a save at all', () => {
     localStorage.setItem(SAVE_KEY, '"hello"');
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'באיזה תפקיד להתאמן' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: OPENING.title })).toBeTruthy();
   });
 });
