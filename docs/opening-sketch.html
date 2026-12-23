@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="room" data-scheme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>שרטוט הפתיחה</title>
+    <!--
+      A SKETCH. NOT THE PRODUCT, AND NOT PRODUCTION CODE.
+      ==================================================
+
+      This file exists so that the session building the opening on the web is
+      reading a thing that moves rather than only a paragraph. It is one
+      self-contained HTML file: no React, no build step, no imports, and no
+      connection to `packages/design`. It deliberately breaks two rules the
+      real build may not break:
+
+        1. It writes colours down. The palettes below were copied out of
+           `packages/design/src/themes.ts` by a script so that the sketch
+           could be looked at in both themes and both schemes without a dev
+           server. In the real build every one of these arrives as a custom
+           property from the registry and `packages/design/tests/css.test.ts`
+           fails if a colour is written into the stylesheet.
+
+        2. It carries figure geometry. The path data below was dumped from
+           `figureShapes()` in `packages/design/src/figure.ts`, for the same
+           reason. In the real build the `<Figure>` component draws it.
+
+      Everything else is meant to be read as a prescription: the choreography,
+      the timings, the easing curves, the two new tokens (`--glow`, `--shade`),
+      and the two physical directions that are physical on purpose. The
+      argument for all of it is in `docs/opening.md`, which this file is the
+      illustration for.
+    -->
+    <style>
+      /*
+       * The palettes are injected as a <style> at the foot of this file, the
+       * same shape `themesCss()` emits: one block per theme, one per scheme.
+       * Nothing below this line states a colour.
+       */
+
+      /* --------------------------------------------------- motion tokens */
+
+      /*
+       * The curves. Not the browser's own `ease-out`, which is weak enough
+       * that a 260ms rise reads as a 260ms delay. These two are the pair the
+       * opening uses and the only two it needs.
+       */
+      :root {
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+        /* One beat of the entrance. Four of them, overlapped. */
+        --dur-beat: 260ms;
+        /* The door. The one long motion in the app, and an event rather
+           than a transition: see the doc. */
+        --dur-door: 620ms;
+
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --space-5: 1.5rem;
+        --space-6: 2rem;
+      }
+
+      /* ---------------------------------------------------------- ground */
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      main {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 0 var(--space-4) 6rem;
+      }
+
+      /* ------------------------------------------------- the sketch note */
+
+      .sketch-note {
+        background: var(--sunken);
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+        line-height: 1.6;
+        padding: var(--space-3) var(--space-4);
+      }
+
+      .sketch-note strong {
+        color: var(--fg);
+      }
+
+      .panel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        align-items: center;
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--line);
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .panel label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+
+      .panel select,
+      .panel button {
+        font: inherit;
+        color: var(--fg);
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        padding: 2px var(--space-2);
+      }
+
+      /* ============================================================ ROOM */
+
+      /*
+       * The opening frame.
+       *
+       * 88svh and not 100svh. A composed frame that exactly fills the
+       * viewport hides whatever is under it, and what is under it here is
+       * the crisis note. Twelve percent is enough that the rule above it is
+       * visible without a scroll cue, and `svh` rather than `vh` so a phone's
+       * collapsing browser chrome does not push it off.
+       */
+      .room {
+        position: relative;
+        min-block-size: 88svh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-4);
+        overflow: hidden;
+        text-align: center;
+      }
+
+      /*
+       * The light the door lets in.
+       *
+       * The one physical direction in this file, and it is physical because
+       * CSS gradients have no logical form: `to left` means "away from the
+       * start edge", which in this app is always the right, because the
+       * document is `dir="rtl"` and there is no left-to-right build of it.
+       * Anchored with `inset-inline-start`, which does follow the direction.
+       */
+      .room-light {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: 0;
+        background: linear-gradient(to left, var(--glow), transparent);
+        pointer-events: none;
+      }
+
+      /* The floor. A band of the sunken surface with its top edge dissolved,
+         so the room has a ground plane and no horizon line drawn on it. */
+      .room-floor {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        block-size: 34%;
+        background: linear-gradient(to bottom, transparent, var(--sunken));
+        pointer-events: none;
+      }
+
+      /*
+       * The seat, and whoever is in it.
+       *
+       * One box, and the chair and the person are two SVGs stacked inside it
+       * on the same viewBox, so they are registered to each other by
+       * construction. That is what lets the person arrive without the chair
+       * moving, and it is the thing most likely to go wrong in the real
+       * build: the chair must be at the same coordinates and the same size
+       * before and after the door, or the eye sees a cut rather than a door.
+       */
+      .room-seat {
+        position: relative;
+        inline-size: min(300px, 62vw);
+        aspect-ratio: 1;
+        flex: 0 0 auto;
+      }
+
+      .room-seat svg {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        overflow: visible;
+      }
+
+      /* The contact shade. Depth from light and weight, not from a border:
+         the chair is standing on something and the person has arrived in it. */
+      .room-shade {
+        position: absolute;
+        inset-inline: 18%;
+        inset-block-end: 12%;
+        block-size: 10px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, var(--shade), transparent 72%);
+        pointer-events: none;
+      }
+
+      .room-words {
+        position: relative;
+        max-inline-size: 34ch;
+      }
+
+      /*
+       * The one hero line in the app.
+       *
+       * 2.25rem and the registry's `hero` weight, which nothing else on the
+       * web uses. 1.4 and not 1.3: Hebrew sets a solid band at full x-height
+       * and `DISPLAY_LEADING` in the registry is 1.4 for exactly this reason.
+       * The web stylesheet's `h1` is still at 1.3 and that is a small
+       * inconsistency this file does not inherit.
+       */
+      .room-title {
+        font-size: 2.25rem;
+        line-height: 1.4;
+        font-weight: var(--weight-hero);
+        margin: 0;
+        /* Breaks where the sentence breaks, not where the column ends. */
+        text-wrap: balance;
+      }
+
+      .room-sub {
+        margin: var(--space-2) 0 0;
+        color: var(--muted);
+        font-size: 1.05rem;
+      }
+
+      /*
+       * What the words become once the door is open: the referral sentence,
+       * which is why they are in the building and not what is wrong with
+       * them. `blindIntake` allows exactly this field, and the patient's own
+       * first line is deliberately withheld so it lands in the transcript
+       * when they say it.
+       */
+      .room-referral {
+        margin: var(--space-2) 0 0;
+        font-size: 1.15rem;
+        line-height: 1.6;
+      }
+
+      .room-ways {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3);
+        inline-size: min(22rem, 100%);
+      }
+
+      /*
+       * The disclaimer. Last in the entrance, quietest type on the screen,
+       * and in the normal flow rather than pinned to a corner: it is a
+       * statement about the thing above it.
+       */
+      .room-fiction {
+        position: relative;
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      /* --------------------------------------------------------- buttons */
+
+      .btn {
+        font: inherit;
+        text-align: center;
+        inline-size: 100%;
+        background: transparent;
+        color: var(--fg);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-md);
+        padding: var(--space-3) var(--space-4);
+        cursor: pointer;
+        transition:
+          border-color 0.12s,
+          background 0.12s,
+          transform 0.08s;
+      }
+
+      .btn:hover {
+        border-color: var(--fg);
+      }
+
+      .btn:active {
+        background: var(--sunken);
+        border-color: var(--fg);
+        transform: translateY(1px);
+      }
+
+      .btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /*
+       * The primary way in, filled with ink rather than with the accent.
+       *
+       * The accent is the player's own trace and is not spent on a button;
+       * the phone already settled this and calls its buttons ink. So the
+       * primary action is distinguished by weight and fill, and the pair
+       * needs no new colour.
+       */
+      .btn-ink {
+        background: var(--fg);
+        color: var(--bg);
+        border-color: var(--fg);
+        font-weight: var(--weight-headline);
+      }
+
+      .btn-ink:hover {
+        background: var(--fg-quiet);
+        border-color: var(--fg-quiet);
+      }
+
+      .btn-ink:active {
+        background: var(--fg-quiet);
+        border-color: var(--fg-quiet);
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        color: var(--muted);
+      }
+
+      .btn-ghost:hover {
+        border-color: transparent;
+        color: var(--fg);
+      }
+
+      /* ----------------------------------------------------- choreography */
+
+      /*
+       * Four beats, overlapped, about one second in all, and then stillness.
+       * Keyframes rather than transitions on purpose: this plays once, it is
+       * not interactive state, and a keyframe that restarts from zero is the
+       * right behaviour for a replay.
+       */
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      @keyframes appear {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @keyframes widen {
+        from {
+          inline-size: 0;
+        }
+        to {
+          inline-size: 38%;
+        }
+      }
+
+      /*
+       * Entering from the start edge, which in this document is the right,
+       * so the travel is positive. The figure is drawn facing left, which
+       * `figure.ts` calls forward on a right-to-left page, so arriving from
+       * the start edge is arriving the way the drawing is already pointed.
+       */
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateX(18px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      @keyframes settle {
+        from {
+          opacity: 0;
+          transform: scaleX(0.8);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* The sequence runs only while the stage says it is playing, so a
+         replay is one attribute and a skip is the same attribute removed. */
+      [data-play='entrance'] .room-floor {
+        animation: appear var(--dur-beat) var(--ease-out) both;
+      }
+
+      [data-play='entrance'] .room-seat {
+        animation: rise var(--dur-beat) var(--ease-out) both;
+      }
+
+      [data-play='entrance'] .room-words {
+        animation: appear 320ms var(--ease-out) 180ms both;
+      }
+
+      [data-play='entrance'] .room-ways > *:nth-child(1) {
+        animation: rise 240ms var(--ease-out) 520ms both;
+      }
+
+      [data-play='entrance'] .room-ways > *:nth-child(2) {
+        animation: rise 240ms var(--ease-out) 580ms both;
+      }
+
+      [data-play='entrance'] .room-fiction {
+        animation: appear 240ms var(--ease-out) 760ms both;
+      }
+
+      /* The door. */
+      [data-play='door'] .room-light {
+        animation: widen var(--dur-door) var(--ease-in-out) both;
+      }
+
+      [data-play='door'] .person {
+        animation: arrive 480ms var(--ease-out) 140ms both;
+      }
+
+      [data-play='door'] .room-shade {
+        animation: settle 480ms var(--ease-out) 140ms both;
+      }
+
+      [data-play='door'] .room-words,
+      [data-play='door'] .room-ways,
+      [data-play='door'] .room-fiction {
+        animation: appear 300ms var(--ease-out) 260ms both;
+      }
+
+      /* The still state the sequence resolves to, which is also what a
+         skipped entrance and a reduced-motion entrance arrive at. */
+      .room-light.open {
+        inline-size: 38%;
+      }
+
+      /* ------------------------------------------------------- the roster */
+
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: var(--space-3);
+        margin-top: var(--space-5);
+      }
+
+      .case {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-4);
+        background: var(--surface);
+        border: var(--card-border-width) solid var(--line);
+        border-radius: var(--radius-md);
+        box-shadow: var(--card-shadow);
+        color: var(--fg);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .case:hover {
+        border-color: var(--line-strong);
+      }
+
+      .case svg {
+        inline-size: 104px;
+        block-size: 104px;
+        overflow: visible;
+      }
+
+      [data-play='roster'] .case {
+        animation: rise 300ms var(--ease-out) both;
+      }
+
+      /* --------------------------------------------------------- the foot */
+
+      .crisis {
+        margin-top: var(--space-6);
+        padding-top: var(--space-5);
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .crisis h2 {
+        color: var(--danger);
+        font-size: 0.85rem;
+        font-weight: var(--weight-label);
+        margin: 0 0 var(--space-2);
+      }
+
+      /* --------------------------------------------------------- figures */
+
+      .figure path {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* --------------------------------------------------------- reduced */
+
+      /*
+       * Last in the file so it wins without `!important`.
+       *
+       * Not "the opening with the durations set to zero". The entrance
+       * becomes one 200ms fade of the composed frame, and the door stays an
+       * event, because "somebody came in" is information rather than
+       * decoration: it crossfades instead of travelling. Reduced motion is
+       * fewer and gentler, not none.
+       *
+       * The checkbox in the panel above forces this on, because the OS
+       * setting is not something you can flip while looking at a sketch.
+       */
+      @media (prefers-reduced-motion: reduce) {
+        [data-play] *,
+        [data-play] {
+          animation-duration: 200ms !important;
+          animation-delay: 0ms !important;
+        }
+
+        [data-play='entrance'] .room-floor,
+        [data-play='entrance'] .room-seat,
+        [data-play='entrance'] .room-words,
+        [data-play='entrance'] .room-ways > *,
+        [data-play='entrance'] .room-fiction,
+        [data-play='door'] .person,
+        [data-play='door'] .room-shade,
+        [data-play='roster'] .case {
+          animation-name: appear;
+        }
+
+        [data-play='door'] .room-light {
+          animation: none;
+          inline-size: 38%;
+        }
+
+        .btn {
+          transition: none;
+        }
+
+        .btn:active {
+          transform: none;
+        }
+      }
+
+      [data-reduce='on'] [data-play] *,
+      [data-reduce='on'] [data-play] {
+        animation-duration: 200ms !important;
+        animation-delay: 0ms !important;
+      }
+
+      [data-reduce='on'] [data-play='entrance'] .room-floor,
+      [data-reduce='on'] [data-play='entrance'] .room-seat,
+      [data-reduce='on'] [data-play='entrance'] .room-words,
+      [data-reduce='on'] [data-play='entrance'] .room-ways > *,
+      [data-reduce='on'] [data-play='entrance'] .room-fiction,
+      [data-reduce='on'] [data-play='door'] .person,
+      [data-reduce='on'] [data-play='door'] .room-shade,
+      [data-reduce='on'] [data-play='roster'] .case {
+        animation-name: appear;
+      }
+
+      [data-reduce='on'] [data-play='door'] .room-light {
+        animation: none;
+        inline-size: 38%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sketch-note">
+      <strong>שרטוט.</strong> לא קוד המוצר ולא קוד לייצור: קובץ אחד, בלי React, בלי
+      bundler, ובלי קשר ל־<code>packages/design</code>. הפלטות וקווי הדמויות הועתקו
+      לכאן בסקריפט כדי שאפשר יהיה להסתכל על הפתיחה בשני הנושאים ובשתי הסכמות בלי
+      להריץ שרת. בבילד האמיתי אסור שצבע ייכתב בקובץ סגנון, ו־<code>css.test.ts</code>
+      מפיל בילד שכותב אחד. ההנמקה המלאה נמצאת ב־<code>docs/opening.md</code>.
+    </div>
+
+    <div class="panel">
+      <label>
+        נושא
+        <select id="theme"></select>
+      </label>
+      <label>
+        סכמה
+        <select id="scheme">
+          <option value="light">בהיר</option>
+          <option value="dark">כהה</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" id="reduce" />
+        תנועה מופחתת
+      </label>
+      <button type="button" id="replay">הפעל מחדש</button>
+      <span id="beat"></span>
+    </div>
+
+    <main id="stage"></main>
+
+    <script>
+      /*
+       * The art and the palettes, dumped from `packages/design`.
+       *
+       * `chair` is every shape in `figureShapes()` whose fill or stroke is
+       * the chair tone: four of the twenty-nine. That the chair separates
+       * this cleanly is the whole argument for the `chairShapes()` export
+       * the doc asks for, and this file is the evidence that it does.
+       */
+      const ART = {"chair":[{"d":"M29 73 C36.2 72.9 64.8 72.7 72 72.6","f":null,"s":"chair","w":3.2},{"d":"M70 73 C70.2 69.2 71.1 57.7 71 50 C70.9 42.3 69.8 30.8 69.5 27","f":null,"s":"chair","w":3.2},{"d":"M33 73 C33 76.3 33 89.7 33 93","f":null,"s":"chair","w":3.2},{"d":"M70 73 C70 76.3 70 89.7 70 93","f":null,"s":"chair","w":3.2}],"cast":[{"who":"itay","posture":"edge","shapes":[{"d":"M51.6 53.3 C49.8 50.9 44.8 54.2 41.4 54.8 C38 55.3 32.8 54.4 31.2 56.5 C29.6 58.6 30 65.5 31.8 67.5 C33.6 69.5 38.6 68 42.1 68.2 C45.5 68.5 50.8 71.2 52.4 68.7 C54 66.2 53.5 55.6 51.6 53.3 Z","f":"legs","s":"ink","w":2},{"d":"M26 61.9 C24.3 64 26.5 70.9 26.7 74.8 C26.9 78.8 25.9 83.6 27.3 85.4 C28.6 87.2 33.3 87.3 34.8 85.6 C36.2 83.9 35.4 78.9 35.7 75 C36.1 71.1 38.6 64.3 37 62.1 C35.4 59.9 27.7 59.8 26 61.9 Z","f":"legs","s":"ink","w":2},{"d":"M33.2 83 C34.1 83.9 35 87.6 33.5 88.7 C32.1 89.9 26.5 89.9 24.5 89.9 C22.6 89.9 22.1 89.4 21.8 88.7 C21.5 88 21.4 86.4 22.5 85.5 C23.6 84.6 26.6 83.7 28.4 83.3 C30.2 82.9 32.4 82.1 33.2 83 Z","f":"ink","s":"ink","w":2},{"d":"M40.2 30 C39.5 31.7 40.1 36.9 41.8 37.6 C43.5 38.3 49.5 36 50.2 34.4 C51 32.7 48 28.4 46.3 27.7 C44.6 27 41 28.4 40.2 30 Z","f":"skin","s":"ink","w":2},{"d":"M48 54.3 C45.8 52.2 40.7 55.9 37.1 56.8 C33.5 57.7 27.8 57.3 26.3 59.6 C24.7 61.8 25.6 68.7 27.7 70.5 C29.9 72.2 35.2 70.3 38.9 70.2 C42.6 70.1 48.5 72.3 50.1 69.7 C51.6 67 50.1 56.5 48 54.3 Z","f":"legs","s":"ink","w":2},{"d":"M21.5 64.8 C19.8 66.8 21.8 73.6 22 77.5 C22.1 81.3 21 86.1 22.3 87.8 C23.6 89.6 28.3 89.8 29.8 88.2 C31.2 86.5 30.5 81.7 31 77.9 C31.4 74 34.1 67.4 32.5 65.2 C30.9 63.1 23.3 62.7 21.5 64.8 Z","f":"legs","s":"ink","w":2},{"d":"M28.2 85.5 C29.1 86.4 30 90.1 28.5 91.2 C27.1 92.4 21.5 92.4 19.5 92.4 C17.6 92.4 17.1 91.9 16.8 91.2 C16.5 90.5 16.4 88.9 17.5 88 C18.6 87.1 21.6 86.2 23.4 85.8 C25.2 85.4 27.4 84.6 28.2 85.5 Z","f":"ink","s":"ink","w":2},{"d":"M58.4 60.9 C61.5 59 58.3 54.6 58.1 51.5 C57.9 48.3 58.3 44.8 57.3 42.1 C56.2 39.4 54.5 36.2 51.7 35.3 C48.9 34.4 42.8 35.1 40.3 36.7 C37.7 38.2 36.8 41.6 36.4 44.5 C36 47.3 37.2 50.7 37.7 53.8 C38.3 56.9 36.1 61.9 39.6 63.1 C43 64.3 55.4 62.9 58.4 60.9 Z","f":"top","s":"ink","w":2},{"d":"M41.5 40.6 C42.4 40.9 45.1 42.7 46.8 42.5 C48.4 42.3 50.7 39.9 51.4 39.4","f":null,"s":"ink","w":1.3},{"d":"M47.7 21.6 C47.8 22.1 47.9 22.8 47.8 23.3 C47.7 23.8 47.4 24.3 47.1 24.5 C46.8 24.8 46.4 24.9 46 24.8 C45.6 24.8 45.1 24.5 44.8 24.1 C44.4 23.8 44.1 23.2 44 22.7 C43.8 22.2 43.8 21.5 43.9 21 C44 20.5 44.2 20 44.5 19.8 C44.8 19.5 45.3 19.4 45.7 19.4 C46.1 19.5 46.5 19.8 46.9 20.1 C47.2 20.5 47.5 21.1 47.7 21.6 Z","f":"skin","s":"ink","w":1.3},{"d":"M38.5 12.7 C36.7 13.1 34.7 14 33.5 15.2 C32.3 16.4 31.6 18.1 31.3 19.7 C31 21.3 31.3 23.3 31.6 24.8 C31.9 26.4 32.2 27.7 33.1 28.8 C33.9 29.9 35.2 31 36.5 31.6 C37.8 32.3 39.2 32.7 40.6 32.6 C42 32.4 43.7 31.5 44.9 30.6 C46.1 29.7 47.1 28.5 47.8 27.2 C48.5 25.8 48.9 24.1 49.1 22.4 C49.2 20.8 49.4 18.9 48.6 17.3 C47.8 15.8 45.9 13.8 44.2 13 C42.6 12.2 40.3 12.3 38.5 12.7 Z","f":"skin","s":"ink","w":2},{"d":"M37.1 24.3 C37.2 24.5 37.2 24.7 37.1 24.9 C37 25 36.8 25.2 36.6 25.3 C36.4 25.4 36.1 25.5 35.8 25.5 C35.6 25.6 35.3 25.5 35.2 25.4 C35 25.3 34.8 25.1 34.8 25 C34.7 24.8 34.8 24.6 34.9 24.4 C35 24.2 35.2 24 35.4 23.9 C35.6 23.8 35.9 23.7 36.1 23.7 C36.3 23.7 36.6 23.8 36.8 23.9 C36.9 24 37.1 24.1 37.1 24.3 Z","f":"ink","s":null,"w":null},{"d":"M33.5 22.2 C33.8 22 34.5 21.3 35 21.2 C35.5 21 36.3 21.2 36.6 21.2","f":null,"s":"ink","w":1.3},{"d":"M41.5 22.7 C41.6 22.8 41.6 23.1 41.5 23.2 C41.4 23.4 41.3 23.6 41.1 23.7 C41 23.8 40.8 23.8 40.6 23.8 C40.4 23.8 40.2 23.7 40.1 23.6 C39.9 23.5 39.8 23.4 39.7 23.2 C39.7 23 39.7 22.8 39.8 22.6 C39.8 22.5 40 22.3 40.1 22.2 C40.3 22.1 40.5 22 40.7 22 C40.9 22.1 41.1 22.1 41.2 22.2 C41.4 22.3 41.5 22.5 41.5 22.7 Z","f":"ink","s":null,"w":null},{"d":"M38.6 20.4 C38.8 20.2 39.3 19.6 39.6 19.5 C40 19.3 40.7 19.6 40.9 19.6","f":null,"s":"ink","w":1.3},{"d":"M34.3 25.1 C34.1 25.5 33.1 27.2 33.3 27.7 C33.4 28.2 34.9 27.9 35.3 28","f":null,"s":"ink","w":1.3},{"d":"M31.3 22.7 C31 22.7 29.1 20.9 29.3 19.4 C29.5 17.9 31.1 14.9 32.6 13.6 C34.2 12.3 36.6 11.7 38.6 11.5 C40.5 11.2 42.6 11.2 44.4 12 C46.2 12.8 48.1 14.8 49.1 16.3 C50.2 17.8 51 20.5 50.8 21.1 C50.6 21.6 49.1 20.5 47.9 19.7 C46.7 19 45.1 17.2 43.5 16.6 C42 16 39.9 15.7 38.5 15.9 C37.1 16 36 16.9 35.1 17.5 C34.2 18.2 33.8 19.5 33.1 19.9 C32.5 20.2 31.4 19.2 31.1 19.7 C30.8 20.2 31.6 22.8 31.3 22.7 Z","f":"hair","s":"ink","w":1.3},{"d":"M35.3 29.9 C35.6 29.9 36.7 30.2 37.3 30 C37.8 29.9 38.5 29.2 38.7 29.1","f":null,"s":"ink","w":1.3},{"d":"M38.7 23.7 C38.8 24.2 38.8 24.8 38.5 25.3 C38.3 25.7 37.9 26.2 37.4 26.5 C37 26.8 36.3 27 35.7 27 C35.2 27 34.5 26.8 34.1 26.5 C33.7 26.2 33.3 25.7 33.2 25.3 C33 24.8 33.1 24.2 33.3 23.7 C33.5 23.2 33.9 22.7 34.4 22.4 C34.9 22.1 35.6 21.9 36.1 21.9 C36.7 21.9 37.3 22.1 37.7 22.4 C38.2 22.7 38.5 23.2 38.7 23.7 Z","f":null,"s":"ink","w":1.3},{"d":"M42.8 22.1 C43 22.6 43 23.2 42.8 23.7 C42.7 24.1 42.3 24.6 42 24.9 C41.6 25.1 41 25.3 40.6 25.3 C40.1 25.3 39.5 25 39.2 24.7 C38.8 24.4 38.5 23.9 38.3 23.4 C38.2 23 38.2 22.3 38.4 21.9 C38.5 21.4 38.8 20.9 39.2 20.7 C39.6 20.4 40.2 20.2 40.6 20.3 C41.1 20.3 41.6 20.5 42 20.8 C42.4 21.1 42.7 21.7 42.8 22.1 Z","f":null,"s":"ink","w":1.3},{"d":"M38.6 23.4 C38.5 23.3 38.3 23 38.2 22.9","f":null,"s":"ink","w":1.3},{"d":"M32.9 24.3 C34.2 23.5 38.9 20.2 40.9 19.5 C42.9 18.9 44.3 20.3 45 20.5","f":null,"s":"ink","w":1.3},{"d":"M39.8 39.5 C37.9 40.4 40.5 44.2 40.7 46.2 C40.9 48.2 39.6 50.7 41 51.7 C42.4 52.7 47.5 53.1 49 52.3 C50.5 51.6 49.6 49 50.2 47 C50.7 45 54 41.8 52.2 40.5 C50.5 39.3 41.7 38.5 39.8 39.5 Z","f":"top","s":"ink","w":2},{"d":"M42.4 49 C41 48.5 40.3 51.3 39.3 52.4 C38.3 53.6 36.2 54.7 36.2 56 C36.3 57.2 38.5 59.8 39.8 60.1 C41 60.3 42.4 58.4 43.7 57.6 C45 56.8 47.8 56.5 47.6 55 C47.4 53.6 43.8 49.4 42.4 49 Z","f":"skin","s":"ink","w":2},{"d":"M34.4 61.1 C34 60.8 33.8 60.2 33.8 59.6 C33.8 59.1 34.1 58.5 34.4 58 C34.7 57.5 35.3 57 35.8 56.8 C36.3 56.5 37 56.4 37.5 56.5 C38 56.6 38.6 56.9 38.9 57.2 C39.2 57.6 39.4 58.2 39.4 58.7 C39.4 59.2 39.2 59.9 38.9 60.4 C38.6 60.9 38 61.3 37.5 61.6 C37 61.8 36.3 61.9 35.8 61.9 C35.2 61.8 34.7 61.5 34.4 61.1 Z","f":"skin","s":"ink","w":2}]},{"who":"noa","posture":"settled","shapes":[{"d":"M62 54.2 C60 52.1 53.8 54.7 49.8 55.1 C45.7 55.4 39.5 54.4 37.5 56.2 C35.5 58 35.5 64 37.5 65.8 C39.5 67.6 45.7 66.6 49.8 66.9 C53.8 67.3 60 70 62 67.8 C64 65.7 64 56.3 62 54.2 Z","f":"legs","s":"ink","w":2},{"d":"M32.7 60.9 C31.2 63.1 33.1 70.3 33.3 74.4 C33.4 78.5 32.5 83.6 33.7 85.4 C34.9 87.3 39.1 87.4 40.3 85.6 C41.6 83.8 40.8 78.6 41.2 74.6 C41.5 70.5 43.8 63.4 42.3 61.1 C40.9 58.8 34.2 58.7 32.7 60.9 Z","f":"legs","s":"ink","w":2},{"d":"M39.2 83 C40.1 83.9 41 87.6 39.5 88.7 C38.1 89.9 32.5 89.9 30.5 89.9 C28.6 89.9 28.1 89.4 27.8 88.7 C27.5 88 27.4 86.4 28.5 85.5 C29.6 84.6 32.6 83.7 34.4 83.3 C36.2 82.9 38.4 82.1 39.2 83 Z","f":"ink","s":"ink","w":2},{"d":"M51.6 27.9 C50.7 29.4 50.7 34.8 52.1 35.8 C53.5 36.9 59 35.7 59.9 34.2 C60.7 32.7 58.5 27.8 57.2 26.7 C55.8 25.7 52.4 26.4 51.6 27.9 Z","f":"skin","s":"ink","w":2},{"d":"M58.5 55.2 C56.2 53.3 49.9 56.4 45.5 57.1 C41.2 57.7 34.7 57.2 32.6 59.2 C30.6 61.1 31.1 67.2 33.4 68.8 C35.7 70.5 42.1 68.9 46.5 68.9 C50.8 68.9 57.5 71.1 59.5 68.8 C61.5 66.5 60.8 57.2 58.5 55.2 Z","f":"legs","s":"ink","w":2},{"d":"M28.2 63.8 C26.6 65.9 28.4 73 28.5 77 C28.6 81.1 27.6 86 28.7 87.9 C29.8 89.7 34 89.9 35.3 88.1 C36.6 86.4 36 81.4 36.4 77.4 C36.8 73.4 39.2 66.5 37.8 64.2 C36.5 61.9 29.7 61.7 28.2 63.8 Z","f":"legs","s":"ink","w":2},{"d":"M34.2 85.5 C35.1 86.4 36 90.1 34.5 91.2 C33.1 92.4 27.5 92.4 25.5 92.4 C23.6 92.4 23.1 91.9 22.8 91.2 C22.5 90.5 22.4 88.9 23.5 88 C24.6 87.1 27.6 86.2 29.4 85.8 C31.2 85.4 33.4 84.6 34.2 85.5 Z","f":"ink","s":"ink","w":2},{"d":"M67.3 61.1 C70 59.1 67.1 54.5 66.9 51.3 C66.7 48 67 44.4 66 41.5 C65.1 38.7 63.5 35.4 61 34.4 C58.5 33.4 53.2 34 51 35.6 C48.7 37.1 48 40.6 47.7 43.6 C47.3 46.5 48.5 50.1 49 53.3 C49.5 56.5 47.6 61.6 50.7 62.9 C53.8 64.2 64.6 63 67.3 61.1 Z","f":"top","s":"ink","w":2},{"d":"M52.4 38.5 C53.1 39.2 55.5 42.6 56.8 42.4 C58.1 42.3 59.7 38.4 60.3 37.6","f":null,"s":"ink","w":1.3},{"d":"M59.5 21.4 C59.5 21.9 59.4 22.5 59.2 22.9 C59 23.3 58.6 23.7 58.3 23.9 C57.9 24.1 57.5 24.1 57.1 23.9 C56.8 23.8 56.4 23.4 56.2 23 C56 22.6 55.8 21.9 55.8 21.4 C55.8 20.9 55.9 20.3 56.1 19.9 C56.3 19.4 56.7 19.1 57 18.9 C57.4 18.7 57.8 18.7 58.2 18.9 C58.5 19 58.9 19.4 59.1 19.8 C59.3 20.2 59.5 20.8 59.5 21.4 Z","f":"skin","s":"ink","w":1.3},{"d":"M53.2 10.9 C51.5 10.8 49.4 11.2 48 12 C46.6 12.8 45.6 14.2 44.9 15.6 C44.2 17 44 18.9 43.9 20.4 C43.8 21.9 43.8 23.1 44.3 24.4 C44.7 25.6 45.7 27 46.7 27.9 C47.7 28.7 49 29.5 50.3 29.7 C51.6 29.9 53.4 29.5 54.8 29 C56.1 28.4 57.3 27.6 58.2 26.5 C59.2 25.4 60 23.9 60.6 22.5 C61.1 21 61.7 19.3 61.3 17.6 C61 16 59.8 13.7 58.4 12.6 C57.1 11.5 54.9 11 53.2 10.9 Z","f":"skin","s":"ink","w":2},{"d":"M49.1 21.2 C49.1 21.5 49.1 21.8 48.9 22 C48.8 22.3 48.6 22.5 48.4 22.6 C48.1 22.6 47.9 22.6 47.6 22.6 C47.4 22.5 47.2 22.3 47 22.1 C46.9 21.9 46.8 21.6 46.8 21.3 C46.8 21 46.9 20.7 47 20.5 C47.1 20.3 47.4 20.1 47.6 20 C47.8 19.9 48.1 19.9 48.3 20 C48.5 20 48.8 20.2 48.9 20.4 C49 20.7 49.1 21 49.1 21.2 Z","f":"ink","s":null,"w":null},{"d":"M46.3 18.4 C46.6 18.3 47.4 17.8 47.9 17.8 C48.4 17.8 49.1 18.2 49.3 18.3","f":null,"s":"ink","w":1.3},{"d":"M53.6 20.8 C53.6 21.1 53.5 21.4 53.4 21.6 C53.3 21.9 53.1 22.1 53 22.1 C52.8 22.2 52.6 22.2 52.4 22.2 C52.3 22.1 52.1 21.9 52 21.7 C51.9 21.5 51.8 21.1 51.8 20.9 C51.8 20.6 51.9 20.3 52 20.1 C52.1 19.8 52.2 19.6 52.4 19.6 C52.5 19.5 52.8 19.5 52.9 19.6 C53.1 19.6 53.3 19.8 53.4 20 C53.5 20.3 53.6 20.6 53.6 20.8 Z","f":"ink","s":null,"w":null},{"d":"M51.4 18 C51.6 17.9 52.2 17.4 52.6 17.4 C53 17.4 53.6 17.8 53.7 17.9","f":null,"s":"ink","w":1.3},{"d":"M46.3 21.3 C46 21.7 44.7 22.9 44.7 23.4 C44.8 23.9 46.2 24 46.5 24.2","f":null,"s":"ink","w":1.3},{"d":"M44.3 17.5 C43.9 17.2 42.8 15.7 43.4 14.5 C44 13.3 46.2 11.1 48 10.3 C49.7 9.5 52.1 9.6 54 9.9 C55.9 10.2 57.8 10.9 59.2 12.1 C60.6 13.3 61.9 15.5 62.4 17.2 C62.9 18.9 62.7 21.8 62.3 22.4 C61.9 23 60.7 21.8 59.8 20.9 C58.9 20 58.1 17.9 56.9 16.9 C55.7 16 53.9 15.2 52.5 15 C51.1 14.8 49.7 15.7 48.5 15.9 C47.3 16.1 46.3 16.1 45.6 16.4 C44.8 16.6 44.6 17.8 44.3 17.5 Z","f":"hair","s":"ink","w":1.3},{"d":"M67.5 24.4 C67.5 25 67.3 25.6 67 26.1 C66.7 26.6 66.2 27.1 65.7 27.3 C65.2 27.6 64.5 27.8 63.9 27.8 C63.3 27.8 62.6 27.7 62 27.4 C61.5 27.1 61 26.7 60.6 26.2 C60.3 25.7 60.1 25.1 60.1 24.5 C60.1 24 60.3 23.3 60.6 22.9 C60.9 22.4 61.4 21.9 61.9 21.6 C62.4 21.3 63.1 21.1 63.7 21.1 C64.3 21.1 65 21.3 65.6 21.5 C66.1 21.8 66.6 22.2 66.9 22.7 C67.3 23.2 67.5 23.8 67.5 24.4 Z","f":"hair","s":"ink","w":1.3},{"d":"M45.1 19.2 C44.9 19.8 43.8 21.7 43.8 22.8 C43.7 23.9 44.6 25.3 44.8 25.8","f":null,"s":"hair","w":1.3},{"d":"M46.1 25.9 C46.4 26 47.3 26.5 47.8 26.5 C48.4 26.6 49.2 26.1 49.4 26","f":null,"s":"ink","w":1.3},{"d":"M50.6 38.2 C48.8 39.1 50.8 43.3 50.8 45.5 C50.8 47.7 49.4 50.3 50.5 51.5 C51.6 52.6 56.1 53.3 57.5 52.5 C58.9 51.8 58.4 48.9 59 46.8 C59.7 44.7 62.9 41.3 61.4 39.8 C60 38.4 52.3 37.2 50.6 38.2 Z","f":"top","s":"ink","w":2},{"d":"M52.5 48.8 C51.2 48.2 49 50.8 47.3 51.8 C45.5 52.8 42.6 53.6 42 54.8 C41.5 56.1 42.7 58.8 44 59.2 C45.3 59.6 47.8 57.9 49.7 57.2 C51.7 56.6 55 56.6 55.5 55.2 C55.9 53.8 53.9 49.4 52.5 48.8 Z","f":"skin","s":"ink","w":2},{"d":"M38.6 59 C38.4 58.5 38.4 57.9 38.5 57.4 C38.7 56.9 39.1 56.3 39.5 56 C40 55.6 40.7 55.3 41.2 55.2 C41.8 55.1 42.5 55.2 43 55.4 C43.4 55.6 43.9 56.1 44.1 56.5 C44.3 57 44.3 57.6 44.2 58.1 C44 58.6 43.6 59.2 43.2 59.5 C42.7 59.9 42.1 60.2 41.5 60.3 C40.9 60.4 40.2 60.3 39.8 60.1 C39.3 59.9 38.8 59.4 38.6 59 Z","f":"skin","s":"ink","w":2}]},{"who":"yigal","posture":"leaving","shapes":[{"d":"M63.6 52.2 C61.7 49.5 56.5 53.2 52.9 53.8 C49.3 54.4 43.9 53.3 42.2 55.7 C40.5 58.2 40.9 66 42.8 68.3 C44.7 70.5 50 68.9 53.6 69.2 C57.2 69.5 62.8 72.7 64.4 69.8 C66.1 67 65.5 54.8 63.6 52.2 Z","f":"legs","s":"ink","w":2},{"d":"M36.2 61.9 C34.3 64 36.9 70.9 37.1 74.8 C37.4 78.7 36.2 83.6 37.7 85.4 C39.3 87.2 44.7 87.3 46.3 85.6 C47.9 83.9 46.9 78.9 47.4 75 C47.8 71.1 50.6 64.3 48.8 62.1 C46.9 59.9 38.2 59.8 36.2 61.9 Z","f":"legs","s":"ink","w":2},{"d":"M44.2 83 C45.1 83.9 46 87.6 44.5 88.7 C43.1 89.9 37.5 89.9 35.5 89.9 C33.6 89.9 33.1 89.4 32.8 88.7 C32.5 88 32.4 86.4 33.5 85.5 C34.6 84.6 37.6 83.7 39.4 83.3 C41.2 82.9 43.4 82.1 44.2 83 Z","f":"ink","s":"ink","w":2},{"d":"M59.7 27.8 C57.9 28.5 55.1 32.9 56.1 34.5 C57.1 36.1 64.1 38.3 65.9 37.5 C67.7 36.8 67.8 31.6 66.7 29.9 C65.7 28.3 61.4 27 59.7 27.8 Z","f":"skin","s":"ink","w":2},{"d":"M59.9 53.2 C57.6 50.8 52.3 55 48.5 55.9 C44.7 56.8 38.8 56.2 37.2 58.8 C35.6 61.3 36.6 69.2 38.8 71.2 C41 73.3 46.6 71.2 50.5 71.1 C54.4 71.1 60.6 73.7 62.1 70.8 C63.7 67.8 62.1 55.7 59.9 53.2 Z","f":"legs","s":"ink","w":2},{"d":"M31.7 64.7 C29.8 66.8 32.2 73.6 32.3 77.4 C32.5 81.3 31.2 86 32.7 87.8 C34.2 89.6 39.6 89.8 41.3 88.2 C42.9 86.5 42.1 81.7 42.6 77.9 C43.1 74.1 46.1 67.5 44.3 65.3 C42.5 63.1 33.7 62.7 31.7 64.7 Z","f":"legs","s":"ink","w":2},{"d":"M39.2 85.5 C40.1 86.4 41 90.1 39.5 91.2 C38.1 92.4 32.5 92.4 30.5 92.4 C28.6 92.4 28.1 91.9 27.8 91.2 C27.5 90.5 27.4 88.9 28.5 88 C29.6 87.1 32.6 86.2 34.4 85.8 C36.2 85.4 38.4 84.6 39.2 85.5 Z","f":"ink","s":"ink","w":2},{"d":"M71.8 62 C75.6 60.4 72.5 55.8 72.7 52.6 C72.9 49.5 73.8 46.1 73 43.3 C72.1 40.5 70.6 37.2 67.6 36 C64.5 34.8 57.5 34.8 54.5 36 C51.4 37.2 49.9 40.5 49 43.3 C48.2 46.1 49.1 49.5 49.3 52.6 C49.5 55.8 46.4 60.4 50.2 62 C53.9 63.6 68.1 63.6 71.8 62 Z","f":"top","s":"ink","w":2},{"d":"M54.2 39.4 C54.8 40.2 57 43.9 58.2 44 C59.3 44.1 60.1 40 61 40 C62 40 62.7 44.1 63.9 44 C65 43.9 67.2 40.2 67.8 39.4","f":null,"s":"ink","w":1.3},{"d":"M71.7 25 C71.6 25.6 71.3 26.2 71 26.6 C70.6 27 70.2 27.3 69.8 27.4 C69.4 27.5 68.9 27.3 68.6 27.1 C68.3 26.8 68 26.4 67.8 25.9 C67.7 25.4 67.7 24.7 67.8 24.2 C68 23.6 68.2 23 68.6 22.6 C68.9 22.2 69.4 21.9 69.8 21.8 C70.1 21.7 70.6 21.8 70.9 22.1 C71.3 22.3 71.6 22.8 71.7 23.3 C71.8 23.8 71.8 24.5 71.7 25 Z","f":"skin","s":"ink","w":1.3},{"d":"M67.8 12.5 C66 12 63.8 11.9 62.1 12.3 C60.5 12.8 59 14 57.9 15.3 C56.8 16.5 56.1 18.5 55.6 20 C55.1 21.5 54.8 22.9 55 24.3 C55.2 25.7 55.9 27.4 56.7 28.6 C57.5 29.7 58.6 30.9 60 31.4 C61.3 31.9 63.3 32 64.8 31.8 C66.3 31.6 67.8 31 69.1 30.1 C70.3 29.2 71.6 27.9 72.5 26.4 C73.4 25 74.5 23.4 74.6 21.6 C74.6 19.8 74 17.1 72.8 15.6 C71.7 14.1 69.6 13.1 67.8 12.5 Z","f":"skin","s":"ink","w":2},{"d":"M60.9 22.3 C60.8 22.5 60.7 22.7 60.5 22.8 C60.3 23 60.1 23.1 59.8 23.1 C59.6 23.1 59.3 23.1 59.1 22.9 C58.9 22.8 58.7 22.6 58.6 22.4 C58.5 22.2 58.4 21.9 58.5 21.7 C58.5 21.5 58.7 21.3 58.8 21.1 C59 21 59.3 20.9 59.5 20.9 C59.8 20.9 60.1 20.9 60.3 21 C60.5 21.2 60.7 21.4 60.8 21.6 C60.9 21.8 60.9 22.1 60.9 22.3 Z","f":"ink","s":null,"w":null},{"d":"M58.7 18.6 C59 18.6 60 18.3 60.5 18.4 C61 18.5 61.7 19.1 61.9 19.2","f":null,"s":"ink","w":1.3},{"d":"M65.6 23 C65.6 23.2 65.5 23.4 65.3 23.6 C65.2 23.7 64.9 23.8 64.8 23.9 C64.6 23.9 64.3 23.8 64.2 23.7 C64 23.6 63.9 23.4 63.8 23.2 C63.7 23 63.7 22.8 63.8 22.6 C63.8 22.3 64 22.1 64.1 22 C64.2 21.8 64.5 21.7 64.7 21.7 C64.8 21.6 65.1 21.7 65.2 21.8 C65.4 21.9 65.5 22.1 65.6 22.3 C65.7 22.5 65.7 22.8 65.6 23 Z","f":"ink","s":null,"w":null},{"d":"M64.1 19.5 C64.4 19.4 65.1 19.1 65.5 19.2 C65.9 19.2 66.4 19.8 66.6 19.9","f":null,"s":"ink","w":1.3},{"d":"M57.9 21.6 C57.6 21.9 55.8 22.9 55.8 23.4 C55.7 23.9 57.1 24.4 57.4 24.7","f":null,"s":"ink","w":1.3},{"d":"M61.8 15.6 C61.9 14.9 63.3 13.7 64.6 13.2 C65.8 12.7 67.6 12.5 69 12.8 C70.5 13.1 72.3 13.8 73.4 15.2 C74.4 16.5 75.4 18.9 75.5 20.9 C75.6 23 74.7 26.6 74.1 27.2 C73.5 27.9 72.5 26.1 72 25 C71.6 24 71.9 22.1 71.2 20.9 C70.5 19.7 69.1 18.5 67.9 17.8 C66.7 17.2 65.1 17.5 64.1 17.2 C63.1 16.8 61.7 16.3 61.8 15.6 Z","f":"hair","s":"ink","w":1.3},{"d":"M70.4 25.8 C70.8 26.7 71.5 29.3 70.7 30.6 C69.9 31.9 67.2 33.1 65.3 33.5 C63.4 33.9 60.9 33.7 59.2 33 C57.6 32.3 55.9 30.5 55.1 29.3 C54.4 28 54.4 26.1 54.6 25.3 C54.8 24.4 55.4 24.1 56.3 24.2 C57.2 24.3 58.5 25.6 59.9 25.9 C61.3 26.3 63.3 26.6 64.7 26.5 C66.1 26.3 67.5 25.1 68.4 25 C69.4 24.9 70 24.9 70.4 25.8 Z","f":"hair","s":"ink","w":1.3},{"d":"M56.5 26.4 C56.8 26.6 57.6 27.3 58.2 27.5 C58.8 27.6 59.7 27.4 60 27.3","f":null,"s":"skin","w":1.3},{"d":"M54 38.8 C51.7 39.6 54.5 43.6 54.6 45.7 C54.7 47.8 53 50.1 54.5 51.3 C56 52.4 61.7 53.4 63.5 52.8 C65.3 52.1 64.5 49.4 65.2 47.5 C66 45.6 69.9 42.6 68 41.2 C66.2 39.7 56.2 38.1 54 38.8 Z","f":"top","s":"ink","w":2},{"d":"M60.7 47.8 C60.4 46.1 57.2 46.8 55.4 46.4 C53.7 46 51.4 44.4 50.1 45.1 C48.9 45.9 47.5 49.5 47.9 50.9 C48.3 52.3 51 52.7 52.6 53.6 C54.1 54.5 56 57.2 57.3 56.2 C58.7 55.3 61 49.4 60.7 47.8 Z","f":"skin","s":"ink","w":2},{"d":"M44.5 46.2 C44.7 45.8 45.2 45.3 45.6 45.1 C46.1 44.8 46.8 44.7 47.4 44.8 C47.9 44.9 48.6 45.1 49.1 45.5 C49.5 45.8 50 46.4 50.1 46.9 C50.3 47.4 50.3 48 50.1 48.5 C49.9 48.9 49.5 49.4 49 49.6 C48.6 49.8 47.9 50 47.3 49.9 C46.7 49.8 46.1 49.5 45.6 49.2 C45.1 48.9 44.7 48.3 44.5 47.8 C44.4 47.3 44.4 46.7 44.5 46.2 Z","f":"skin","s":"ink","w":2}]},{"who":"dana","posture":"forward","shapes":[{"d":"M63.3 52.6 C61.3 50.3 54.8 52.9 50.5 53.1 C46.2 53.3 39.9 51.9 37.7 53.8 C35.5 55.6 35.3 62.2 37.3 64.2 C39.3 66.2 45.8 65.4 50 65.9 C54.2 66.4 60.5 69.6 62.7 67.4 C64.9 65.2 65.3 55 63.3 52.6 Z","f":"legs","s":"ink","w":2},{"d":"M32.3 58.9 C30.7 61.3 32.8 69.1 33 73.5 C33.1 77.9 32.2 83.4 33.4 85.4 C34.7 87.4 39.2 87.5 40.6 85.6 C41.9 83.6 41.1 78.1 41.5 73.7 C41.9 69.2 44.3 61.6 42.7 59.1 C41.2 56.6 33.9 56.5 32.3 58.9 Z","f":"legs","s":"ink","w":2},{"d":"M39.2 83 C40.1 83.9 41 87.6 39.5 88.7 C38.1 89.9 32.5 89.9 30.5 89.9 C28.6 89.9 28.1 89.4 27.8 88.7 C27.5 88 27.4 86.4 28.5 85.5 C29.6 84.6 32.6 83.7 34.4 83.3 C36.2 82.9 38.4 82.1 39.2 83 Z","f":"ink","s":"ink","w":2},{"d":"M41.4 36.3 C41.5 38.1 44.4 42.3 46.1 42.2 C47.9 42.1 52 37.6 51.9 35.8 C51.8 34.1 47.3 31.7 45.6 31.8 C43.8 31.8 41.3 34.6 41.4 36.3 Z","f":"skin","s":"ink","w":2},{"d":"M59.7 53.6 C57.4 51.4 50.8 54.6 46.3 55.1 C41.8 55.6 35 54.8 32.8 56.8 C30.6 58.8 30.9 65.4 33.2 67.2 C35.5 69.1 42.2 67.7 46.7 67.9 C51.3 68.1 58.1 70.7 60.3 68.4 C62.4 66 62.1 55.9 59.7 53.6 Z","f":"legs","s":"ink","w":2},{"d":"M27.8 61.8 C26.1 64.1 28.1 71.8 28.2 76.1 C28.3 80.5 27.2 85.9 28.4 87.9 C29.7 89.9 34.2 90 35.6 88.1 C36.9 86.2 36.3 80.8 36.7 76.5 C37.2 72.1 39.7 64.6 38.2 62.2 C36.7 59.8 29.5 59.5 27.8 61.8 Z","f":"legs","s":"ink","w":2},{"d":"M34.2 85.5 C35.1 86.4 36 90.1 34.5 91.2 C33.1 92.4 27.5 92.4 25.5 92.4 C23.6 92.4 23.1 91.9 22.8 91.2 C22.5 90.5 22.4 88.9 23.5 88 C24.6 87.1 27.6 86.2 29.4 85.8 C31.2 85.4 33.4 84.6 34.2 85.5 Z","f":"ink","s":"ink","w":2},{"d":"M68.1 57 C70.2 54.3 65.9 51.4 64.8 48.7 C63.6 46 62.8 42.7 61 40.7 C59.2 38.7 56.7 36.4 53.9 36.6 C51.1 36.7 45.9 39.3 44.1 41.4 C42.3 43.6 42.6 47 43.2 49.6 C43.7 52.3 45.9 54.9 47.3 57.4 C48.8 60 48.5 65.1 51.9 65 C55.4 65 65.9 59.7 68.1 57 Z","f":"top","s":"ink","w":2},{"d":"M45.2 44.1 C46.3 44.3 50.5 46.2 52.2 45.4 C53.9 44.5 54.8 40.1 55.4 39","f":null,"s":"ink","w":1.3},{"d":"M45.7 29.8 C45.7 30.4 45.6 31 45.5 31.5 C45.3 31.9 45 32.3 44.6 32.5 C44.3 32.7 43.8 32.8 43.5 32.6 C43.1 32.5 42.7 32.2 42.4 31.8 C42.2 31.3 42 30.7 41.9 30.2 C41.9 29.7 41.9 29 42.1 28.6 C42.3 28.1 42.6 27.7 42.9 27.5 C43.3 27.3 43.7 27.3 44.1 27.4 C44.5 27.5 44.9 27.9 45.1 28.3 C45.4 28.7 45.6 29.3 45.7 29.8 Z","f":"skin","s":"ink","w":1.3},{"d":"M38.4 19.7 C36.6 19.7 34.5 20.3 33.2 21.2 C31.8 22.1 30.9 23.6 30.3 25.1 C29.7 26.6 29.6 28.6 29.6 30.1 C29.6 31.6 29.8 32.9 30.4 34.2 C30.9 35.4 32.1 36.7 33.2 37.5 C34.3 38.3 35.6 39 37 39.1 C38.3 39.2 40.1 38.7 41.5 38 C42.8 37.3 43.9 36.4 44.8 35.2 C45.7 34 46.4 32.4 46.8 30.9 C47.2 29.3 47.7 27.5 47.2 25.9 C46.7 24.2 45.3 22 43.9 20.9 C42.4 19.9 40.2 19.6 38.4 19.7 Z","f":"skin","s":"ink","w":2},{"d":"M35.1 30.6 C35.1 30.8 35 31.2 34.9 31.4 C34.8 31.6 34.6 31.9 34.4 32 C34.2 32.1 33.9 32.1 33.6 32 C33.4 32 33.2 31.8 33 31.6 C32.8 31.4 32.7 31.1 32.7 30.8 C32.7 30.5 32.7 30.2 32.8 30 C33 29.7 33.2 29.5 33.4 29.4 C33.6 29.3 33.9 29.3 34.1 29.3 C34.3 29.4 34.6 29.6 34.8 29.8 C34.9 30 35 30.3 35.1 30.6 Z","f":"ink","s":null,"w":null},{"d":"M32 27.9 C32.2 27.8 33 27.2 33.5 27.2 C34 27.1 34.8 27.5 35 27.5","f":null,"s":"ink","w":1.3},{"d":"M39.6 29.8 C39.6 30.1 39.6 30.4 39.5 30.6 C39.4 30.8 39.2 31.1 39.1 31.2 C38.9 31.3 38.7 31.3 38.5 31.2 C38.3 31.2 38.1 31 38 30.8 C37.9 30.6 37.8 30.2 37.8 30 C37.7 29.7 37.8 29.4 37.9 29.1 C37.9 28.9 38.1 28.7 38.3 28.6 C38.4 28.5 38.6 28.5 38.8 28.5 C39 28.6 39.2 28.8 39.3 29 C39.4 29.2 39.5 29.5 39.6 29.8 Z","f":"ink","s":null,"w":null},{"d":"M37.1 27.1 C37.3 26.9 37.9 26.4 38.3 26.4 C38.7 26.3 39.3 26.7 39.5 26.7","f":null,"s":"ink","w":1.3},{"d":"M32.2 30.9 C31.9 31.2 30.7 32.7 30.7 33.1 C30.8 33.6 32.3 33.7 32.6 33.8","f":null,"s":"ink","w":1.3},{"d":"M29.9 26.6 C29.6 26.3 28.3 24.7 28.8 23.4 C29.3 22.2 31.3 19.9 33 19.1 C34.7 18.2 37.1 18.1 39.1 18.3 C41.1 18.5 43.4 18.9 44.9 20 C46.5 21.1 47.7 23.2 48.4 24.9 C49 26.7 49.1 29.7 48.8 30.3 C48.4 31 47.1 29.8 46.2 29 C45.2 28.1 44.3 26.1 43 25.2 C41.6 24.3 39.5 23.6 37.9 23.5 C36.4 23.5 34.9 24.5 33.7 24.8 C32.5 25.1 31.4 25.1 30.8 25.4 C30.2 25.7 30.3 27 29.9 26.6 Z","f":"hair","s":"ink","w":1.3},{"d":"M50.5 21.1 C50.5 21.7 50.4 22.3 50.2 22.8 C49.9 23.3 49.5 23.8 49 24.1 C48.5 24.4 47.8 24.7 47.2 24.7 C46.6 24.8 45.9 24.7 45.4 24.5 C44.8 24.3 44.3 23.9 43.9 23.4 C43.6 23 43.3 22.4 43.3 21.8 C43.2 21.3 43.4 20.6 43.6 20.1 C43.9 19.6 44.3 19.1 44.8 18.8 C45.3 18.5 46 18.3 46.6 18.2 C47.2 18.1 47.9 18.2 48.4 18.5 C48.9 18.7 49.5 19.1 49.8 19.5 C50.2 20 50.4 20.6 50.5 21.1 Z","f":"hair","s":"ink","w":1.3},{"d":"M30.2 26.1 C30 26.7 28.7 28.3 28.7 29.4 C28.7 30.5 30 32.3 30.2 32.9","f":null,"s":"hair","w":1.3},{"d":"M32.3 35.6 C32.6 35.7 33.6 36.1 34.2 36.1 C34.8 36.1 35.5 35.5 35.8 35.4","f":null,"s":"ink","w":1.3},{"d":"M45.3 40.4 C43.3 41 45.2 44.9 45 46.9 C44.8 48.8 43.2 50.8 44.3 52 C45.5 53.2 50.1 54.5 51.7 54 C53.2 53.5 52.9 51 53.7 49.2 C54.6 47.5 58.1 45 56.7 43.6 C55.3 42.1 47.2 39.9 45.3 40.4 Z","f":"top","s":"ink","w":2},{"d":"M46 49.7 C44.6 49.2 42.9 52.1 41.3 53.2 C39.8 54.4 37 55.5 36.7 56.8 C36.3 58.1 38 60.9 39.3 61.2 C40.7 61.5 42.9 59.6 44.7 58.8 C46.4 58 49.7 57.8 50 56.3 C50.2 54.8 47.5 50.3 46 49.7 Z","f":"skin","s":"ink","w":2},{"d":"M33.9 61.5 C33.6 61.1 33.5 60.4 33.6 59.9 C33.7 59.4 34 58.8 34.4 58.4 C34.8 58 35.5 57.6 36 57.4 C36.6 57.3 37.3 57.3 37.8 57.4 C38.3 57.6 38.8 58 39 58.4 C39.3 58.8 39.4 59.4 39.3 59.9 C39.2 60.5 38.9 61.1 38.5 61.5 C38.1 61.9 37.4 62.3 36.9 62.4 C36.3 62.6 35.6 62.6 35.1 62.4 C34.6 62.3 34.1 61.9 33.9 61.5 Z","f":"skin","s":"ink","w":2}]},{"who":"bracha","posture":"settled","shapes":[{"d":"M62 53.9 C60 51.7 53.8 54.5 49.8 54.8 C45.7 55.1 39.5 54.1 37.5 55.9 C35.5 57.8 35.5 64.2 37.5 66.1 C39.5 67.9 45.7 66.9 49.8 67.2 C53.8 67.6 60 70.4 62 68.1 C64 65.9 64 56.1 62 53.9 Z","f":"legs","s":"ink","w":2},{"d":"M32.4 60.9 C30.9 63.1 32.9 70.3 33.1 74.4 C33.3 78.5 32.3 83.6 33.6 85.4 C34.8 87.3 39.2 87.4 40.5 85.6 C41.8 83.8 41 78.6 41.4 74.6 C41.7 70.5 44.1 63.4 42.6 61.1 C41.1 58.8 34 58.7 32.4 60.9 Z","f":"legs","s":"ink","w":2},{"d":"M39.2 83 C40.1 83.9 41 87.6 39.5 88.7 C38.1 89.9 32.5 89.9 30.5 89.9 C28.6 89.9 28.1 89.4 27.8 88.7 C27.5 88 27.4 86.4 28.5 85.5 C29.6 84.6 32.6 83.7 34.4 83.3 C36.2 82.9 38.4 82.1 39.2 83 Z","f":"ink","s":"ink","w":2},{"d":"M51.4 27.9 C50.5 29.5 50.5 34.8 52 35.9 C53.4 36.9 59.2 35.7 60.1 34.1 C60.9 32.6 58.7 27.7 57.3 26.7 C55.8 25.6 52.3 26.4 51.4 27.9 Z","f":"skin","s":"ink","w":2},{"d":"M58.5 54.9 C56.1 52.8 49.8 56.1 45.5 56.8 C41.2 57.5 34.6 56.9 32.6 59 C30.6 61 31.1 67.3 33.4 69.1 C35.7 70.8 42.1 69.2 46.5 69.2 C50.8 69.2 57.6 71.5 59.6 69.1 C61.5 66.7 60.8 56.9 58.5 54.9 Z","f":"legs","s":"ink","w":2},{"d":"M27.9 63.8 C26.3 65.9 28.2 73 28.3 77 C28.4 81 27.4 86 28.6 87.9 C29.7 89.7 34.1 89.9 35.5 88.1 C36.8 86.4 36.2 81.4 36.6 77.4 C37 73.4 39.5 66.5 38.1 64.2 C36.6 62 29.6 61.7 27.9 63.8 Z","f":"legs","s":"ink","w":2},{"d":"M34.2 85.5 C35.1 86.4 36 90.1 34.5 91.2 C33.1 92.4 27.5 92.4 25.5 92.4 C23.6 92.4 23.1 91.9 22.8 91.2 C22.5 90.5 22.4 88.9 23.5 88 C24.6 87.1 27.6 86.2 29.4 85.8 C31.2 85.4 33.4 84.6 34.2 85.5 Z","f":"ink","s":"ink","w":2},{"d":"M67.7 61 C70.5 59.1 67.5 54.5 67.3 51.2 C67.1 48 67.5 44.3 66.4 41.5 C65.4 38.7 63.9 35.4 61.3 34.4 C58.6 33.4 53.1 34.1 50.7 35.6 C48.4 37.1 47.6 40.7 47.2 43.6 C46.9 46.6 48 50.1 48.6 53.3 C49.1 56.5 47.1 61.7 50.3 63 C53.5 64.3 64.9 63 67.7 61 Z","f":"top","s":"ink","w":2},{"d":"M51.7 38.3 C52.2 38.7 54 40.7 54.8 40.7 C55.6 40.6 55.7 38 56.3 37.9 C56.9 37.9 57.7 40.4 58.4 40.3 C59.2 40.2 60.5 37.7 60.9 37.2","f":null,"s":"ink","w":1.3},{"d":"M59.7 21.4 C59.7 21.9 59.5 22.5 59.3 23 C59.1 23.4 58.8 23.8 58.4 24 C58.1 24.1 57.6 24.1 57.2 24 C56.9 23.8 56.5 23.4 56.3 23 C56.1 22.6 55.9 22 55.9 21.4 C55.9 20.9 56 20.3 56.2 19.8 C56.4 19.4 56.8 19 57.1 18.8 C57.5 18.7 57.9 18.7 58.3 18.8 C58.7 19 59 19.4 59.3 19.8 C59.5 20.2 59.6 20.8 59.7 21.4 Z","f":"skin","s":"ink","w":1.3},{"d":"M53.2 10.7 C51.4 10.6 49.3 11 47.9 11.8 C46.5 12.6 45.4 14 44.7 15.4 C44 16.9 43.7 18.9 43.6 20.4 C43.5 21.9 43.6 23.2 44.1 24.5 C44.5 25.7 45.6 27.1 46.6 28 C47.6 28.9 48.9 29.7 50.2 29.9 C51.6 30.1 53.5 29.7 54.8 29.2 C56.2 28.6 57.4 27.8 58.4 26.6 C59.4 25.5 60.2 24 60.7 22.5 C61.3 21 61.9 19.2 61.5 17.6 C61.2 15.9 60 13.5 58.6 12.4 C57.2 11.2 55 10.8 53.2 10.7 Z","f":"skin","s":"ink","w":2},{"d":"M49 21.2 C49 21.5 49 21.8 48.8 22.1 C48.7 22.3 48.5 22.5 48.2 22.6 C48 22.7 47.7 22.7 47.5 22.6 C47.3 22.5 47 22.3 46.9 22.1 C46.8 21.9 46.7 21.6 46.7 21.3 C46.6 21 46.7 20.7 46.9 20.5 C47 20.2 47.2 20 47.4 20 C47.7 19.9 48 19.9 48.2 19.9 C48.4 20 48.6 20.2 48.8 20.4 C48.9 20.7 49 21 49 21.2 Z","f":"ink","s":null,"w":null},{"d":"M46.1 18.4 C46.4 18.3 47.3 17.8 47.8 17.7 C48.3 17.7 49 18.1 49.3 18.2","f":null,"s":"ink","w":1.3},{"d":"M53.6 20.8 C53.6 21.1 53.5 21.4 53.4 21.7 C53.3 21.9 53.1 22.1 53 22.2 C52.8 22.3 52.6 22.3 52.4 22.2 C52.3 22.1 52.1 21.9 52 21.7 C51.9 21.5 51.8 21.1 51.8 20.9 C51.8 20.6 51.8 20.3 51.9 20 C52 19.8 52.2 19.6 52.4 19.5 C52.5 19.4 52.8 19.4 52.9 19.5 C53.1 19.6 53.3 19.8 53.4 20 C53.5 20.2 53.6 20.6 53.6 20.8 Z","f":"ink","s":null,"w":null},{"d":"M51.4 17.9 C51.6 17.8 52.2 17.3 52.6 17.3 C53 17.3 53.6 17.7 53.8 17.8","f":null,"s":"ink","w":1.3},{"d":"M46.1 21.3 C45.9 21.7 44.5 23 44.5 23.5 C44.6 24 46 24.1 46.3 24.3","f":null,"s":"ink","w":1.3},{"d":"M44.5 15.8 C44 15.5 42.2 14 42.7 12.8 C43.2 11.7 45.5 9.5 47.4 8.8 C49.3 8.1 51.9 8.2 54 8.5 C56.1 8.8 58.6 9.4 60.2 10.7 C61.8 12 63 14.4 63.6 16.4 C64.1 18.4 63.8 22.1 63.4 22.8 C62.9 23.4 61.7 21.5 60.9 20.4 C60 19.2 59.4 16.8 58.1 15.7 C56.9 14.5 54.8 13.9 53.3 13.6 C51.7 13.4 50 14 48.8 14.2 C47.5 14.4 46.4 14.3 45.7 14.6 C45 14.9 45 16.1 44.5 15.8 Z","f":"hair","s":"ink","w":1.3},{"d":"M45.2 17.9 C45 18.3 43.7 19.6 43.6 20.4 C43.6 21.1 44.8 22.1 45 22.5","f":null,"s":"hair","w":1.3},{"d":"M45.9 26.1 C46.2 26.2 47.1 26.7 47.7 26.7 C48.3 26.7 49.1 26.3 49.3 26.2","f":null,"s":"ink","w":1.3},{"d":"M50.3 38.1 C48.5 39.1 50.6 43.3 50.6 45.5 C50.6 47.7 49.2 50.3 50.4 51.4 C51.5 52.6 56.2 53.3 57.6 52.6 C59.1 51.8 58.5 48.9 59.2 46.8 C59.9 44.7 63.2 41.3 61.7 39.9 C60.2 38.4 52.2 37.2 50.3 38.1 Z","f":"top","s":"ink","w":2},{"d":"M52.5 48.7 C51.1 48 49 50.6 47.2 51.7 C45.5 52.7 42.5 53.5 42 54.7 C41.4 56 42.7 58.8 44 59.3 C45.3 59.7 47.9 58 49.8 57.4 C51.7 56.7 55.1 56.8 55.5 55.4 C56 53.9 53.9 49.3 52.5 48.7 Z","f":"skin","s":"ink","w":2},{"d":"M38.6 59 C38.4 58.5 38.4 57.9 38.5 57.4 C38.7 56.9 39.1 56.3 39.5 56 C40 55.6 40.7 55.3 41.2 55.2 C41.8 55.1 42.5 55.2 43 55.4 C43.4 55.6 43.9 56.1 44.1 56.5 C44.3 57 44.3 57.6 44.2 58.1 C44 58.6 43.6 59.2 43.2 59.5 C42.7 59.9 42.1 60.2 41.5 60.3 C40.9 60.4 40.2 60.3 39.8 60.1 C39.3 59.9 38.8 59.4 38.6 59 Z","f":"skin","s":"ink","w":2}]},{"who":"lior","posture":"edge","shapes":[{"d":"M51.6 53 C49.8 50.5 44.8 53.9 41.4 54.5 C38 55 32.8 54.1 31.2 56.3 C29.6 58.5 30 65.7 31.8 67.7 C33.6 69.8 38.7 68.3 42.1 68.5 C45.5 68.7 50.8 71.6 52.4 69.1 C54 66.5 53.4 55.4 51.6 53 Z","f":"legs","s":"ink","w":2},{"d":"M25.8 61.9 C24 64 26.3 70.9 26.6 74.8 C26.8 78.8 25.7 83.6 27.1 85.4 C28.5 87.2 33.4 87.3 34.9 85.6 C36.4 83.9 35.5 78.9 35.9 75 C36.3 71.1 38.9 64.3 37.2 62.1 C35.5 59.9 27.6 59.8 25.8 61.9 Z","f":"legs","s":"ink","w":2},{"d":"M33.2 83 C34.1 83.9 35 87.6 33.5 88.7 C32.1 89.9 26.5 89.9 24.5 89.9 C22.6 89.9 22.1 89.4 21.8 88.7 C21.5 88 21.4 86.4 22.5 85.5 C23.6 84.6 26.6 83.7 28.4 83.3 C30.2 82.9 32.4 82.1 33.2 83 Z","f":"ink","s":"ink","w":2},{"d":"M40.1 30.1 C39.3 31.7 39.9 37 41.6 37.7 C43.3 38.4 49.6 36 50.4 34.3 C51.2 32.7 48.1 28.4 46.4 27.6 C44.7 26.9 40.9 28.4 40.1 30.1 Z","f":"skin","s":"ink","w":2},{"d":"M47.9 54 C45.7 51.8 40.7 55.7 37.1 56.5 C33.4 57.4 27.8 57 26.2 59.3 C24.7 61.7 25.7 68.8 27.8 70.7 C29.9 72.5 35.2 70.6 39 70.5 C42.7 70.3 48.6 72.7 50.1 70 C51.6 67.3 50.1 56.3 47.9 54 Z","f":"legs","s":"ink","w":2},{"d":"M21.3 64.8 C19.5 66.8 21.6 73.6 21.8 77.5 C21.9 81.3 20.8 86 22.1 87.8 C23.5 89.6 28.4 89.8 29.9 88.2 C31.4 86.5 30.7 81.7 31.1 77.9 C31.6 74 34.4 67.4 32.7 65.3 C31.1 63.1 23.1 62.7 21.3 64.8 Z","f":"legs","s":"ink","w":2},{"d":"M28.2 85.5 C29.1 86.4 30 90.1 28.5 91.2 C27.1 92.4 21.5 92.4 19.5 92.4 C17.6 92.4 17.1 91.9 16.8 91.2 C16.5 90.5 16.4 88.9 17.5 88 C18.6 87.1 21.6 86.2 23.4 85.8 C25.2 85.4 27.4 84.6 28.2 85.5 Z","f":"ink","s":"ink","w":2},{"d":"M58.8 60.9 C62 58.9 58.7 54.6 58.5 51.4 C58.3 48.3 58.8 44.7 57.7 42 C56.6 39.3 54.9 36.2 51.9 35.3 C49 34.4 42.7 35.2 40.1 36.7 C37.4 38.2 36.5 41.7 36 44.5 C35.5 47.4 36.8 50.8 37.3 53.9 C37.9 57 35.6 62 39.2 63.1 C42.8 64.3 55.6 62.8 58.8 60.9 Z","f":"top","s":"ink","w":2},{"d":"M40.2 39.8 C40.8 40.4 43.2 43.6 44.3 43.5 C45.3 43.5 45.6 39.7 46.4 39.6 C47.3 39.5 48.4 43.1 49.4 42.9 C50.4 42.7 52 39.1 52.6 38.4","f":null,"s":"ink","w":1.3},{"d":"M47.7 21.6 C47.8 22.1 47.9 22.8 47.8 23.3 C47.7 23.8 47.4 24.3 47.1 24.5 C46.8 24.8 46.4 24.9 46 24.8 C45.6 24.8 45.1 24.5 44.8 24.1 C44.4 23.8 44.1 23.2 44 22.7 C43.8 22.2 43.8 21.5 43.9 21 C44 20.5 44.2 20 44.5 19.8 C44.8 19.5 45.3 19.4 45.7 19.4 C46.1 19.5 46.5 19.8 46.9 20.1 C47.2 20.5 47.5 21.1 47.7 21.6 Z","f":"skin","s":"ink","w":1.3},{"d":"M38.5 12.7 C36.7 13.1 34.7 14 33.5 15.2 C32.3 16.4 31.6 18.1 31.3 19.7 C31 21.3 31.3 23.3 31.6 24.8 C31.9 26.4 32.2 27.7 33.1 28.8 C33.9 29.9 35.2 31 36.5 31.6 C37.8 32.3 39.2 32.7 40.6 32.6 C42 32.4 43.7 31.5 44.9 30.6 C46.1 29.7 47.1 28.5 47.8 27.2 C48.5 25.8 48.9 24.1 49.1 22.4 C49.2 20.8 49.4 18.9 48.6 17.3 C47.8 15.8 45.9 13.8 44.2 13 C42.6 12.2 40.3 12.3 38.5 12.7 Z","f":"skin","s":"ink","w":2},{"d":"M37.1 24.3 C37.2 24.5 37.2 24.7 37.1 24.9 C37 25 36.8 25.2 36.6 25.3 C36.4 25.4 36.1 25.5 35.8 25.5 C35.6 25.6 35.3 25.5 35.2 25.4 C35 25.3 34.8 25.1 34.8 25 C34.7 24.8 34.8 24.6 34.9 24.4 C35 24.2 35.2 24 35.4 23.9 C35.6 23.8 35.9 23.7 36.1 23.7 C36.3 23.7 36.6 23.8 36.8 23.9 C36.9 24 37.1 24.1 37.1 24.3 Z","f":"ink","s":null,"w":null},{"d":"M33.5 22.2 C33.8 22 34.5 21.3 35 21.2 C35.5 21 36.3 21.2 36.6 21.2","f":null,"s":"ink","w":1.3},{"d":"M41.5 22.7 C41.6 22.8 41.6 23.1 41.5 23.2 C41.4 23.4 41.3 23.6 41.1 23.7 C41 23.8 40.8 23.8 40.6 23.8 C40.4 23.8 40.2 23.7 40.1 23.6 C39.9 23.5 39.8 23.4 39.7 23.2 C39.7 23 39.7 22.8 39.8 22.6 C39.8 22.5 40 22.3 40.1 22.2 C40.3 22.1 40.5 22 40.7 22 C40.9 22.1 41.1 22.1 41.2 22.2 C41.4 22.3 41.5 22.5 41.5 22.7 Z","f":"ink","s":null,"w":null},{"d":"M38.6 20.4 C38.8 20.2 39.3 19.6 39.6 19.5 C40 19.3 40.7 19.6 40.9 19.6","f":null,"s":"ink","w":1.3},{"d":"M34.3 25.1 C34.1 25.5 33.1 27.2 33.3 27.7 C33.4 28.2 34.9 27.9 35.3 28","f":null,"s":"ink","w":1.3},{"d":"M31 19.9 C30.6 19.8 29.1 18.7 29.5 17.6 C29.8 16.5 31.6 14.3 33.1 13.2 C34.7 12.2 36.9 11.5 38.8 11.2 C40.8 11 43.1 11 44.8 11.8 C46.5 12.6 48.2 14.5 49.1 16 C50.1 17.4 50.7 20.1 50.5 20.6 C50.3 21.2 48.9 19.9 47.9 19.1 C46.9 18.3 46 16.5 44.5 15.9 C43.1 15.2 40.9 15 39.3 15.1 C37.7 15.3 36.2 16.2 35 16.7 C33.8 17.2 32.8 17.7 32.1 18.2 C31.5 18.8 31.5 20 31 19.9 Z","f":"hair","s":"ink","w":1.3},{"d":"M33.2 28 C33.6 27.6 35.2 26.9 36.3 26.6 C37.3 26.4 39 26.2 39.5 26.4 C40 26.6 39.8 27.7 39.3 28 C38.8 28.4 37.4 28.3 36.5 28.5 C35.6 28.7 34.5 29.5 33.9 29.4 C33.4 29.3 32.8 28.5 33.2 28 Z","f":"hair","s":"ink","w":1.3},{"d":"M35.3 29.9 C35.6 29.9 36.7 30.2 37.3 30 C37.8 29.9 38.5 29.2 38.7 29.1","f":null,"s":"ink","w":1.3},{"d":"M39.5 39.5 C37.5 40.4 40.3 44.2 40.5 46.2 C40.8 48.2 39.4 50.6 40.9 51.7 C42.3 52.7 47.6 53.1 49.2 52.4 C50.7 51.6 49.8 49 50.4 47 C50.9 45 54.3 41.8 52.5 40.5 C50.7 39.3 41.5 38.5 39.5 39.5 Z","f":"top","s":"ink","w":2},{"d":"M42.3 48.8 C40.9 48.4 40.2 51.1 39.2 52.3 C38.2 53.5 36.1 54.6 36.2 55.9 C36.3 57.2 38.6 59.8 39.8 60.1 C41.1 60.4 42.5 58.5 43.8 57.7 C45.1 56.9 48 56.6 47.7 55.2 C47.5 53.7 43.7 49.3 42.3 48.8 Z","f":"skin","s":"ink","w":2},{"d":"M34.4 61.1 C34 60.8 33.8 60.2 33.8 59.6 C33.8 59.1 34.1 58.5 34.4 58 C34.7 57.5 35.3 57 35.8 56.8 C36.3 56.5 37 56.4 37.5 56.5 C38 56.6 38.6 56.9 38.9 57.2 C39.2 57.6 39.4 58.2 39.4 58.7 C39.4 59.2 39.2 59.9 38.9 60.4 C38.6 60.9 38 61.3 37.5 61.6 C37 61.8 36.3 61.9 35.8 61.9 C35.2 61.8 34.7 61.5 34.4 61.1 Z","f":"skin","s":"ink","w":2}]}],"themes":{"room":{"label":"חדר שקט","radius":{"sm":4,"md":8,"lg":8,"plate":14},"light":{"p":{"bg":"#f7f5f2","surface":"#ffffff","sunken":"#efebe6","fg":"#15130f","fgQuiet":"#4a453e","muted":"#6e675d","faint":"#8a8278","line":"#e2dcd4","lineStrong":"#c9c1b6","accent":"#1c5450","onAccent":"#f7f5f2","danger":"#8a2b1e","pressed":"rgba(21, 19, 15, 0.06)"},"f":{"ink":"#38302a","skin":"#eccfb4","chair":"#c9b296","wears":{"alon":{"hair":"#4a3a2c","top":"#8c9a74","legs":"#4f535c"},"avi":{"hair":"#2b2521","top":"#6f6157","legs":"#4c5059"},"bracha":{"hair":"#8e867c","top":"#8c7b88","legs":"#5d5862"},"dana":{"hair":"#6d4a35","top":"#a8806c","legs":"#555b63"},"doron":{"hair":"#4e4842","top":"#9a8f7e","legs":"#5c5a52"},"hana":{"hair":"#6a4d42","top":"#86737f","legs":"#50565e"},"itay":{"hair":"#3a2c22","top":"#566f80","legs":"#656a73"},"lior":{"hair":"#3b3330","top":"#5f7a7c","legs":"#6b6558"},"noa":{"hair":"#5c3b2a","top":"#7b8a66","legs":"#4d4e55"},"ran":{"hair":"#7d746a","top":"#4f6459","legs":"#6e6350"},"shira":{"hair":"#3f3128","top":"#9c6f74","legs":"#434a56"},"yigal":{"hair":"#9c968d","top":"#78879c","legs":"#8b7a5e"}}}},"dark":{"p":{"bg":"#121110","surface":"#1c1a18","sunken":"#0c0b0a","fg":"#f2efe9","fgQuiet":"#c0b9af","muted":"#938c83","faint":"#6b655d","line":"#2b2825","lineStrong":"#403b36","accent":"#6fbdb4","onAccent":"#0c1a19","danger":"#e9a79b","pressed":"rgba(242, 239, 233, 0.08)"},"f":{"ink":"#1e1916","skin":"#d9bb9c","chair":"#4b4035","wears":{"alon":{"hair":"#3a2d22","top":"#6e7a5a","legs":"#42464e"},"avi":{"hair":"#231e1b","top":"#5a4e45","legs":"#3f434b"},"bracha":{"hair":"#7e776d","top":"#766576","legs":"#4c4852"},"dana":{"hair":"#5a3c2b","top":"#8e6a58","legs":"#464b53"},"doron":{"hair":"#3e3933","top":"#7b7264","legs":"#4c4a44"},"hana":{"hair":"#543d34","top":"#6b5c66","legs":"#43484f"},"itay":{"hair":"#2b2019","top":"#42606f","legs":"#53585f"},"lior":{"hair":"#2e2825","top":"#4b6163","legs":"#575248"},"noa":{"hair":"#4a2e20","top":"#5f6c4b","legs":"#3c3d43"},"ran":{"hair":"#6b635a","top":"#405348","legs":"#5a5142"},"shira":{"hair":"#33281f","top":"#845c61","legs":"#383e48"},"yigal":{"hair":"#8a847a","top":"#627187","legs":"#6d6048"}}}}},"wellness":{"label":"סגול רך","radius":{"sm":8,"md":12,"lg":16,"plate":18},"light":{"p":{"bg":"#f8f7fc","surface":"#ffffff","sunken":"#ecebf6","fg":"#1a1a2e","fgQuiet":"#4a4a68","muted":"#5e5e7d","faint":"#86869f","line":"#e5e4ed","lineStrong":"#c3c1d6","accent":"#5847c4","onAccent":"#ffffff","danger":"#b3261e","pressed":"rgba(107, 93, 211, 0.12)"},"f":{"ink":"#332f45","skin":"#f0d3bb","chair":"#c8c4db","wears":{"alon":{"hair":"#473c46","top":"#8591b0","legs":"#52506a"},"avi":{"hair":"#2f2a35","top":"#6f6678","legs":"#4f4e63"},"bracha":{"hair":"#8d8998","top":"#9079a0","legs":"#5f5c71"},"dana":{"hair":"#6b4c48","top":"#ad8392","legs":"#575670"},"doron":{"hair":"#4c4857","top":"#948ea4","legs":"#5e5b70"},"hana":{"hair":"#684c52","top":"#8a7596","legs":"#53516a"},"itay":{"hair":"#3a3242","top":"#6873b2","legs":"#6a6982"},"lior":{"hair":"#38333f","top":"#5d7f96","legs":"#6b6780"},"noa":{"hair":"#5a3b33","top":"#7d9a90","legs":"#4e4c64"},"ran":{"hair":"#7e7a8a","top":"#52697a","legs":"#6f6a7f"},"shira":{"hair":"#3c3342","top":"#a06e8c","legs":"#464660"},"yigal":{"hair":"#9c99ab","top":"#7a86ad","legs":"#867f98"}}}},"dark":{"p":{"bg":"#0f0f1a","surface":"#1a1a2e","sunken":"#09090f","fg":"#f8f7fc","fgQuiet":"#c1c1d7","muted":"#9b9bb8","faint":"#73738f","line":"#2d2d4a","lineStrong":"#474770","accent":"#a99ff0","onAccent":"#16122b","danger":"#f8a9a9","pressed":"rgba(169, 159, 240, 0.16)"},"f":{"ink":"#1b1828","skin":"#dcbda2","chair":"#4a4768","wears":{"alon":{"hair":"#372f3a","top":"#69749a","legs":"#45435a"},"avi":{"hair":"#272330","top":"#5c5468","legs":"#424155"},"bracha":{"hair":"#7d7a88","top":"#7a658a","legs":"#504d61"},"dana":{"hair":"#59403e","top":"#946e7c","legs":"#49485f"},"doron":{"hair":"#3d3a48","top":"#77728a","legs":"#4e4b60"},"hana":{"hair":"#523d45","top":"#6f5d7c","legs":"#45435c"},"itay":{"hair":"#2e2838","top":"#58629c","legs":"#585770"},"lior":{"hair":"#2c2832","top":"#4a657c","legs":"#58556c"},"noa":{"hair":"#4a3029","top":"#65817a","legs":"#403e54"},"ran":{"hair":"#6b6878","top":"#435768","legs":"#5d5970"},"shira":{"hair":"#322a38","top":"#885d76","legs":"#3b3b52"},"yigal":{"hair":"#8b889a","top":"#66719a","legs":"#706a82"}}}}}}};
+
+      /*
+       * The two tokens the opening needs and the registry does not have.
+       *
+       * Translucency is the gap. The stylesheet may not write `rgba(`, and
+       * the only translucent value in the registry today is `pressed`, so a
+       * wash, a glow or a contact shadow cannot currently be expressed at
+       * all. These are proposed values; the doc argues for the names.
+       *
+       * `glow` is light. In the light schemes it is near-white and reads as
+       * a brighter patch of a bright room; in the dark schemes it is a
+       * low-alpha warm or cool light that reads as light because it sits on
+       * something dark. That asymmetry is the point: a shadow is invisible
+       * on a dark page, so depth there has to be built out of light.
+       */
+      const PROPOSED = {
+        room: {
+          light: { glow: 'rgba(255, 250, 240, 0.85)', shade: 'rgba(21, 19, 15, 0.10)' },
+          dark: { glow: 'rgba(255, 240, 214, 0.10)', shade: 'rgba(0, 0, 0, 0.45)' },
+        },
+        wellness: {
+          light: { glow: 'rgba(255, 255, 255, 0.90)', shade: 'rgba(26, 26, 46, 0.10)' },
+          dark: { glow: 'rgba(220, 212, 255, 0.10)', shade: 'rgba(0, 0, 0, 0.50)' },
+        },
+      };
+
+      /* The weights the opening asks for. In the real build these come from
+         the registry as `--weight-hero` and `--weight-headline`; both are
+         already emitted, so the opening needs no new weight. */
+      const WEIGHTS = { room: { hero: '700', headline: '600', label: '600' }, wellness: { hero: '700', headline: '600', label: '600' } };
+
+      const kebab = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+
+      /* The same shape `themesCss()` emits, by hand, for one theme and one
+         scheme at a time: this sketch switches with two attributes. */
+      function paint() {
+        const lines = [];
+        for (const name of Object.keys(ART.themes)) {
+          const t = ART.themes[name];
+          for (const scheme of ['light', 'dark']) {
+            const out = [];
+            for (const [k, v] of Object.entries(t[scheme].p)) out.push(`--${kebab(k)}: ${v};`);
+            const f = t[scheme].f;
+            out.push(`--fig-ink: ${f.ink};`, `--fig-skin: ${f.skin};`, `--fig-chair: ${f.chair};`);
+            for (const [k, v] of Object.entries(t.radius)) out.push(`--radius-${k}: ${v}px;`);
+            for (const [k, v] of Object.entries(WEIGHTS[name])) out.push(`--weight-${k}: ${v};`);
+            out.push(`--card-border-width: ${name === 'room' ? '1px' : '0'};`);
+            out.push(
+              `--card-shadow: ${
+                name === 'room'
+                  ? 'none'
+                  : '0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06)'
+              };`,
+            );
+            out.push(`--glow: ${PROPOSED[name][scheme].glow};`);
+            out.push(`--shade: ${PROPOSED[name][scheme].shade};`);
+            lines.push(`[data-theme='${name}'][data-scheme='${scheme}'] {\n  ${out.join('\n  ')}\n}`);
+          }
+        }
+        const style = document.createElement('style');
+        style.textContent = lines.join('\n');
+        document.head.append(style);
+      }
+
+      /* ------------------------------------------------------- drawing */
+
+      const SVG = 'http://www.w3.org/2000/svg';
+
+      function svgFor(shapes, who, className) {
+        const el = document.createElementNS(SVG, 'svg');
+        /*
+         * Cropped, and cropped identically for the chair and the person.
+         *
+         * `FIGURE_VIEWBOX` is a square so the drawing can sit in a square
+         * slot on a card; a card is a thumbnail and the margin is right
+         * there. The opening frame is the one place the figure is the
+         * subject rather than a thumbnail, so it is cropped to the drawing.
+         * In the real build this is a prop on `<Figure>`, not a second set
+         * of coordinates.
+         */
+        el.setAttribute('viewBox', '16 14 70 82');
+        el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('focusable', 'false');
+        el.setAttribute('class', 'figure ' + className);
+        for (const s of shapes) {
+          const p = document.createElementNS(SVG, 'path');
+          p.setAttribute('d', s.d);
+          /*
+           * The sketch resolves tones to values here. The real build gives
+           * each path a class and lets the stylesheet resolve it, which is
+           * what keeps the figure honest about the theme; see `Figure.tsx`.
+           */
+          p.setAttribute('fill', s.f ? tone(s.f, who) : 'none');
+          p.setAttribute('stroke', s.s ? tone(s.s, who) : 'none');
+          if (s.w) p.setAttribute('stroke-width', String(s.w));
+          el.append(p);
+        }
+        return el;
+      }
+
+      function tone(name, who) {
+        const theme = document.documentElement.dataset.theme;
+        const scheme = document.documentElement.dataset.scheme;
+        const f = ART.themes[theme][scheme].f;
+        if (name === 'ink' || name === 'skin' || name === 'chair') return f[name];
+        return who ? f.wears[who][name] : f.ink;
+      }
+
+      /* ------------------------------------------------------- the views */
+
+      const stage = document.getElementById('stage');
+      let view = 'room';
+      let opened = null;
+
+      /* The cast, in the order the roster shows them. Drawn from the dump
+         rather than from the engine: a sketch has no engine. */
+      const CAST = ART.cast;
+      const NAMES = {
+        itay: ['איתי', 34, 'אשתו קבעה את התור.'],
+        noa: ['נועה', 29, 'הגיעה בעצמה אחרי חודשיים של התלבטות.'],
+        yigal: ['יגאל', 58, 'הרופא המשפחתי הפנה אותו.'],
+        dana: ['דנה', 41, 'ביקשה תור דחוף בטלפון.'],
+        bracha: ['ברכה', 67, 'הבת שלה התקשרה וקבעה.'],
+        lior: ['ליאור', 23, 'הגיע עם הפניה מהמרפאה בקמפוס.'],
+      };
+
+      function chair() {
+        return svgFor(ART.chair, null, 'chair');
+      }
+
+      function roomView() {
+        const who = opened;
+        const person = who ? CAST.find((c) => c.who === who) : null;
+        const el = document.createElement('section');
+        el.className = 'room';
+        el.innerHTML = `
+          <div class="room-light${who ? ' open' : ''}"></div>
+          <div class="room-floor"></div>
+          <div class="room-seat"></div>
+          <div class="room-words">
+            ${
+              who
+                ? `<p class="room-sub" style="margin:0">${NAMES[who][0]}, ${NAMES[who][1]}</p>
+                   <p class="room-referral">${NAMES[who][2]}</p>`
+                : `<h1 class="room-title">מישהו מחכה בחוץ</h1>
+                   <p class="room-sub">שש פגישות, או אחת. אתה מגלה מי זה כשהוא נכנס.</p>`
+            }
+          </div>
+          <div class="room-ways"></div>
+          <p class="room-fiction">בדיה. לא כלי הדרכה קליני.</p>
+        `;
+
+        const seat = el.querySelector('.room-seat');
+        seat.append(chair());
+        if (person) {
+          seat.append(svgFor(person.shapes, person.who, 'person'));
+        }
+        const shade = document.createElement('div');
+        shade.className = 'room-shade';
+        seat.append(shade);
+
+        const ways = el.querySelector('.room-ways');
+        if (who) {
+          ways.append(button('התחל פגישה 1', 'btn-ink', () => alert('כאן מתחילה הפגישה. השרטוט נגמר.')));
+          ways.append(button('← חזרה', 'btn-ghost', () => { opened = null; render('entrance'); }));
+        } else {
+          ways.append(button('פתח את הדלת', 'btn-ink', openDoor));
+          ways.append(button('לבחור מי נכנס', 'btn-ghost', () => { view = 'roster'; render('roster'); }));
+        }
+        return el;
+      }
+
+      function rosterView() {
+        const el = document.createElement('section');
+        el.innerHTML = `
+          <header style="padding-top:var(--space-6)">
+            <h1 style="font-size:1.6rem;line-height:1.4;margin:0;font-weight:var(--weight-hero)">מי מחכה</h1>
+            <p style="color:var(--muted);margin-top:var(--space-2)">אתה יודע מי נכנס. זו הדרך השנייה.</p>
+            <p class="room-fiction">בדיה. לא כלי הדרכה קליני.</p>
+          </header>
+          <div class="choices"></div>
+        `;
+        const grid = el.querySelector('.choices');
+        CAST.forEach((c, i) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'case';
+          /* 50ms between cards: inside the 30-80ms the practitioner
+             guidance gives, and chosen so six cards finish inside 600ms. */
+          card.style.animationDelay = `${i * 50}ms`;
+          const svg = svgFor(c.shapes, c.who, 'person');
+          card.append(svg);
+          const name = document.createElement('strong');
+          name.textContent = `${NAMES[c.who][0]}, ${NAMES[c.who][1]}`;
+          card.append(name);
+          card.addEventListener('click', () => {
+            opened = c.who;
+            view = 'room';
+            render('door');
+          });
+          grid.append(card);
+        });
+        const back = button('← חזרה לדלת', 'btn-ghost', () => { view = 'room'; render('entrance'); });
+        back.style.inlineSize = 'auto';
+        back.style.marginTop = 'var(--space-5)';
+        el.append(back);
+        return el;
+      }
+
+      function button(label, cls, onClick) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + cls;
+        b.textContent = label;
+        b.addEventListener('click', onClick);
+        return b;
+      }
+
+      function foot() {
+        const el = document.createElement('div');
+        el.className = 'crisis';
+        el.innerHTML = `
+          <h2>אם אתה צריך עזרה עכשיו</h2>
+          <p>
+            ער"ן 1201 · סהר · קו הסיוע של משרד הבריאות 5400*. השרטוט שומר את הבלוק
+            הזה בדיוק במקום שבו הוא נמצא היום: מתחת לפתיחה, באותו גלילה. הפתיחה
+            תופסת 88svh ולא 100svh כדי שהקו הזה יציץ בלי שצריך לגלול בשבילו.
+          </p>
+        `;
+        return el;
+      }
+
+      /* ------------------------------------------------- the sequence */
+
+      let timer = null;
+
+      function render(play) {
+        stage.innerHTML = '';
+        stage.dataset.play = play;
+        stage.append(view === 'room' ? roomView() : rosterView());
+        if (view === 'room') stage.append(foot());
+        document.getElementById('beat').textContent = `· ${play}`;
+
+        /*
+         * Skippable from the first frame.
+         *
+         * Any pointer down or Enter or Space while the sequence is running
+         * drops it and leaves everything in its final state. The entrance is
+         * about a second long, which is pleasant once and an obstacle on the
+         * fortieth load, and a long motion is only acceptable when it can be
+         * cut short.
+         */
+        clearTimeout(timer);
+        const total = play === 'door' ? 760 : play === 'roster' ? 600 : 1000;
+        timer = setTimeout(() => { stage.dataset.play = 'done'; }, total);
+      }
+
+      function skip() {
+        if (stage.dataset.play === 'done') return;
+        clearTimeout(timer);
+        stage.dataset.play = 'done';
+        const light = stage.querySelector('.room-light');
+        if (light && opened) light.classList.add('open');
+      }
+
+      function openDoor() {
+        /*
+         * The draw happens here, synchronously, and the frame does not
+         * navigate. The chair does not move, nothing unmounts, and there is
+         * no loading state, because `startBlindRun` is a pure function and
+         * the case is in hand before the first frame of the animation. In
+         * the real build this is `startBlindRun(casesForRole(CASES, role),
+         * Math.random())`.
+         */
+        opened = CAST[Math.floor(Math.random() * CAST.length)].who;
+        render('door');
+      }
+
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.panel')) return;
+        skip();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') skip();
+      });
+
+      /* ----------------------------------------------------- the panel */
+
+      const themeSel = document.getElementById('theme');
+      paint();
+      for (const name of Object.keys(ART.themes)) {
+        const o = document.createElement('option');
+        o.value = name;
+        o.textContent = ART.themes[name].label;
+        themeSel.append(o);
+      }
+      themeSel.value = 'room';
+      themeSel.addEventListener('change', () => {
+        document.documentElement.dataset.theme = themeSel.value;
+        render(stage.dataset.play === 'done' ? 'done' : stage.dataset.play);
+      });
+      document.getElementById('scheme').addEventListener('change', (e) => {
+        document.documentElement.dataset.scheme = e.target.value;
+        render(stage.dataset.play === 'done' ? 'done' : stage.dataset.play);
+      });
+      document.getElementById('reduce').addEventListener('change', (e) => {
+        document.documentElement.dataset.reduce = e.target.checked ? 'on' : 'off';
+        // Back to the door, because the still version of the entrance is the
+        // thing this checkbox exists to show.
+        opened = null;
+        view = 'room';
+        render('entrance');
+      });
+      document.getElementById('replay').addEventListener('click', () => {
+        opened = null;
+        view = 'room';
+        render('entrance');
+      });
+
+      render('entrance');
+    </script>
+  </body>
+</html>
