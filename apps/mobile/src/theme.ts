@@ -71,7 +71,21 @@ export const spacing = {
   xxxl: 40,
 };
 
-/** Animation durations (ms). Nothing in this app animates for longer. */
+/**
+ * Interface durations (ms): a press, a line settling, a crossfade.
+ *
+ * This used to say that nothing in the app animates for longer, and the
+ * opening made that false. The door is 520ms, which is well over the 300ms
+ * ceiling interface motion is held to, and deliberately: a door is not on the
+ * way to the content, it is the content, and it happens once per run. So the
+ * opening keeps its own numbers, in `opening/choreography.ts`, with the
+ * argument for each of them written there. What is still true is the thing
+ * this object is for - nothing that is *interface* animates for longer than
+ * `slow` - and the one piece of the opening that borrows from here is its
+ * reduced-motion frame, which takes `base` on purpose, because that frame is
+ * the app's ordinary fade standing in for a sequence rather than a shortened
+ * version of one.
+ */
 export const duration = {
   fast: 150,
   base: 200,

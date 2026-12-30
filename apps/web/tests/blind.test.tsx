@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach } from 'vitest';
 import {
   CASES,
+  OPENING,
   ROLES,
   THERAPIST_ROLE,
   blindIntake,
@@ -44,13 +45,18 @@ beforeEach(() => localStorage.clear());
 
 
 /**
- * The picker is the second screen now: the first is the choice of role.
- * Each ready role's picker is opened in turn, so every case is checked on
- * the screen that actually lists it.
+ * The picker is the third screen now: the opening frame, then the role
+ * list, then the people in that role. Each ready role's picker is opened in
+ * turn, so every case is checked on the screen that actually lists it.
+ *
+ * The therapist's roster is also one press from the opening, by its second
+ * way in, and that route is covered in `opening.test.tsx`. This one goes the
+ * long way round on purpose: it is the route every role has.
  */
 async function openPicker(label: string) {
   const user = userEvent.setup();
   const view = render(<App />);
+  await user.click(screen.getByRole('button', { name: OPENING.roles }));
   await user.click(screen.getByRole('button', { name: new RegExp(`^${label}[.,]`) }));
   return view;
 }

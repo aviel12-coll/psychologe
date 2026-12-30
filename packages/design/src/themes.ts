@@ -101,6 +101,33 @@ export type Palette = {
 
   /** A pressed state, applied as a wash rather than a colour change. */
   pressed: string;
+
+  /*
+   * The two translucencies, which are light rather than ink.
+   *
+   * `room`, the default theme, says `elevation: 'hairline'` and so emits
+   * `--card-shadow: none`, and a shadow is close to invisible on a dark page
+   * anyway: the comment on `Elevation` says both things and defends them. So
+   * the one depth technique left to a screen that needs depth is light, and
+   * light cannot be expressed by any other key here, because every other key
+   * is opaque. `pressed` was the only `rgba()` in this file until these two.
+   *
+   * Deliberately outside every contrast assertion in `tests/themes.test.ts`,
+   * and that is not an omission. A contrast ratio is a statement about ink on
+   * a ground; these are not ink, they are the amount of light falling on
+   * whatever is underneath, and a floor you can measure against the page is a
+   * floor you are looking at rather than standing on.
+   *
+   * They invert in character rather than in value between the schemes, which
+   * is why they are two tokens with four values and not one opacity: in light
+   * the glow is a bright wash and the shade is a faint grey; in dark the glow
+   * is a low-alpha warm light that reads *because* it sits on something dark,
+   * and the shade goes nearly to black.
+   */
+  /** The light a door lets in. */
+  glow: string;
+  /** The absence of light under a thing with weight. */
+  shade: string;
 };
 
 /**
@@ -305,6 +332,11 @@ const room: ThemeDefinition = {
     danger: '#8a2b1e',
 
     pressed: 'rgba(21, 19, 15, 0.06)',
+
+    // Warm and nearly opaque: a door opening onto a lit corridor, in a
+    // room whose own neutrals are warm.
+    glow: 'rgba(255, 250, 240, 0.85)',
+    shade: 'rgba(21, 19, 15, 0.10)',
   },
 
   /*
@@ -331,6 +363,13 @@ const room: ThemeDefinition = {
     danger: '#e9a79b',
 
     pressed: 'rgba(242, 239, 233, 0.08)',
+
+    // A tenth of the light, because at dusk the same corridor is the only
+    // lit thing in the frame and anything stronger is a lamp rather than a
+    // door. The shade goes almost to black for the same reason: on a dark
+    // page the only way a thing can have weight is to take light away.
+    glow: 'rgba(255, 240, 214, 0.10)',
+    shade: 'rgba(0, 0, 0, 0.45)',
   },
 
 
@@ -461,6 +500,12 @@ const wellness: ThemeDefinition = {
     danger: '#b3261e',
 
     pressed: 'rgba(107, 93, 211, 0.12)',
+
+    // Neutral white rather than tinted: this palette's own grounds are
+    // already cool, so a violet glow on a violet page reads as a colour
+    // cast instead of as light.
+    glow: 'rgba(255, 255, 255, 0.90)',
+    shade: 'rgba(26, 26, 46, 0.10)',
   },
 
   dark: {
@@ -482,6 +527,9 @@ const wellness: ThemeDefinition = {
     danger: '#f8a9a9',
 
     pressed: 'rgba(169, 159, 240, 0.16)',
+
+    glow: 'rgba(220, 212, 255, 0.10)',
+    shade: 'rgba(0, 0, 0, 0.50)',
   },
 
   /*

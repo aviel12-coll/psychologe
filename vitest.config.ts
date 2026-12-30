@@ -23,6 +23,18 @@ import { fileURLToPath, URL } from 'node:url';
  * the common case would invite someone later to "simplify" this by moving the
  * default rather than the exception.
  *
+ * `apps/mobile/tests` is here too, and in plain node, which needs saying
+ * because the obvious expectation is jsdom. The phone's tests do not mount a
+ * React Native tree and cannot: this repository holds two React majors at
+ * once, React 18 for the web app and React 19 for Expo, so there is no single
+ * environment in one vitest run that can render both. The answer was to put
+ * the phone's rules somewhere a renderer is not needed to check them -
+ * `apps/mobile/src/opening/` is pure and free of `react-native` on purpose -
+ * and to read the component off disk for the rules that only exist in its
+ * layout, which is the same route `apps/web/tests/rtl.test.tsx` already takes
+ * to the stylesheet. A test that needed to mount the phone would be a sign
+ * that a rule had moved back into a component.
+ *
  * `environmentMatchGlobs` is a vitest 2 feature. If this repo ever moves to
  * vitest 3 it becomes project configs (`test.projects`); the shape of the
  * decision, node for the engine and the server, jsdom for the web app, one
@@ -51,6 +63,7 @@ export default defineConfig({
       'packages/design/tests/**/*.test.ts',
       'packages/server/tests/**/*.test.ts',
       'apps/web/tests/**/*.test.{ts,tsx}',
+      'apps/mobile/tests/**/*.test.ts',
     ],
   },
 });

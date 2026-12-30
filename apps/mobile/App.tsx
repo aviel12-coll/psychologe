@@ -10,9 +10,8 @@ import Constants from 'expo-constants';
 import { characterFor } from '@therapy-sim/design';
 import {
   CASES,
-  THERAPIST_ROLE,
+  OPENING,
   caseCountLine,
-  casesForRole,
   initGame,
   loadCase,
   postureFor,
@@ -25,8 +24,11 @@ import { HelpRow } from './src/components/HelpButton';
 import { Card } from './src/components/Card';
 import { Figure } from './src/components/Figure';
 import { Presence } from './src/components/Presence';
+import { DOOR_CASES, drawStranger, enterTheRoom, openOn } from './src/opening/run';
+import type { Run } from './src/opening/run';
 import { Crisis } from './src/screens/Crisis';
 import { Disclaimer } from './src/screens/Disclaimer';
+import { Opening } from './src/screens/Opening';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
@@ -68,7 +70,18 @@ function resolveApiBase(): string {
 
 setApiBase(resolveApiBase());
 
-type Screen = 'loading' | 'disclaimer' | 'resume' | 'picker' | 'playing';
+/**
+ * Where the player is.
+ *
+ * `opening` is the door, and it carries the run rather than being replaced by
+ * a screen of its own. That is the whole of the door's implementation and it
+ * is not an arrangement of convenience: the frame with an empty chair and the
+ * frame with somebody in it are one component with one prop different, so
+ * React never unmounts the chair between them. The header of `Opening.tsx`
+ * says why that matters more than it looks. Mirrors the `Screen` union in
+ * `apps/web/src/ui/App.tsx`, which is the same decision reached first.
+ */
+type Screen = 'loading' | 'disclaimer' | 'resume' | 'opening' | 'picker' | 'playing';
 
 /**
  * `initialWindowMetrics` is what keeps the first frame from being drawn with
@@ -90,7 +103,47 @@ function Root() {
   const [saved, setSaved] = useState<GameState | null>(null);
   /** The state a running game was resumed from; null for a fresh game. */
   const [resuming, setResuming] = useState<GameState | null>(null);
+  /** Who the door has been opened on, if it has. */
+  const [run, setRun] = useState<Run | null>(null);
+  /**
+   * Whether the entrance has already played in this launch.
+   *
+   * The sequence is about nine tenths of a second, which is pleasant once and
+   * an obstacle on the fortieth cold start; it is skippable for that reason,
+   * and it also does not replay when the player comes back out of a run,
+   * which is the other way the same frame gets seen over and over. A fresh
+   * launch is a fresh first impression and gets it again.
+   */
+  const [entranceSeen, setEntranceSeen] = useState(false);
   const t = useTheme();
+
+  /** A seed per run. The app is where entropy is allowed to live. */
+  const newSeed = () => Math.floor(Math.random() * 1e9);
+
+  /**
+   * Draw a stranger and open the door on them.
+   *
+   * Refused once a door is open, and that guard is the design rather than
+   * defensive noise. The draw is the one irreversible event in the opening: a
+   * second one would turn a stranger arriving into a reroll, which is the slot
+   * machine the whole design argues against. The frame already gives the
+   * player no way to ask for it, since the two ways in are gone the moment
+   * somebody is in the chair, but the rule belongs where it can be read
+   * rather than inferred from a conditional in a render.
+   */
+  const draw = () => {
+    if (run) return;
+    setEntranceSeen(true);
+    setRun(drawStranger(newSeed()));
+  };
+
+  /** The way out of the frame and into the hour. */
+  const walkIn = () => {
+    if (!run) return;
+    setResuming(enterTheRoom(run));
+    setCaseId(run.patientCase.id);
+    setScreen('playing');
+  };
 
   // Read the save once, before deciding what the first screen is. A save for
   // a case this build no longer ships is not resumable, and `loadCase` throws
@@ -158,7 +211,7 @@ function Root() {
 
       {screen === 'disclaimer' && (
         <Disclaimer
-          onAccept={() => setScreen(saved ? 'resume' : 'picker')}
+          onAccept={() => setScreen(saved ? 'resume' : 'opening')}
           onCrisis={() => setCrisis(true)}
         />
       )}
@@ -174,19 +227,40 @@ function Root() {
           onFresh={() => {
             void clear();
             setSaved(null);
+            setScreen('opening');
+          }}
+          onCrisis={() => setCrisis(true)}
+        />
+      )}
+
+      {screen === 'opening' && (
+        <Opening
+          run={run}
+          entrance={!entranceSeen}
+          onBlind={draw}
+          onChoose={() => {
+            setEntranceSeen(true);
             setScreen('picker');
           }}
+          onEnter={walkIn}
           onCrisis={() => setCrisis(true)}
         />
       )}
 
       {screen === 'picker' && (
         <Picker
+          /*
+            Somebody chosen from the roster, which is the same door with the
+            names showing. Choosing how much you want to know should not also
+            be choosing a different screen, so this goes back to the frame and
+            opens the same door with the same animation on the person they
+            picked. Every case the phone lists plays blind; see `DOOR_CASES`.
+          */
           onPick={(id) => {
-            setResuming(null);
-            setCaseId(id);
-            setScreen('playing');
+            setRun(openOn(id, newSeed()));
+            setScreen('opening');
           }}
+          onBack={() => setScreen('opening')}
           onCrisis={() => setCrisis(true)}
         />
       )}
@@ -198,10 +272,14 @@ function Root() {
           initial={resuming}
           onCrisis={() => setCrisis(true)}
           onExit={() => {
-            // The save is deliberately left alone: walking back to the case
-            // list is not a decision to throw the session away.
+            // The save is deliberately left alone: walking back out of a
+            // scene is not a decision to throw the session away. The door
+            // closes behind the run, so the frame is a room with an empty
+            // chair again rather than one still holding the person who was
+            // just left; the entrance does not replay.
             setResuming(null);
-            setScreen('picker');
+            setRun(null);
+            setScreen('opening');
           }}
         />
       )}
@@ -240,10 +318,23 @@ function Root() {
  * an untested first screen on the build headed for the App Store is worse
  * than a missing one. Filtering keeps a student from appearing in a list
  * headed "מי מחכה" in the meantime.
+ *
+ * It is the same list the door draws from, and it is one constant now rather
+ * than two, because the roster and the door have to agree about who can walk
+ * in: `DOOR_CASES` in `src/opening/run.ts` carries the filter and the argument
+ * for it.
  */
-const THERAPY_CASES = casesForRole(CASES, THERAPIST_ROLE);
+const THERAPY_CASES = DOOR_CASES;
 
-function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: () => void }) {
+function Picker({
+  onPick,
+  onBack,
+  onCrisis,
+}: {
+  onPick: (id: string) => void;
+  onBack: () => void;
+  onCrisis: () => void;
+}) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -255,6 +346,18 @@ function Picker({ onPick, onCrisis }: { onPick: (id: string) => void; onCrisis: 
       ]}
     >
       <HelpRow onPress={onCrisis} />
+      {/* Back to the frame the roster is the other way into. It names the
+          door rather than the opening, because the door is what the player
+          was looking at. Same string as the web's, from the engine. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={OPENING.backToDoor}
+        onPress={onBack}
+        hitSlop={spacing.sm}
+        style={({ pressed }) => [s.back, { opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Text style={[t.type.callout, rtl, { color: t.fgQuiet }]}>{OPENING.backToDoor}</Text>
+      </Pressable>
       <View style={s.pickerHead}>
         <Text style={[t.type.title1, rtl, { color: t.fg }]}>מי מחכה</Text>
         <Text style={[t.type.footnote, rtl, { color: t.muted }]}>
@@ -423,6 +526,11 @@ const s = StyleSheet.create({
   },
   pickerHead: {
     marginBottom: spacing.xs,
+  },
+  back: {
+    alignSelf: 'flex-end',
+    minHeight: HIT,
+    justifyContent: 'center',
   },
 
   /* The plate and the name sit on one line; the quote runs the full measure

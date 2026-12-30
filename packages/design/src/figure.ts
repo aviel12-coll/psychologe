@@ -67,6 +67,23 @@ type P = readonly [number, number];
 export const FIGURE_VIEWBOX = { width: 100, height: 100 } as const;
 
 /**
+ * The same drawing, cropped to what it is actually of.
+ *
+ * The square box above exists so a figure can sit in a square slot on a
+ * card, and on a card the margin around it is right: a thumbnail wants air.
+ * On the opening frame the figure is the subject rather than a thumbnail,
+ * and the same square leaves a quarter of the frame's largest element empty.
+ *
+ * These numbers are the bounding box of the chair plus the tallest pose,
+ * with a little room at the top for hair. They are one rectangle rather
+ * than a per-pose fit on purpose: the whole point of the opening is that
+ * the empty chair and the person who arrives in it are drawn into the same
+ * box, and a crop that varied with the posture would move the chair between
+ * the two frames, which is the one thing that design may not do.
+ */
+export const FIGURE_CROP = { x: 16, y: 14, width: 70, height: 82 } as const;
+
+/**
  * Which colour a shape takes, named for what it is rather than for a value.
  *
  * Six roles, and the theme's `FigurePalette` says what each one is. Nothing
@@ -379,6 +396,24 @@ const CHAIR: FigureShape[] = [
   { d: smooth([[33, 73], [33, 93]], false), stroke: 'chair', width: 3.2 },
   { d: smooth([[70, 73], [70, 93]], false), stroke: 'chair', width: 3.2 },
 ];
+
+/**
+ * The chair with nobody in it.
+ *
+ * The opening frame needs the room before the person arrives, and the only
+ * thing in this file that is furniture rather than anatomy is the chair.
+ * This is an extraction and not new art: `figureShapes()` below returns
+ * exactly these four shapes first, and `tests/figure.test.ts` holds the two
+ * to agreeing, so an empty chair cannot drift away from the chair somebody
+ * is sitting in.
+ *
+ * A copy, because a caller that pushed onto the returned array would be
+ * editing every figure the process draws afterwards, and the bug would look
+ * like a rendering fault.
+ */
+export function chairShapes(): FigureShape[] {
+  return CHAIR.map((shape) => ({ ...shape }));
+}
 
 /** A leg, from the hip to the toe: thigh, shin and shoe. */
 function leg(p: Pose, bulk: number, tone: FigureTone): FigureShape[] {
@@ -1240,7 +1275,10 @@ export function figureShapes(character: CharacterId, posture: Posture): FigureSh
   );
 
   return [
-    ...CHAIR,
+    // Through `chairShapes()` rather than the constant, so the chair the
+    // opening frame draws on its own and the chair under a sitting person
+    // are the same four strokes by construction and not by coincidence.
+    ...chairShapes(),
     ...leg(behind, bulk, 'legs'),
     { d: neck, fill: 'skin', stroke: 'ink', width: OUTLINE },
     ...leg(p, bulk, 'legs'),

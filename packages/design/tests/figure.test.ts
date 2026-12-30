@@ -5,7 +5,9 @@ import type { Posture } from '@therapy-sim/engine';
 import {
   CHARACTER_IDS,
   DRAWN_POSTURES,
+  FIGURE_CROP,
   FIGURE_VIEWBOX,
+  chairShapes,
   characterFor,
   figureShapes,
 } from '../src/figure';
@@ -179,3 +181,99 @@ function crown(shapes: readonly { d: string }[]): number {
   }
   return x;
 }
+
+/**
+ * The empty chair, which the opening frame draws before anybody arrives.
+ *
+ * An extraction rather than new art, and this is what holds it to that. The
+ * whole design of the opening rests on the empty chair and the chair with
+ * somebody in it being the same chair to the pixel: if they ever differ, the
+ * door stops reading as a door and starts reading as a cut, and nothing else
+ * in the suite would notice, because both would still render a chair.
+ */
+describe('the chair on its own', () => {
+  it('is exactly the chair a seated figure is drawn in', () => {
+    const alone = chairShapes();
+    expect(alone.length).toBeGreaterThan(0);
+
+    for (const who of CHARACTER_IDS) {
+      for (const posture of DRAWN_POSTURES) {
+        const seated = figureShapes(who, posture);
+        // Back to front: the chair is drawn first, so a person is laid over
+        // furniture rather than behind it.
+        expect(seated.slice(0, alone.length), `${who}/${posture}`).toEqual(alone);
+      }
+    }
+  });
+
+  it('is only the chair, and all of it', () => {
+    // Every shape it returns is furniture, and nothing furniture-toned is
+    // left behind in the figure. Filtering on the tone is how this was
+    // extracted in the first place; this is the assertion that the filter was
+    // complete, which `.slice()` above cannot see on its own.
+    const alone = chairShapes();
+    for (const shape of alone) {
+      expect(shape.fill ?? shape.stroke).toBe('chair');
+    }
+    const seated = figureShapes('itay', 'settled');
+    expect(seated.filter((s) => s.fill === 'chair' || s.stroke === 'chair')).toEqual(alone);
+  });
+
+  it('cannot be edited through the array it hands back', () => {
+    // A caller that pushed onto it would otherwise be editing every figure
+    // the process draws afterwards, and the bug would look like a rendering
+    // fault rather than like aliasing.
+    const first = chairShapes();
+    first.push({ d: 'M0 0', stroke: 'chair' });
+    first[0]!.d = 'M9 9';
+    const second = chairShapes();
+    expect(second).toHaveLength(first.length - 1);
+    expect(second[0]!.d).not.toBe('M9 9');
+  });
+
+  /**
+   * The crop the opening frame draws both of them in.
+   *
+   * It has to hold the chair, with room for the pen, because the chair is the
+   * subject of the frame before anybody arrives and a clipped chair leg would
+   * be the first thing a player saw. It does not have to hold every figure,
+   * and this is the assertion that says so out loud rather than leaving the
+   * next reader to wonder: a few of the poses reach above the top of it, both
+   * renderers set `overflow: visible` on the `<svg>` deliberately, and a head
+   * drawn a little above the box therefore paints into the room rather than
+   * being cut off. `apps/web/tests/opening.test.tsx` holds the stylesheet to
+   * keeping that true, because it is what makes this crop safe.
+   */
+  it('holds the chair, pen and all', () => {
+    const { x, y, width, height } = FIGURE_CROP;
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(FIGURE_VIEWBOX.width);
+    expect(y + height).toBeLessThanOrEqual(FIGURE_VIEWBOX.height);
+
+    // Half the widest stroke in the kit, so a line centred on the boundary
+    // does not count as fitting when half of it is outside.
+    const pen = 3.2 / 2;
+    for (const shape of chairShapes()) {
+      for (const [, px, py] of shape.d.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)) {
+        expect(Number(px)).toBeGreaterThanOrEqual(x + pen);
+        expect(Number(px)).toBeLessThanOrEqual(x + width - pen);
+        expect(Number(py)).toBeGreaterThanOrEqual(y + pen);
+        expect(Number(py)).toBeLessThanOrEqual(y + height - pen);
+      }
+    }
+  });
+
+  /**
+   * And it is tighter than the square, which is the only reason it exists.
+   *
+   * A crop that had drifted back out to the full viewBox would letterbox the
+   * subject of the opening frame in a quarter of empty box and nothing would
+   * fail. The square is still right on a card, where the figure is a
+   * thumbnail and the margin is what makes it read as one.
+   */
+  it('is tighter than the square a card uses', () => {
+    expect(FIGURE_CROP.width).toBeLessThan(FIGURE_VIEWBOX.width);
+    expect(FIGURE_CROP.height).toBeLessThan(FIGURE_VIEWBOX.height);
+  });
+});

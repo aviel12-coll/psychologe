@@ -16,6 +16,7 @@ import {
   dispositionLabel,
   IDEATION_LABEL,
   MECHANIC_NOTE,
+  OPENING,
   reviewArc,
   PHQ9_ITEMS,
   ROLES,
@@ -23,6 +24,7 @@ import {
   THERAPIST_ROLE,
   TIER_LABEL,
   apiRephrase,
+  appointmentLine,
   availableChoices,
   roleCountLine,
   caseDebrief,
@@ -42,6 +44,8 @@ import {
   reducer,
   roleForCase,
   roleReady,
+  startBlindRun,
+  startSessionLabel,
   techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type {
@@ -64,6 +68,7 @@ import { ArcEnding } from './ArcEnding';
 import { Button } from './Button';
 import { Resume } from './Resume';
 import { Figure } from './Figure';
+import { Opening } from './Opening';
 import { Presence } from './Presence';
 
 /**
@@ -71,9 +76,75 @@ import { Presence } from './Presence';
  * be played and felt, and nothing here holds game logic: a rule that lives in
  * a component cannot be tested.
  */
+
+/**
+ * A run with a person in it, held before anything animates.
+ *
+ * `startBlindRun` is a pure function, so the patient is in hand before the
+ * first frame of the door: there is no spinner, no skeleton and no
+ * "preparing your session" anywhere in this flow, and an opening with no
+ * loading state in it is itself a quality signal that happens to be free
+ * here.
+ */
+type Run = {
+  patientCase: PatientCase;
+  role: RoleDefinition;
+  /** The game the door opens onto, blind if this role plays blind. */
+  state: GameState;
+  /**
+   * A React key for the session this becomes, unique per draw.
+   *
+   * The reducer's initial state is computed once per mount, so two blind
+   * draws that happened to land on the same patient would otherwise reuse
+   * the first mount and silently replay the first run. The seed is in the
+   * key because the seed is what makes two draws of one patient two runs.
+   */
+  key: string;
+  /** Where leaving the run goes back to: the roster, or the door. */
+  back: Screen;
+};
+
+/**
+ * Where the player is.
+ *
+ * `opening` carries the run rather than being replaced by a screen of its
+ * own, and that is the whole of the door's implementation: the frame with an
+ * empty chair and the frame with somebody in it are one component with one
+ * prop different, so React never unmounts the chair between them. See the
+ * header of `Opening.tsx` for why that matters more than it looks.
+ */
+type Screen =
+  | { at: 'opening'; run: Run | null }
+  | { at: 'roles' }
+  | { at: 'roster'; roleId: RoleId; back: Screen }
+  | {
+      at: 'session';
+      caseId: string;
+      /** A resumed save, or a run the door already opened. Null means fresh. */
+      initial: GameState | null;
+      key: string;
+      back: Screen;
+    };
+
+/**
+ * Which roles the door is for.
+ *
+ * The same rule the reducer's initial state uses, and the same reason:
+ * withholding the first briefing is a clinician's formulation withheld, but
+ * in a teacher's case the briefing is the classroom, and withholding that
+ * would hide the room rather than a diagnosis. So the opening's room is the
+ * therapist's room, a role that does not play blind still goes straight from
+ * its own list into its own briefing exactly as it did before, and the day a
+ * second role gets a room of its own this is the line to change.
+ */
+function playsBlind(c: PatientCase): boolean {
+  return roleForCase(c).id === THERAPIST_ROLE;
+}
+
+const THE_DOOR: Screen = { at: 'opening', run: null };
+
 export default function App() {
-  const [roleId, setRoleId] = useState<RoleId | null>(null);
-  const [caseId, setCaseId] = useState<string | null>(null);
+  const [screen, setScreen] = useState<Screen>(THE_DOOR);
   /**
    * The save, read once before anything is drawn.
    *
@@ -86,26 +157,89 @@ export default function App() {
     const state = load();
     return state && CASES[state.caseId] ? state : null;
   });
-  /** The state a running game was resumed from; null for a fresh game. */
-  const [resuming, setResuming] = useState<GameState | null>(null);
+  /**
+   * Whether the entrance has already played in this page load.
+   *
+   * The sequence is about a second long, which is pleasant once and an
+   * obstacle on the fortieth load; it is skippable for that reason, and it
+   * also does not replay when the player comes back out of a run, which is
+   * the other way the same frame gets seen repeatedly. A fresh page load is
+   * a fresh first impression and gets the entrance again.
+   */
+  const [entranceSeen, setEntranceSeen] = useState(false);
 
-  if (caseId) {
-    // Leaving a run clears only the case. The role stays chosen, so the way
-    // out of a scene is the list of people in that same room, which is where
-    // somebody who wants to try another student is going anyway.
+  /** A seed per run. The app is where entropy is allowed to live. */
+  const newSeed = () => Math.floor(Math.random() * 1e9);
+
+  /**
+   * Draw a stranger, and open the door on them.
+   *
+   * Refused once a door is open, and that guard is the design rather than
+   * defensive noise. The draw is the one irreversible event in the opening:
+   * a second one would turn a stranger arriving into a reroll, which is the
+   * slot machine the whole design argues against. The frame already gives a
+   * player no way to ask for it, since the two ways in are hidden the moment
+   * somebody is in the chair, but the rule belongs where it can be read
+   * rather than inferred from a `visibility` declaration.
+   */
+  const drawStranger = () => {
+    if (screen.at === 'opening' && screen.run) return;
+    const seed = newSeed();
+    const { state, patientCase } = startBlindRun(casesForRole(CASES, THERAPIST_ROLE), seed);
+    setEntranceSeen(true);
+    setScreen({
+      at: 'opening',
+      run: {
+        patientCase,
+        role: roleForCase(patientCase),
+        state,
+        key: `${patientCase.id}:${seed}`,
+        back: THE_DOOR,
+      },
+    });
+  };
+
+  /**
+   * Somebody chosen from a roster.
+   *
+   * For a role the door is for, this is the same door with the names
+   * showing: the frame comes back and opens on the person they picked, with
+   * the same animation, because choosing how much you want to know should
+   * not also be choosing a different screen.
+   */
+  const pickCase = (id: string, back: Screen) => {
+    const patientCase = loadCase(id);
+    if (!playsBlind(patientCase)) {
+      setScreen({ at: 'session', caseId: id, initial: null, key: id, back });
+      return;
+    }
+    const seed = newSeed();
+    setEntranceSeen(true);
+    setScreen({
+      at: 'opening',
+      run: {
+        patientCase,
+        role: roleForCase(patientCase),
+        state: initGame(patientCase, seed, { blind: true }),
+        key: `${id}:${seed}`,
+        back,
+      },
+    });
+  };
+
+  if (screen.at === 'session') {
     return (
       <Session
-        // A resumed run is a different mount: the reducer's initial state is
-        // computed once, so reusing the key would keep the fresh game that
-        // was already built for this case.
-        key={resuming ? `${caseId}:resumed` : caseId}
-        caseId={caseId}
-        initial={resuming}
+        // A resumed run, and a run the door opened, are each a different
+        // mount: the reducer's initial state is computed once, so reusing
+        // the key would keep whatever game was built for this case first.
+        key={screen.key}
+        caseId={screen.caseId}
+        initial={screen.initial}
         onExit={() => {
-          // The save is deliberately left alone: walking back to the list is
-          // not a decision to throw the session away.
-          setResuming(null);
-          setCaseId(null);
+          // The save is deliberately left alone: walking back out of a
+          // scene is not a decision to throw the session away.
+          setScreen(screen.back);
         }}
       />
     );
@@ -115,8 +249,13 @@ export default function App() {
       <Resume
         state={saved}
         onContinue={() => {
-          setResuming(saved);
-          setCaseId(saved.caseId);
+          setScreen({
+            at: 'session',
+            caseId: saved.caseId,
+            initial: saved,
+            key: `${saved.caseId}:resumed`,
+            back: THE_DOOR,
+          });
           setSaved(null);
         }}
         onFresh={() => {
@@ -126,19 +265,111 @@ export default function App() {
       />
     );
   }
-  if (roleId) {
-    return <Picker role={getRole(roleId)} onPick={setCaseId} onBack={() => setRoleId(null)} />;
+  if (screen.at === 'roles') {
+    return (
+      <RolePicker
+        onPick={(roleId) => setScreen({ at: 'roster', roleId, back: { at: 'roles' } })}
+        onBack={() => setScreen(THE_DOOR)}
+      />
+    );
   }
-  return <RolePicker onPick={setRoleId} />;
+  if (screen.at === 'roster') {
+    const back = screen.back;
+    return (
+      <Picker
+        role={getRole(screen.roleId)}
+        backLabel={back.at === 'roles' ? BACK_TO_ROLES : OPENING.backToDoor}
+        onPick={(id) => pickCase(id, screen)}
+        onBack={() => setScreen(back)}
+      />
+    );
+  }
+  /*
+    The opening, and the door, which are the same element with one prop
+    different. Returned from the end of this function rather than from a
+    branch beside the others so that it is obvious it is one render path:
+    the chair's DOM node has to survive the door, and the way it survives is
+    that nothing here ever swaps the component out from under it.
+  */
+  return (
+    <main className="opening">
+      <Opening
+        arrival={screen.run}
+        entrance={!entranceSeen}
+        onBlind={drawStranger}
+        onChoose={() => {
+          setEntranceSeen(true);
+          setScreen({ at: 'roster', roleId: THERAPIST_ROLE, back: THE_DOOR });
+        }}
+        onRoles={() => {
+          setEntranceSeen(true);
+          setScreen({ at: 'roles' });
+        }}
+        onEnter={() => {
+          const run = screen.run;
+          if (!run) return;
+          setScreen({
+            at: 'session',
+            caseId: run.patientCase.id,
+            /*
+              Already started, because the door was the briefing.
+
+              `Session` opens a blind first session on `Doorway`, which is
+              the same three facts this frame has just shown at four times
+              the size: the person, the referral, the length of the
+              appointment. Drawing it twice would make the door a step on the
+              way to a screen instead of the arrival it is. So the action that
+              says "the briefing is over" is dispatched here, where the player
+              pressed it, and `Session` is handed the result the way it is
+              handed a resumed save. `reducer` is pure and `initial` is used
+              verbatim, so this is the same state `Session` would have reached
+              from the same press one screen later.
+
+              `Doorway` stays in `Session` and is still reached, by a resumed
+              blind save that stopped before its first session. That is the
+              only route left to it.
+            */
+            initial: reducer(run.state, { type: 'START_SESSION' }, run.patientCase),
+            key: `${run.key}:opened`,
+            back: run.back,
+          });
+        }}
+      />
+      {/*
+        Below the frame, in the same scroll, exactly where they were. The
+        crisis note was below the fold on the first screen before this and it
+        is below the fold after it, so nothing regresses, and the frame is
+        88svh rather than 100svh precisely so that the rule above it shows
+        without a scroll cue. The theme control stays under the crisis note
+        for the ordering reason written on it: a list of people, then real
+        help, then a preference.
+
+        In the app's own column, which the frame above is deliberately not
+        in: a list of phone numbers is reading, and reading wants a measure.
+      */}
+      <div className="opening-under">
+        <CrisisNote />
+        <Appearance />
+      </div>
+    </main>
+  );
 }
 
 /**
  * Who the player is practising to be, before who they are practising with.
  *
- * The first screen, and so it inherits the two things the case list used to
- * carry for being first: the fiction disclaimer and the crisis note. The
- * crisis note in particular has to be on the page before anybody opens a
- * case, whichever role they are about to pick.
+ * No longer the first screen. It was, and the argument for keeping every
+ * role listed here is good enough that it is quoted in `docs/opening.md`
+ * rather than dropped: a role that appears one day reads as a surprise, a
+ * role that was always there and stops saying "בהכנה" reads as a promise
+ * kept. What was wrong was the placement. An opening frame on which three
+ * of four options are disabled teaches a new player, in the first second,
+ * that this product is mostly unfinished, and it is not: there are eleven
+ * authored cases. So the promise is kept and the roadmap is findable rather
+ * than first, one quiet press from the opening.
+ *
+ * It still carries the crisis note and the disclaimer, because it is still a
+ * screen somebody can arrive at before opening a case.
  *
  * Every role in the registry is shown, including the ones with nothing to
  * play yet. Those are disabled rather than hidden: a list that grows a new
@@ -146,7 +377,7 @@ export default function App() {
  * stops saying "בהכנה" reads as the product keeping a promise. Whether a role
  * is ready is the engine's answer, not this component's.
  */
-function RolePicker({ onPick }: { onPick: (id: RoleId) => void }) {
+function RolePicker({ onPick, onBack }: { onPick: (id: RoleId) => void; onBack: () => void }) {
   return (
     <main>
       <header>
@@ -155,7 +386,10 @@ function RolePicker({ onPick }: { onPick: (id: RoleId) => void }) {
           כל תפקיד הוא חדר אחר ואנשים אחרים. מה שנבדק בכולם דומה: קשב, תזמון, ומה עושים עם
           מה ששומעים.
         </p>
-        <p className="fiction">בדיה. לא כלי הדרכה קליני.</p>
+        <p className="fiction">{OPENING.fiction}</p>
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          {OPENING.backToDoor}
+        </Button>
       </header>
       <section className="choices">
         {ROLES.map((role) => {
@@ -208,10 +442,20 @@ function RolePicker({ onPick }: { onPick: (id: RoleId) => void }) {
  */
 function Picker({
   role,
+  backLabel,
   onPick,
   onBack,
 }: {
   role: RoleDefinition;
+  /**
+   * Where back goes, named rather than assumed.
+   *
+   * Two screens lead here now: the role list, as before, and the opening
+   * frame's second way in. A back link that said "לבחירת תפקיד" to somebody
+   * who arrived from the door would be offering them a screen they have not
+   * seen, which is how a player learns not to trust the back link.
+   */
+  backLabel: string;
   onPick: (id: string) => void;
   onBack: () => void;
 }) {
@@ -224,9 +468,9 @@ function Picker({
         {/* Said again here, not only on the role screen: this is the screen
             with people on it, and it stays above the first card rather than
             beside the title where it read as a tagline. */}
-        <p className="fiction">בדיה. לא כלי הדרכה קליני.</p>
+        <p className="fiction">{OPENING.fiction}</p>
         <Button variant="ghost" size="sm" onClick={onBack}>
-          {BACK_TO_ROLES}
+          {backLabel}
         </Button>
       </header>
       <section className="choices">
@@ -271,23 +515,6 @@ function Picker({
       <Appearance />
     </main>
   );
-}
-
-/**
- * How many meetings a case is, in its role's word for a meeting.
- *
- * The therapist's wording is kept verbatim, because that is what the three
- * existing cases have always said. Other roles get a digit and the role's
- * plural noun: a digit sidesteps the number agreeing in gender with the
- * noun, which is where a generated Hebrew count goes wrong.
- */
-function appointmentLine(c: PatientCase, role: RoleDefinition): string {
-  if (role.id === THERAPIST_ROLE) {
-    return c.mode === 'assessment' ? 'פגישת הערכה' : `קשת של ${c.sessions.length} פגישות`;
-  }
-  const n = c.sessions.length;
-  if (n === 1) return role.sessionNoun;
-  return `${n} ${role.sessionNounPlural}`;
 }
 
 /**
@@ -585,7 +812,7 @@ function Session({
             </>
           )}
           <Button onClick={() => dispatch({ type: 'START_SESSION' })}>
-            {assessment ? 'להתחיל' : `התחל ${role.sessionNoun} ${state.sessionIndex + 1}`}
+            {startSessionLabel(role, state.sessionIndex, assessment)}
           </Button>
         </section>
       )}

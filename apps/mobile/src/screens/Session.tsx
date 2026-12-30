@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { characterFor } from '@therapy-sim/design';
 import {
   apiRephrase,
+  appointmentLine,
   availableChoices,
   caseDebrief,
   createClassifier,
@@ -25,6 +26,7 @@ import {
   readCaseSignals,
   reviewArc,
   roleForCase,
+  startSessionLabel,
   techniqueLabelFor,
 } from '@therapy-sim/engine';
 import type { Action, GameState, PatientCase, Signal } from '@therapy-sim/engine';
@@ -78,6 +80,9 @@ export function Session({
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Whose hour this is. Every sentence this screen prints that belongs to a
+  // role rather than to a patient comes through here.
+  const role = roleForCase(patientCase);
 
   /**
    * Which transcript line is still having its wording fitted.
@@ -104,7 +109,6 @@ export function Session({
   // An arc that ended - dropout or the last session played out. Without this
   // the phase falls through to the live composer on a case that is over.
   if (state.phase === 'case_closed') {
-    const role = roleForCase(patientCase);
     /*
       The arc's own account, for a case with no authored feedback of its
       own; `caseDebrief` answers for exactly the cases that have one, and
@@ -183,10 +187,14 @@ export function Session({
                 <Text style={[t.type.body, rtl, { color: t.fg, textAlign: 'center' }]}>
                   {intake.referral}
                 </Text>
+                {/* The appointment line comes from the engine, like every
+                    other sentence on this screen. It was written out here and
+                    again in the web app, which is exactly the drift
+                    `content/roles.ts` was created to stop: two builds that
+                    agree today and disagree the first time somebody rewords
+                    one of them. */}
                 <Text style={[t.type.footnote, rtl, { color: t.muted, textAlign: 'center' }]}>
-                  {intake.appointment.mode === 'assessment'
-                    ? 'פגישת הערכה'
-                    : `קשת של ${intake.appointment.sessions} פגישות`}
+                  {appointmentLine(patientCase, role)}
                 </Text>
               </View>
             </Card>
@@ -197,7 +205,7 @@ export function Session({
             </Card>
           )}
           <Button
-            label={isAssessment(patientCase) ? 'להתחיל' : `פגישה ${state.sessionIndex + 1}`}
+            label={startSessionLabel(role, state.sessionIndex, isAssessment(patientCase))}
             onPress={() => dispatch({ type: 'START_SESSION' })}
             variant="primary"
             fullWidth
