@@ -20,3 +20,14 @@ data/
 # Proxy dashboard traffic logs: full prompts and replies
 traffic.jsonl
 traffic-*.jsonl
+
+# University coursework that happens to sit in this folder.
+#
+# These are someone else's lecture decks and my own lab reports, and this
+# repository is public. They are untracked, which is not protection: `git add -A`
+# stages anything untracked, and it was one command away from publishing a
+# lecturer's slides. Ignoring them is the protection.
+*.pptx
+*.docx
+~$*
+lab*-report.md
