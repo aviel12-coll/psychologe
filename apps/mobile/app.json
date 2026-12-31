@@ -2,7 +2,7 @@
   "expo": {
     "name": "therapy-sim",
     "slug": "therapy-sim",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.aviel.therapysim",
+      "buildNumber": "1",
       "infoPlist": {
         "CFBundleLocalizations": [
           "he",
@@ -19,7 +20,7 @@
       }
     },
     "extra": {
-      "apiBase": "",
+      "apiBase": "https://therapy-sim-api.psycolo.workers.dev",
       "devApiPort": 5173
     },
     "plugins": [

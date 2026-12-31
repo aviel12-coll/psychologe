@@ -32,6 +32,7 @@ import { Opening } from './src/screens/Opening';
 import { Resume } from './src/screens/Resume';
 import { Review } from './src/screens/Review';
 import { Session } from './src/screens/Session';
+import { resolveApiBase } from './src/api-base';
 import { clear, deviceId, load, loadThemeName, save } from './src/storage';
 import {
   HIT,
@@ -54,21 +55,19 @@ import type { ThemeName } from './src/theme';
  * anyone with a copy of the app could read it out. So the key stays on a
  * server and the app is told where that is.
  *
- * In development the obvious answer is wrong: `localhost` on a phone is the
- * phone. What is needed is the development machine's address on the network,
- * which Expo already knows because the phone just connected to it.
+ * The rule itself is in `src/api-base.ts` and not here, because the phone's
+ * tests run in plain node: a rule inside this file could only ever be grepped
+ * for, and this one shipped wrong once already. All that is left here is
+ * reading the three facts off the running app and handing them over.
  */
-function resolveApiBase(): string {
-  const configured = Constants.expoConfig?.extra?.apiBase;
-  if (typeof configured === 'string' && configured && !configured.includes('localhost')) {
-    return configured;
-  }
-  const port = Constants.expoConfig?.extra?.devApiPort ?? 5173;
-  const host = Constants.expoConfig?.hostUri?.split(':')[0];
-  return host ? `http://${host}:${port}` : '';
-}
-
-setApiBase(resolveApiBase());
+setApiBase(
+  resolveApiBase({
+    dev: __DEV__,
+    hostUri: Constants.expoConfig?.hostUri,
+    apiBase: Constants.expoConfig?.extra?.apiBase,
+    devApiPort: Constants.expoConfig?.extra?.devApiPort,
+  }),
+);
 
 /**
  * Where the player is.
